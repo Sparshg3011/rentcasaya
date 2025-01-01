@@ -1,0 +1,157 @@
+'use client';
+
+import React, { useState, useEffect, useRef } from 'react';
+import { ChevronDown } from 'lucide-react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { type NavbarEventDetail } from '@/lib/events';
+import useUserMode from '@/hooks/useUserMode';
+import { createClient } from '@/utils/supabase/client';
+
+export default function Navbar() {
+  const [isOpen, setIsOpen] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const pathname = usePathname();
+  const router = useRouter();
+  const { userMode, isLoading } = useUserMode();
+  const [notificationCount, setNotificationCount] = useState(0);
+
+  useEffect(() => {
+    async function checkAuth() {
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      setIsLoggedIn(!!user);
+    }
+    checkAuth();
+  }, []);
+
+  const handleAuthAction = async () => {
+    if (isLoggedIn) {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+      setIsLoggedIn(false);
+      router.push('/');
+    } else {
+      router.push('/login');
+    }
+  };
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    }
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    if (userMode === 'landlord') {
+      setNotificationCount(1);
+    }
+
+    // Add event listener for clearNotification with proper typing
+    const handleClearNotification = (event: CustomEvent<NavbarEventDetail>) => {
+      setNotificationCount(event.detail.count);
+    };
+
+    window.addEventListener('clearNotification', handleClearNotification as EventListener);
+
+    return () => {
+      window.removeEventListener('clearNotification', handleClearNotification as EventListener);
+    };
+  }, [userMode]);
+
+  // Move loading check here, after all hooks
+  if (isLoading) {
+    return <div className="h-16 bg-white shadow-sm"></div>;
+  }
+
+  // Get current page name
+  const getCurrentPageName = () => {
+    if (pathname === '/') return 'Home';
+    if (pathname.startsWith('/property/')) return 'Property';
+    return pathname.slice(1).charAt(0).toUpperCase() + pathname.slice(2);
+  };
+
+  // Add property page check
+  const isPropertyPage = pathname.startsWith('/properties/');
+
+  return (
+    <nav className="px-4 py-4 flex items-center justify-between max-w-7xl mx-auto relative">
+      <Link href="/" className="flex items-center gap-1">
+        <span className="text-2xl font-semibold">CasaYa</span>
+      </Link>
+      
+      {/* Desktop Menu - modified with whitespace-nowrap */}
+      <div className="hidden md:flex items-center gap-4 lg:gap-8">
+        <Link href="/" className="hover:text-blue-600 transition-colors whitespace-nowrap">Home</Link>
+        <Link href="/properties" className="hover:text-blue-600 transition-colors whitespace-nowrap">Properties</Link>
+        <Link href="/process" className="hover:text-blue-600 transition-colors whitespace-nowrap">Process</Link>
+        <Link href="/about" className="hover:text-blue-600 transition-colors whitespace-nowrap">About</Link>
+        <div className="relative">
+          <Link href="/dashboard" className="hover:text-blue-600 transition-colors whitespace-nowrap">
+            Dashboard
+            {localStorage.getItem('userMode') === 'landlord' && notificationCount > 0 && (
+              <span className="absolute -top-3 -right-3 bg-red-500 text-white text-xs w-4 h-4 rounded-full flex items-center justify-center">
+                {notificationCount}
+              </span>
+            )}
+          </Link>
+        </div>
+      </div>
+
+      {/* Mobile Menu */}
+      <div className="md:hidden relative" ref={menuRef}>
+        <button 
+          onClick={() => setIsOpen(!isOpen)} 
+          className="flex items-center gap-2 hover:text-blue-600 transition-colors bg-gray-50 px-4 py-2 rounded-lg whitespace-nowrap"
+        >
+          {getCurrentPageName()}
+          <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+        </button>
+        
+        {isOpen && (
+          <div className="absolute left-1/2 -translate-x-1/2 top-full mt-2 w-48 bg-white shadow-lg rounded-lg py-2 z-50
+                         animate-in fade-in slide-in-from-top-2 duration-200">
+            <Link href="/" className="px-4 py-2 hover:bg-blue-50 transition-colors text-gray-700
+                           hover:text-blue-600 flex items-center whitespace-nowrap"
+                  onClick={() => setIsOpen(false)}>
+              Home
+            </Link>
+            <Link href="/properties" className="px-4 py-2 hover:bg-blue-50 transition-colors text-gray-700
+                              hover:text-blue-600 flex items-center whitespace-nowrap"
+                  onClick={() => setIsOpen(false)}>
+              Properties
+            </Link>
+            <Link href="/process" className="px-4 py-2 hover:bg-blue-50 transition-colors text-gray-700
+                         hover:text-blue-600 flex items-center whitespace-nowrap"
+                  onClick={() => setIsOpen(false)}>
+              Process
+            </Link>
+            <Link href="/about" className="px-4 py-2 hover:bg-blue-50 transition-colors text-gray-700
+                         hover:text-blue-600 flex items-center whitespace-nowrap"
+                  onClick={() => setIsOpen(false)}>
+              About
+            </Link>
+            <Link href="/dashboard" className="px-4 py-2 hover:bg-blue-50 transition-colors text-gray-700
+                         hover:text-blue-600 flex items-center whitespace-nowrap"
+                  onClick={() => setIsOpen(false)}>
+              Dashboard
+            </Link>
+          </div>
+        )}
+      </div>
+
+      <button 
+        onClick={handleAuthAction} 
+        className="bg-blue-600 text-white px-4 sm:px-6 py-2 rounded-full hover:bg-blue-700 transition-colors whitespace-nowrap text-sm sm:text-base"
+      >
+        {isLoggedIn ? 'Logout' : 'Login'}
+      </button>
+    </nav>
+  );
+}
