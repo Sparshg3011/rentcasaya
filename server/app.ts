@@ -11,7 +11,6 @@ import profileRoutes from './routes/profile.routes';
 dotenv.config();
 
 const app: Express = express();
-const port = process.env.PORT || 4000;
 
 // Middleware
 app.use(cors());
@@ -25,9 +24,13 @@ app.use('/api/properties', propertyRoutes);
 app.use('/api/scoring', scoringRoutes);
 app.use('/api/profile', profileRoutes);
 
-// Start server
-app.listen(port, () => {
-  console.log(`⚡️[server]: Server is running at http://localhost:${port}`);
-});
+// Only start the server if we're not in a serverless environment
+if (process.env.NODE_ENV !== 'production') {
+  const port = process.env.PORT || 4000;
+  app.listen(port, () => {
+    console.log(`⚡️[server]: Server is running at http://localhost:${port}`);
+  });
+}
 
+// Export the Express app
 export default app;
