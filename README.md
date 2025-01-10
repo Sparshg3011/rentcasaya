@@ -1,6 +1,6 @@
 # Casaya - Property Management System
 
-A full-stack property management system built with Node.js, Express, TypeScript, and Supabase. 
+A full-stack property management system built with Node.js, Express, TypeScript, and Supabase.
 
 ## Prerequisites
 

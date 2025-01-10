@@ -4,16 +4,18 @@ FROM node:18-alpine
 # Set the working directory
 WORKDIR /usr/src/app
 
-# Install dependencies first (better layer caching)
+# Copy package files first
 COPY package*.json ./
+
+# Copy prisma schema before npm install
+COPY prisma ./prisma/
+
+# Install dependencies and generate Prisma client
 RUN npm install
+RUN npx prisma generate
 
 # Install TypeScript globally
 RUN npm install -g typescript ts-node
-
-# Copy prisma schema and generate client
-COPY prisma ./prisma/
-RUN npx prisma generate
 
 # Copy the rest of the application
 COPY . .
