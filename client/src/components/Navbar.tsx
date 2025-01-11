@@ -132,6 +132,11 @@ export default function Navbar() {
             </Link>
           </div>
         )}
+        {isLoggedIn && userMode === 'landlord' && (
+          <Link href="/profile" className="hover:text-blue-600 transition-colors whitespace-nowrap">
+            Profile
+          </Link>
+        )}
       </div>
 
       {/* Mobile Menu */}
@@ -172,6 +177,13 @@ export default function Navbar() {
                            hover:text-blue-600 flex items-center whitespace-nowrap"
                     onClick={() => setIsOpen(false)}>
                 Dashboard
+              </Link>
+            )}
+            {isLoggedIn && userMode === 'landlord' && (
+              <Link href="/profile" className="px-4 py-2 hover:bg-blue-50 transition-colors text-gray-700
+                           hover:text-blue-600 flex items-center whitespace-nowrap"
+                    onClick={() => setIsOpen(false)}>
+                Profile
               </Link>
             )}
           </div>

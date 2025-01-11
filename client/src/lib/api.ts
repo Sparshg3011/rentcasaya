@@ -32,6 +32,37 @@ export interface PropertyResponse extends PropertyData {
   updatedAt: string;
 }
 
+export interface LandlordProfile {
+  landlordId: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string | null;
+  verified: boolean;
+  profileImage: string | null;
+  socialLinks: {
+    linkedin: string | null;
+    facebook: string | null;
+    instagram: string | null;
+    website: string | null;
+  };
+  businessInfo: {
+    companyName: string | null;
+    businessAddress: string | null;
+    taxId: string | null;
+  };
+  bankInfo: {
+    bankName: string | null;
+    accountNumber: string | null;
+    routingNumber: string | null;
+  };
+  profile: {
+    bio: string | null;
+    yearsOfExperience: number | null;
+  };
+  properties: PropertyResponse[];
+}
+
 // Create axios instance with default config
 const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000',
@@ -254,6 +285,12 @@ const profiles = {
     api.patch('/api/profile/landlord', data),
   getLandlordProfile: () => 
     api.get('/api/profile/landlord'),
+};
+
+// Landlord Profile
+export const getLandlordProfile = async (): Promise<LandlordProfile> => {
+  const response = await api.get('/api/landlord/profile');
+  return response.data;
 };
 
 // Export the API object with all endpoints
