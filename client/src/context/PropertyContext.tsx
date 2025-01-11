@@ -9,6 +9,21 @@ interface PropertyContextType {
   filteredProperties: PropertyResponse[];
   loading: boolean;
   error: string | null;
+  types: string[];
+  categories: string[];
+  bedrooms: number[];
+  filters: {
+    type: string;
+    bedroom: number | null;
+    category: string;
+    search: string;
+  };
+  setFilters: React.Dispatch<React.SetStateAction<{
+    type: string;
+    bedroom: number | null;
+    category: string;
+    search: string;
+  }>>;
   setFilteredProperties: (properties: PropertyResponse[]) => void;
   fetchProperties: () => Promise<void>;
 }
@@ -151,8 +166,28 @@ export function PropertyProvider({ children }: { children: React.ReactNode }) {
       filteredProperties,
       loading: false,
       error: null,
+      types,
+      categories,
+      bedrooms,
+      filters,
+      setFilters,
       setFilteredProperties,
-      fetchProperties
+      fetchProperties: async () => {
+        // Implementation of fetchProperties
+        try {
+          const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+          const response = await apiService.landlord.getProperties();
+          if (Array.isArray(response.data)) {
+            setProperties(response.data);
+            setFilteredProperties(response.data);
+          } else if (response.data && typeof response.data === 'object' && 'properties' in response.data) {
+            setProperties(response.data.properties);
+            setFilteredProperties(response.data.properties);
+          }
+        } catch (error) {
+          console.error('Error fetching properties:', error);
+        }
+      }
     }}>
       {children}
     </PropertyContext.Provider>
