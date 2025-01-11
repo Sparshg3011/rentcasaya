@@ -67,13 +67,21 @@ export interface LandlordProfile {
   properties: PropertyResponse[];
 }
 
+// Get the API URL based on environment
+const getApiUrl = () => {
+  const env = process.env.NEXT_PUBLIC_ENV || 'local';
+  return env === 'local' 
+    ? process.env.NEXT_PUBLIC_API_URL_LOCAL 
+    : process.env.NEXT_PUBLIC_API_URL_PROD;
+};
+
 // Create axios instance with default config
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || 'https://rentcasaya-server.vercel.app',
+  baseURL: getApiUrl(),
   headers: {
     'Content-Type': 'application/json',
   },
-  withCredentials: true, // Important for handling cookies/sessions
+  withCredentials: true,
 });
 
 // Request interceptor for adding auth token
@@ -84,9 +92,6 @@ api.interceptors.request.use(
       config.headers = config.headers || {};
       config.headers.Authorization = `Bearer ${token}`;
       config.headers['x-supabase-id'] = localStorage.getItem('supabaseId') || '';
-      // Add CORS headers for deployed environment
-      config.headers['Access-Control-Allow-Origin'] = 'https://rentcasaya-client.vercel.app';
-      config.headers['Access-Control-Allow-Credentials'] = 'true';
     }
     return config;
   },
@@ -99,8 +104,8 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
-      // Handle unauthorized access
+    // Only redirect on 401 if we're not already on an auth page
+    if (error.response?.status === 401 && !window.location.pathname.includes('/login')) {
       localStorage.removeItem('token');
       localStorage.removeItem('supabaseId');
       window.location.href = '/login';

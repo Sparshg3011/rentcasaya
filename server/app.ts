@@ -21,10 +21,13 @@ app.use(cors({
         const allowedOrigins = [
           'https://rentcasaya.vercel.app',
           'https://rentcasaya-server.vercel.app',
-          'https://rentcasaya-client.vercel.app'
+          'https://rentcasaya-client.vercel.app',
+          /\.vercel\.app$/  // Allow all vercel.app subdomains
         ];
-        // Allow any vercel.app subdomain for preview deployments
-        if (origin && (allowedOrigins.includes(origin) || origin.endsWith('.vercel.app'))) {
+        // Allow localhost in development
+        if (!origin || origin === 'http://localhost:3000' || allowedOrigins.some(allowed => 
+          typeof allowed === 'string' ? origin === allowed : allowed.test(origin)
+        )) {
           callback(null, true);
         } else {
           callback(new Error('Not allowed by CORS'));
