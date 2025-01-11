@@ -1,6 +1,23 @@
 {
-  "buildCommand": "cd client && npm install --include=dev && npm run build",
-  "outputDirectory": "client/.next",
-  "installCommand": "cd client && npm install --include=dev",
-  "framework": "nextjs"
+  "version": 2,
+  "builds": [
+    {
+      "src": "server/**/*.ts",
+      "use": "@vercel/node"
+    },
+    {
+      "src": "client/package.json",
+      "use": "@vercel/next"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/api/(.*)",
+      "dest": "server/app.ts"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "client/$1"
+    }
+  ]
 } 
