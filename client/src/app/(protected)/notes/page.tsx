@@ -3,16 +3,28 @@
 import { useState, useEffect } from 'react';
 import apiService from '@/lib/api';
 
+interface Note {
+  id: string;
+  content: string;
+  created_at: string;
+  updated_at: string;
+  user_id: string;
+}
+
+interface ApiResponse<T> {
+  data: T | null;
+  error?: string;
+}
+
 export default function Notes() {
-  const [notes, setNotes] = useState<any[]>([]);
+  const [notes, setNotes] = useState<Note[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchNotes = async () => {
       try {
-        // You'll need to add this endpoint to your API service
-        const response = await apiService.tenants.getNotes();
+        const response = await apiService.tenants.getNotes() as ApiResponse<Note[]>;
         setNotes(response.data || []);
       } catch (err) {
         console.error('Error fetching notes:', err);
