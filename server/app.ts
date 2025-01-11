@@ -17,7 +17,19 @@ const app: Express = express();
 // CORS configuration
 app.use(cors({
   origin: process.env.NODE_ENV === 'production' 
-    ? ['https://rentcasaya.vercel.app', 'https://rentcasaya-server.vercel.app', 'https://rentcasaya-client.vercel.app']
+    ? (origin, callback) => {
+        const allowedOrigins = [
+          'https://rentcasaya.vercel.app',
+          'https://rentcasaya-server.vercel.app',
+          'https://rentcasaya-client.vercel.app'
+        ];
+        // Allow any vercel.app subdomain for preview deployments
+        if (origin && (allowedOrigins.includes(origin) || origin.endsWith('.vercel.app'))) {
+          callback(null, true);
+        } else {
+          callback(new Error('Not allowed by CORS'));
+        }
+      }
     : 'http://localhost:3000',
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
