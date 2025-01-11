@@ -55,6 +55,10 @@ export interface LandlordProfile {
     bankName: string | null;
     accountNumber: string | null;
     routingNumber: string | null;
+    accountName: string | null;
+    eTransferEmail: string | null;
+    eTransferPhone: string | null;
+    preferredPaymentMethod: string | null;
   };
   profile: {
     bio: string | null;
@@ -199,11 +203,28 @@ const tenants = {
 const landlords = {
   // Profile
   getProfile: () => 
-    api.get('/api/landlord/profile'),
+    api.get<LandlordProfile>('/api/landlord/profile').then(response => {
+      console.log('API Raw Response:', response); // Debug log
+      return response.data;
+    }),
   updateProfile: (data: any) => 
-    api.put('/api/landlord/profile', data),
-  updateBankInfo: (data: any) => 
-    api.put('/api/landlord/bank-info', data),
+    api.put('/api/landlord/profile', data).then(response => {
+      console.log('Profile Update Response:', response); // Debug log
+      return response.data;
+    }),
+  updateBankInfo: (data: {
+    bankName?: string | null;
+    accountNumber?: string | null;
+    routingNumber?: string | null;
+    accountName?: string | null;
+    eTransferEmail?: string | null;
+    eTransferPhone?: string | null;
+    preferredPaymentMethod?: string | null;
+  }) => 
+    api.put('/api/landlord/bank-info', data).then(response => {
+      console.log('Bank Info Update Response:', response); // Debug log
+      return response.data;
+    }),
   uploadProfileImage: (formData: FormData) => 
     api.post('/api/landlord/profile-image', formData, {
       headers: { 'Content-Type': 'multipart/form-data' }
@@ -285,12 +306,6 @@ const profiles = {
     api.patch('/api/profile/landlord', data),
   getLandlordProfile: () => 
     api.get('/api/profile/landlord'),
-};
-
-// Landlord Profile
-export const getLandlordProfile = async (): Promise<LandlordProfile> => {
-  const response = await api.get('/api/landlord/profile');
-  return response.data;
 };
 
 // Export the API object with all endpoints

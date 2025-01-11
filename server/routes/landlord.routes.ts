@@ -615,6 +615,15 @@ router.put('/profile', authenticateToken, async (req, res) => {
  *                 type: string
  *               routingNumber:
  *                 type: string
+ *               accountName:
+ *                 type: string
+ *               eTransferEmail:
+ *                 type: string
+ *               eTransferPhone:
+ *                 type: string
+ *               preferredPaymentMethod:
+ *                 type: string
+ *                 enum: [directDeposit, eTransfer]
  *     responses:
  *       200:
  *         description: Bank information updated successfully
@@ -627,6 +636,29 @@ router.put('/bank-info', authenticateToken, async (req, res) => {
   try {
     const supabaseId = req.header('x-supabase-id');
     if (!supabaseId) throw new Error('Missing Supabase ID');
+
+    const { 
+      bankName, 
+      accountNumber, 
+      routingNumber, 
+      accountName,
+      eTransferEmail,
+      eTransferPhone,
+      preferredPaymentMethod 
+    } = req.body;
+
+    // Validate based on preferred payment method
+    if (preferredPaymentMethod === 'directDeposit') {
+      if (!bankName || !accountNumber || !routingNumber || !accountName) {
+        throw new Error('All direct deposit fields are required');
+      }
+    } else if (preferredPaymentMethod === 'eTransfer') {
+      if (!eTransferEmail && !eTransferPhone) {
+        throw new Error('Either e-transfer email or phone is required');
+      }
+    } else {
+      throw new Error('Invalid payment method');
+    }
 
     const result = await updateLandlordBankInfo(supabaseId, req.body);
     res.status(200).json(result);

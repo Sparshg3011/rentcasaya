@@ -188,32 +188,43 @@ export async function updateLandlordProfile(supabaseId: string, data: UpdateLand
   };
 }
 
-interface UpdateLandlordBankInfoPayload {
+export async function updateLandlordBankInfo(supabaseId: string, data: {
   bankName?: string;
   accountNumber?: string;
   routingNumber?: string;
-}
-
-export async function updateLandlordBankInfo(supabaseId: string, data: UpdateLandlordBankInfoPayload) {
+  accountName?: string;
+  eTransferEmail?: string;
+  eTransferPhone?: string;
+  preferredPaymentMethod?: 'directDeposit' | 'eTransfer';
+}) {
   const landlord = await findLandlordBySupabaseId(supabaseId);
   if (!landlord) throw new Error('Landlord not found');
 
-  const updatedLandlord = await prisma.landlord.update({
-    where: { supabaseId },
-    data: {
-      ...data,
-      updatedAt: new Date(),
-    },
-  });
+  // Validate data based on preferred payment method
+  if (data.preferredPaymentMethod === 'directDeposit') {
+    if (!data.bankName || !data.accountNumber || !data.routingNumber || !data.accountName) {
+      throw new Error('All direct deposit fields are required');
+    }
+  } else if (data.preferredPaymentMethod === 'eTransfer') {
+    if (!data.eTransferEmail && !data.eTransferPhone) {
+      throw new Error('Either e-transfer email or phone is required');
+    }
+  }
 
-  return {
-    message: 'Bank information updated successfully',
-    bankInfo: {
-      bankName: updatedLandlord.bankName,
-      accountNumber: updatedLandlord.accountNumber,
-      routingNumber: updatedLandlord.routingNumber,
-    },
+  const updateData = {
+    ...(data.bankName && { bankName: data.bankName }),
+    ...(data.accountNumber && { accountNumber: data.accountNumber }),
+    ...(data.routingNumber && { routingNumber: data.routingNumber }),
+    ...(data.accountName && { accountName: data.accountName }),
+    ...(data.eTransferEmail && { eTransferEmail: data.eTransferEmail }),
+    ...(data.eTransferPhone && { eTransferPhone: data.eTransferPhone }),
+    ...(data.preferredPaymentMethod && { preferredPaymentMethod: data.preferredPaymentMethod }),
   };
+
+  return prisma.landlord.update({
+    where: { supabaseId },
+    data: updateData
+  });
 }
 
 export async function uploadLandlordProfileImage(supabaseId: string, file: Express.Multer.File, accessToken: string) {
