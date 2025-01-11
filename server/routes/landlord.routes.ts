@@ -1359,74 +1359,6 @@ router.get('/properties/:propertyId/applications', authenticateToken, async (req
 
 /**
  * @swagger
- * /api/landlord/properties/{propertyId}/applications/{applicationId}:
- *   put:
- *     summary: Update application status
- *     tags: [Applications]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: header
- *         name: x-supabase-id
- *         schema:
- *           type: string
- *         required: true
- *         description: Supabase ID of the landlord
- *       - in: path
- *         name: propertyId
- *         schema:
- *           type: string
- *         required: true
- *         description: ID of the property
- *       - in: path
- *         name: applicationId
- *         schema:
- *           type: string
- *         required: true
- *         description: ID of the application
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required:
- *               - status
- *             properties:
- *               status:
- *                 type: string
- *                 enum: [pending, approved, rejected]
- *               notes:
- *                 type: string
- *     responses:
- *       200:
- *         description: Application status updated successfully
- *       400:
- *         description: Bad request
- *       401:
- *         description: Unauthorized
- */
-router.put('/properties/:propertyId/applications/:applicationId', authenticateToken, async (req, res) => {
-  try {
-    const supabaseId = req.header('x-supabase-id');
-    if (!supabaseId) throw new Error('Missing Supabase ID');
-
-    const { propertyId, applicationId } = req.params;
-    const { status } = req.body;
-
-    if (!['pending', 'approved', 'rejected'].includes(status)) {
-      throw new Error('Invalid status. Must be either pending, approved, or rejected');
-    }
-
-    const result = await updateApplicationStatus(supabaseId, propertyId, applicationId, status);
-    res.status(200).json(result);
-  } catch (err: any) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
-/**
- * @swagger
  * /api/landlord/properties/{propertyId}/photos:
  *   post:
  *     summary: Upload photos for a property
@@ -1492,5 +1424,49 @@ router.post('/properties/:propertyId/photos',
     }
   }
 );
+
+/**
+ * @swagger
+ * /api/landlord/properties/{propertyId}:
+ *   delete:
+ *     summary: Delete a property
+ *     tags: [Properties]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: x-supabase-id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Supabase ID of the landlord
+ *       - in: path
+ *         name: propertyId
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: ID of the property to delete
+ *     responses:
+ *       200:
+ *         description: Property deleted successfully
+ *       400:
+ *         description: Bad request
+ *       401:
+ *         description: Unauthorized
+ */
+router.delete('/properties/:propertyId', authenticateToken, async (req, res) => {
+  try {
+    const supabaseId = req.header('x-supabase-id');
+    if (!supabaseId) throw new Error('Missing Supabase ID');
+
+    const { propertyId } = req.params;
+    if (!propertyId) throw new Error('Missing property ID');
+
+    const result = await deleteProperty(supabaseId, propertyId);
+    res.status(200).json(result);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
 
 export default router; 

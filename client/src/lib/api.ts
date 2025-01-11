@@ -213,7 +213,7 @@ const landlords = {
 
   // Properties
   addProperty: (propertyData: PropertyData) => 
-    api.post<PropertyResponse>('/api/landlord/property', propertyData),
+    api.post<PropertyResponse>('/api/landlord/properties', propertyData),
   updateProperty: (propertyId: string, propertyData: Partial<PropertyData>) => 
     api.put<PropertyResponse>(`/api/landlord/properties/${propertyId}`, propertyData),
   deleteProperty: (propertyId: string) => 
