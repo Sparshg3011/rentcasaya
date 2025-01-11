@@ -1,5 +1,6 @@
+'use client';
+
 import React from 'react';
-import Properties from './Properties';
 
 export default function HomePageProperties() {
   return (
@@ -17,7 +18,9 @@ export default function HomePageProperties() {
         </div>
 
         <div className="px-6 -mx-6 md:mx-0 md:px-0">
-          <Properties />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {/* Properties will be added later */}
+          </div>
         </div>
       </div>
     </section>

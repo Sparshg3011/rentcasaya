@@ -5,6 +5,7 @@ import {
   addToFavorites,
   getFavorites
 } from '../services/property.service';
+import { authenticateToken } from '../middleware/auth';
 
 const router = Router();
 
@@ -197,5 +198,8 @@ router.get('/favorites', async (req, res) => {
     res.status(400).json({ error: err.message });
   }
 });
+
+// Protected routes below
+router.use(authenticateToken);
 
 export default router; 
