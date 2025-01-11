@@ -809,4 +809,212 @@ router.get('/applications/:applicationId/documents', authenticateToken, async (r
   }
 });
 
+/**
+ * @swagger
+ * /api/landlord/properties:
+ *   get:
+ *     summary: Get all properties of a landlord
+ *     tags: [Landlords]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: x-supabase-id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Supabase ID of the landlord
+ *     responses:
+ *       200:
+ *         description: List of properties retrieved successfully
+ *       401:
+ *         description: Unauthorized
+ */
+
+/**
+ * @swagger
+ * /api/landlord/property/{propertyId}:
+ *   get:
+ *     summary: Get a specific property
+ *     tags: [Landlords]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: x-supabase-id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Supabase ID of the landlord
+ *       - in: path
+ *         name: propertyId
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: ID of the property to retrieve
+ *     responses:
+ *       200:
+ *         description: Property details retrieved successfully
+ *       404:
+ *         description: Property not found
+ *   delete:
+ *     summary: Delete a property
+ *     tags: [Landlords]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: x-supabase-id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Supabase ID of the landlord
+ *       - in: path
+ *         name: propertyId
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: ID of the property to delete
+ *     responses:
+ *       200:
+ *         description: Property deleted successfully
+ *       404:
+ *         description: Property not found
+ */
+
+/**
+ * @swagger
+ * /api/landlord/profile:
+ *   put:
+ *     summary: Update landlord profile
+ *     tags: [Landlords]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: x-supabase-id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Supabase ID of the landlord
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name:
+ *                 type: string
+ *               phone:
+ *                 type: string
+ *               address:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Profile updated successfully
+ *       400:
+ *         description: Invalid input
+ */
+
+/**
+ * @swagger
+ * /api/landlord/bank-info:
+ *   put:
+ *     summary: Update landlord bank information
+ *     tags: [Landlords]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: x-supabase-id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Supabase ID of the landlord
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - bankName
+ *               - accountNumber
+ *             properties:
+ *               bankName:
+ *                 type: string
+ *               accountNumber:
+ *                 type: string
+ *               accountName:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Bank information updated successfully
+ *       400:
+ *         description: Invalid input
+ */
+
+/**
+ * @swagger
+ * /api/landlord/applications/{propertyId}:
+ *   get:
+ *     summary: Get property applications
+ *     tags: [Landlords]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: x-supabase-id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Supabase ID of the landlord
+ *       - in: path
+ *         name: propertyId
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: ID of the property
+ *     responses:
+ *       200:
+ *         description: Applications retrieved successfully
+ *       404:
+ *         description: Property not found
+ */
+
+/**
+ * @swagger
+ * /api/landlord/application/{applicationId}/status:
+ *   put:
+ *     summary: Update application status
+ *     tags: [Landlords]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: applicationId
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: ID of the application
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - status
+ *             properties:
+ *               status:
+ *                 type: string
+ *                 enum: [pending, approved, rejected]
+ *     responses:
+ *       200:
+ *         description: Application status updated successfully
+ *       400:
+ *         description: Invalid status
+ */
+
 export default router; 

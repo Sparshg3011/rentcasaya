@@ -293,29 +293,14 @@ router.delete('/profile-image',
  * /api/tenant/properties:
  *   get:
  *     summary: Get all available properties
- *     tags: [Properties]
+ *     tags: [Tenants]
+ *     security:
+ *       - bearerAuth: []
  *     responses:
  *       200:
- *         description: List of all properties
- *         content:
- *           application/json:
- *             schema:
- *               type: array
- *               items:
- *                 type: object
- *                 properties:
- *                   id:
- *                     type: string
- *                   title:
- *                     type: string
- *                   description:
- *                     type: string
- *                   price:
- *                     type: number
- *                   location:
- *                     type: string
- *       400:
- *         description: Bad request
+ *         description: List of properties retrieved successfully
+ *       401:
+ *         description: Unauthorized
  */
 router.get('/properties', async (_req, res) => {
   try {
@@ -331,35 +316,26 @@ router.get('/properties', async (_req, res) => {
  * /api/tenant/properties/search:
  *   post:
  *     summary: Search properties using AI
- *     tags: [Properties]
+ *     tags: [Tenants]
+ *     security:
+ *       - bearerAuth: []
  *     requestBody:
  *       required: true
  *       content:
  *         application/json:
  *           schema:
  *             type: object
+ *             required:
+ *               - query
  *             properties:
- *               preferences:
- *                 type: object
- *                 properties:
- *                   location:
- *                     type: string
- *                   priceRange:
- *                     type: object
- *                     properties:
- *                       min:
- *                         type: number
- *                       max:
- *                         type: number
- *                   amenities:
- *                     type: array
- *                     items:
- *                       type: string
+ *               query:
+ *                 type: string
+ *                 description: Natural language search query
  *     responses:
  *       200:
- *         description: AI-filtered list of properties
+ *         description: Search results retrieved successfully
  *       400:
- *         description: Bad request
+ *         description: Invalid input
  */
 router.post('/properties/search', async (req, res) => {
   try {
@@ -374,35 +350,33 @@ router.post('/properties/search', async (req, res) => {
 /**
  * @swagger
  * /api/tenant/properties/filter:
- *   get:
- *     summary: Filter properties based on criteria
- *     tags: [Properties]
- *     parameters:
- *       - in: query
- *         name: minPrice
- *         schema:
- *           type: number
- *         description: Minimum price
- *       - in: query
- *         name: maxPrice
- *         schema:
- *           type: number
- *         description: Maximum price
- *       - in: query
- *         name: location
- *         schema:
- *           type: string
- *         description: Location to filter by
- *       - in: query
- *         name: bedrooms
- *         schema:
- *           type: number
- *         description: Number of bedrooms
+ *   post:
+ *     summary: Filter properties
+ *     tags: [Tenants]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               minPrice:
+ *                 type: number
+ *               maxPrice:
+ *                 type: number
+ *               location:
+ *                 type: string
+ *               amenities:
+ *                 type: array
+ *                 items:
+ *                   type: string
  *     responses:
  *       200:
- *         description: Filtered list of properties
+ *         description: Filtered properties retrieved successfully
  *       400:
- *         description: Bad request
+ *         description: Invalid input
  */
 router.get('/properties/filter', async (req, res) => {
   try {
@@ -418,27 +392,28 @@ router.get('/properties/filter', async (req, res) => {
  * /api/tenant/properties/map:
  *   get:
  *     summary: Get properties for map view
- *     tags: [Properties]
+ *     tags: [Tenants]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: bounds
+ *         schema:
+ *           type: object
+ *           properties:
+ *             north:
+ *               type: number
+ *             south:
+ *               type: number
+ *             east:
+ *               type: number
+ *             west:
+ *               type: number
  *     responses:
  *       200:
- *         description: List of property locations
- *         content:
- *           application/json:
- *             schema:
- *               type: array
- *               items:
- *                 type: object
- *                 properties:
- *                   id:
- *                     type: string
- *                   latitude:
- *                     type: number
- *                   longitude:
- *                     type: number
- *                   title:
- *                     type: string
+ *         description: Map properties retrieved successfully
  *       400:
- *         description: Bad request
+ *         description: Invalid input
  */
 router.get('/properties/map', async (_req, res) => {
   try {
@@ -469,9 +444,9 @@ router.post('/favorites', authenticateToken, async (req, res) => {
 /**
  * @swagger
  * /api/tenant/applications:
- *   post:
- *     summary: Submit a property application
- *     tags: [Applications]
+ *   get:
+ *     summary: Get all tenant applications
+ *     tags: [Tenants]
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -481,212 +456,12 @@ router.post('/favorites', authenticateToken, async (req, res) => {
  *           type: string
  *         required: true
  *         description: Supabase ID of the tenant
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required:
- *               - propertyId
- *               - documents
- *             properties:
- *               propertyId:
- *                 type: string
- *               documents:
- *                 type: object
- *                 required:
- *                   - id
- *                   - bankStatement
- *                   - form410
- *                 properties:
- *                   id:
- *                     type: string
- *                   bankStatement:
- *                     type: string
- *                   form410:
- *                     type: string
  *     responses:
  *       200:
- *         description: Application submitted successfully
- *       400:
- *         description: Bad request
+ *         description: Applications retrieved successfully
  *       401:
  *         description: Unauthorized
  */
-router.post('/applications', authenticateToken, async (req, res) => {
-  try {
-    const supabaseId = req.header('x-supabase-id');
-    if (!supabaseId) throw new Error('Missing Supabase ID');
-
-    const { propertyId, documents } = req.body;
-    if (!propertyId) throw new Error('Missing propertyId');
-
-    if (!documents) {
-      throw new Error('Documents are required for application submission');
-    }
-
-    const requiredDocs = ['id', 'bankStatement', 'form410'];
-    const missingDocs = requiredDocs.filter(doc => !documents[doc]);
-    if (missingDocs.length > 0) {
-      throw new Error(`Missing required documents: ${missingDocs.join(', ')}`);
-    }
-
-    const result = await applyToProperty(supabaseId, propertyId, documents);
-    res.status(200).json(result);
-  } catch (err: any) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
-/**
- * @swagger
- * /api/tenant/applications/documents:
- *   post:
- *     summary: Upload application documents
- *     tags: [Applications]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: header
- *         name: x-supabase-id
- *         schema:
- *           type: string
- *         required: true
- *         description: Supabase ID of the tenant
- *     requestBody:
- *       required: true
- *       content:
- *         multipart/form-data:
- *           schema:
- *             type: object
- *             required:
- *               - id
- *               - bankStatement
- *               - form410
- *             properties:
- *               id:
- *                 type: string
- *                 format: binary
- *               bankStatement:
- *                 type: string
- *                 format: binary
- *               form410:
- *                 type: string
- *                 format: binary
- *     responses:
- *       200:
- *         description: Documents uploaded successfully
- *       400:
- *         description: Bad request
- *       401:
- *         description: Unauthorized
- */
-router.post('/applications/documents', 
-  authenticateToken,
-  upload.fields([
-    { name: 'id', maxCount: 1 },
-    { name: 'bankStatement', maxCount: 1 },
-    { name: 'form410', maxCount: 1 }
-  ]),
-  async (req, res) => {
-    try {
-      const supabaseId = req.header('x-supabase-id');
-      if (!supabaseId) throw new Error('Missing Supabase ID');
-
-      const accessToken = req.header('Authorization')?.replace('Bearer ', '');
-      if (!accessToken) throw new Error('No access token provided');
-
-      const files = req.files as { [fieldname: string]: Express.Multer.File[] };
-      if (!files.id || !files.bankStatement || !files.form410) {
-        throw new Error('Missing required documents');
-      }
-
-      const result = await uploadApplicationDocuments(
-        supabaseId,
-        files.id[0],
-        files.bankStatement[0],
-        files.form410[0],
-        accessToken
-      );
-      
-      res.status(200).json(result);
-    } catch (err: any) {
-      res.status(400).json({ error: err.message });
-    }
-});
-
-router.put('/applications/:applicationId/status', authenticateToken, async (req, res) => {
-  try {
-    const { applicationId } = req.params;
-    const { status } = req.body;
-
-    if (!applicationId) throw new Error('Missing application ID');
-    if (!status || !['Approved', 'Rejected'].includes(status)) {
-      throw new Error('Invalid status. Must be either Approved or Rejected');
-    }
-
-    const result = await updateApplicationStatus(applicationId, status);
-    res.status(200).json({
-      message: `Application ${status.toLowerCase()} successfully`,
-      application: result
-    });
-  } catch (err: any) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
-router.put('/applications/:applicationId/documents', 
-  authenticateToken,
-  upload.fields([
-    { name: 'id', maxCount: 1 },
-    { name: 'bankStatement', maxCount: 1 },
-    { name: 'form410', maxCount: 1 }
-  ]),
-  async (req, res) => {
-    try {
-      const supabaseId = req.header('x-supabase-id');
-      if (!supabaseId) throw new Error('Missing Supabase ID');
-
-      const { applicationId } = req.params;
-      if (!applicationId) throw new Error('Missing application ID');
-
-      const accessToken = req.header('Authorization')?.replace('Bearer ', '');
-      if (!accessToken) throw new Error('No access token provided');
-
-      const files = req.files as { [fieldname: string]: Express.Multer.File[] };
-      
-      // Allow partial updates (not all documents need to be provided)
-      const result = await updateApplicationDocuments(
-        supabaseId,
-        applicationId,
-        accessToken,
-        files.id?.[0],
-        files.bankStatement?.[0],
-        files.form410?.[0]
-      );
-      
-      res.status(200).json(result);
-    } catch (err: any) {
-      res.status(400).json({ error: err.message });
-    }
-});
-
-router.delete('/applications/:applicationId', authenticateToken, async (req, res) => {
-  try {
-    const supabaseId = req.header('x-supabase-id');
-    if (!supabaseId) throw new Error('Missing Supabase ID');
-
-    const { applicationId } = req.params;
-    if (!applicationId) throw new Error('Missing application ID');
-
-    const result = await revokeApplication(supabaseId, applicationId);
-    res.status(200).json(result);
-  } catch (err: any) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
 router.get('/applications', authenticateToken, async (req, res) => {
   try {
     const supabaseId = req.header('x-supabase-id');
@@ -699,21 +474,28 @@ router.get('/applications', authenticateToken, async (req, res) => {
   }
 });
 
-router.get('/applications/:applicationId', authenticateToken, async (req, res) => {
-  try {
-    const supabaseId = req.header('x-supabase-id');
-    if (!supabaseId) throw new Error('Missing Supabase ID');
-
-    const { applicationId } = req.params;
-    if (!applicationId) throw new Error('Missing application ID');
-
-    const application = await getTenantApplication(supabaseId, applicationId);
-    res.status(200).json(application);
-  } catch (err: any) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
+/**
+ * @swagger
+ * /api/tenant/applications/{status}:
+ *   get:
+ *     summary: Get tenant applications by status
+ *     tags: [Tenants]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: status
+ *         schema:
+ *           type: string
+ *           enum: [pending, approved, rejected]
+ *         required: true
+ *         description: Status of applications to retrieve
+ *     responses:
+ *       200:
+ *         description: Applications retrieved successfully
+ *       400:
+ *         description: Invalid status
+ */
 router.get('/applications/status/:status', authenticateToken, async (req, res) => {
   try {
     const supabaseId = req.header('x-supabase-id');
@@ -788,6 +570,20 @@ router.get('/applications/:applicationId/notes', authenticateToken, async (req, 
 });
 
 // Plaid Verification Routes
+/**
+ * @swagger
+ * /api/tenant/verify/plaid/init:
+ *   post:
+ *     summary: Initialize Plaid verification
+ *     tags: [Tenants]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Plaid verification initialized successfully
+ *       400:
+ *         description: Initialization failed
+ */
 router.post('/verify/plaid/init', authenticateToken, async (req: Request, res: Response): Promise<void> => {
   try {
     const supabaseId = req.headers['x-supabase-id'] as string;
@@ -803,6 +599,31 @@ router.post('/verify/plaid/init', authenticateToken, async (req: Request, res: R
   }
 });
 
+/**
+ * @swagger
+ * /api/tenant/verify/plaid/complete:
+ *   post:
+ *     summary: Complete Plaid verification
+ *     tags: [Tenants]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - publicToken
+ *             properties:
+ *               publicToken:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Plaid verification completed successfully
+ *       400:
+ *         description: Verification failed
+ */
 router.post('/verify/plaid/complete', authenticateToken, async (req: Request, res: Response): Promise<void> => {
   try {
     const supabaseId = req.headers['x-supabase-id'] as string;
