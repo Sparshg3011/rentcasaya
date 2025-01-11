@@ -8,6 +8,7 @@ import ContractModal from '@/components/ContractModal';
 import { clearNotification } from '@/lib/events';
 import LeaseSigningModal from '@/components/LeaseSigningModal';
 import useUserMode from '@/hooks/useUserMode';
+import { useRouter } from 'next/navigation';
 
 type Application = {
   id: number;
@@ -56,6 +57,7 @@ export default function DashboardPage() {
   const [notificationCount, setNotificationCount] = useState(0);
   const [showLeaseSigningModal, setShowLeaseSigningModal] = useState(false);
   const [tenantActiveRentals, setTenantActiveRentals] = useState<Rental[]>([]);
+  const router = useRouter();
 
   useEffect(() => {
     setIsClient(true);
@@ -222,9 +224,19 @@ export default function DashboardPage() {
         {/* Header */}
         <div className="flex justify-between items-center mb-8">
           {isClient && (
-            <h1 className="text-3xl font-semibold">
-              {userMode === 'tenant' ? 'Tenant Dashboard' : 'Property Manager Dashboard'}
-            </h1>
+            <>
+              <h1 className="text-3xl font-semibold">
+                {userMode === 'tenant' ? 'Tenant Dashboard' : 'Landlord Dashboard'}
+              </h1>
+              {userMode === 'landlord' && (
+                <button
+                  onClick={() => router.push('/properties/upload')}
+                  className="px-6 py-2 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-colors"
+                >
+                  Upload Property
+                </button>
+              )}
+            </>
           )}
           <div className="relative">
             <Bell className="w-6 h-6 text-gray-600" />

@@ -12,6 +12,26 @@ interface UserData {
   userType?: 'tenant' | 'landlord';
 }
 
+export interface PropertyData {
+  address: string;
+  price: number;
+  bedrooms: number;
+  description?: string;
+  bathrooms?: number;
+  lat?: number;
+  lng?: number;
+  amenities?: string[];
+  photos?: string[];
+}
+
+export interface PropertyResponse extends PropertyData {
+  id: string;
+  photos: string[];
+  landlordId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 // Create axios instance with default config
 const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000',
@@ -161,14 +181,24 @@ const landlords = {
     api.delete('/api/landlord/profile-image'),
 
   // Properties
-  addProperty: (propertyData: any) => 
-    api.post('/api/landlord/property', propertyData),
-  updateProperty: (propertyId: string, propertyData: any) => 
-    api.put(`/api/landlord/property/${propertyId}`, propertyData),
+  addProperty: (propertyData: PropertyData) => 
+    api.post<PropertyResponse>('/api/landlord/property', propertyData),
+  updateProperty: (propertyId: string, propertyData: Partial<PropertyData>) => 
+    api.put<PropertyResponse>(`/api/landlord/properties/${propertyId}`, propertyData),
+  deleteProperty: (propertyId: string) => 
+    api.delete(`/api/landlord/properties/${propertyId}`),
   getProperties: () => 
     api.get('/api/landlord/properties'),
   getProperty: (propertyId: string) => 
     api.get(`/api/landlord/properties/${propertyId}`),
+  uploadPropertyPhotos: (propertyId: string, formData: FormData) => 
+    api.post(`/api/landlord/properties/${propertyId}/photos`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    }),
+  deletePropertyPhoto: (propertyId: string, photoUrl: string) => 
+    api.delete(`/api/landlord/properties/${propertyId}/photos`, { 
+      params: { photoUrl } 
+    }),
   
   // Applications
   getPropertyApplications: (propertyId: string, status?: 'Pending' | 'Approved' | 'Rejected') => 

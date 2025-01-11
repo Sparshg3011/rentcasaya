@@ -19,6 +19,7 @@ import {
   addTenantReview,
   getTenantReviews,
   getApplicationDocuments,
+  uploadPropertyPhotos,
 } from '../services/landlord.service';
 import { authenticateToken } from '../middleware/auth.middleware';
 import multer from 'multer';
@@ -1423,5 +1424,73 @@ router.put('/properties/:propertyId/applications/:applicationId', authenticateTo
     res.status(400).json({ error: err.message });
   }
 });
+
+/**
+ * @swagger
+ * /api/landlord/properties/{propertyId}/photos:
+ *   post:
+ *     summary: Upload photos for a property
+ *     tags: [Properties]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: x-supabase-id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Supabase ID of the landlord
+ *       - in: path
+ *         name: propertyId
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: ID of the property
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - photos
+ *             properties:
+ *               photos:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                   format: binary
+ *     responses:
+ *       200:
+ *         description: Photos uploaded successfully
+ *       400:
+ *         description: Bad request
+ *       401:
+ *         description: Unauthorized
+ */
+router.post('/properties/:propertyId/photos',
+  authenticateToken,
+  upload.array('photos', 10), // Allow up to 10 photos
+  async (req, res) => {
+    try {
+      const supabaseId = req.header('x-supabase-id');
+      if (!supabaseId) throw new Error('Missing Supabase ID');
+
+      const { propertyId } = req.params;
+      if (!propertyId) throw new Error('Missing property ID');
+
+      const files = req.files as Express.Multer.File[];
+      if (!files || files.length === 0) throw new Error('No photos provided');
+
+      const accessToken = req.header('Authorization')?.replace('Bearer ', '');
+      if (!accessToken) throw new Error('No access token provided');
+
+      const result = await uploadPropertyPhotos(supabaseId, propertyId, files, accessToken);
+      res.status(200).json(result);
+    } catch (err: any) {
+      res.status(400).json({ error: err.message });
+    }
+  }
+);
 
 export default router; 

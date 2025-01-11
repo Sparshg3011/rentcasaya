@@ -618,3 +618,79 @@ export async function getApplicationDocuments(supabaseId: string, applicationId:
     documents
   };
 }
+
+export async function uploadPropertyPhotos(
+  supabaseId: string,
+  propertyId: string,
+  files: Express.Multer.File[],
+  accessToken: string
+) {
+  const landlord = await findLandlordBySupabaseId(supabaseId);
+  if (!landlord) throw new Error('Landlord not found');
+
+  const property = await prisma.property.findFirst({
+    where: {
+      id: propertyId,
+      landlordId: supabaseId
+    }
+  });
+
+  if (!property) throw new Error('Property not found or does not belong to this landlord');
+
+  // Create a new Supabase client with the user's token
+  const userSupabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      global: {
+        headers: {
+          Authorization: `Bearer ${accessToken}`
+        }
+      }
+    }
+  );
+
+  const uploadPhoto = async (file: Express.Multer.File, index: number) => {
+    const fileExt = file.originalname.split('.').pop();
+    const fileName = `${supabaseId}/${propertyId}-photo-${index}.${fileExt}`;
+
+    const { error } = await userSupabase.storage
+      .from('property-photos')
+      .upload(fileName, file.buffer, {
+        upsert: true,
+        contentType: file.mimetype
+      });
+
+    if (error) {
+      console.error(`Storage error for photo ${index}:`, error);
+      throw error;
+    }
+
+    const { data: { publicUrl } } = userSupabase.storage
+      .from('property-photos')
+      .getPublicUrl(fileName);
+
+    return publicUrl;
+  };
+
+  // Upload all photos in parallel
+  const photoUrls = await Promise.all(
+    files.map((file, index) => uploadPhoto(file, index))
+  );
+
+  // Get existing photos if any
+  const existingPhotos = property.photos as string[] || [];
+
+  // Update property with new photo URLs
+  await prisma.property.update({
+    where: { id: propertyId },
+    data: {
+      photos: [...existingPhotos, ...photoUrls]
+    }
+  });
+
+  return {
+    message: 'Photos uploaded successfully',
+    photos: [...existingPhotos, ...photoUrls]
+  };
+}
