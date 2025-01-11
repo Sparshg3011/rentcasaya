@@ -253,7 +253,7 @@ const landlords = {
   getProperties: () => 
     api.get('/landlord/properties'),
   getProperty: (propertyId: string) => 
-    api.get<PropertyResponse>(`/landlord/properties/${propertyId}`),
+    api.get<PropertyResponse>(`/landlord/properties/${propertyId}`).then(response => response.data),
 };
 
 // Scoring endpoints
