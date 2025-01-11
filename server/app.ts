@@ -17,7 +17,7 @@ const app: Express = express();
 // CORS configuration
 app.use(cors({
   origin: process.env.NODE_ENV === 'production' 
-    ? ['https://rentcasaya.vercel.app', 'https://rentcasaya-server.vercel.app']
+    ? ['https://rentcasaya.vercel.app', 'https://rentcasaya-server.vercel.app', 'https://rentcasaya-client.vercel.app']
     : 'http://localhost:3000',
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
