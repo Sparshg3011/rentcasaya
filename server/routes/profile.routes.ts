@@ -12,6 +12,13 @@ interface AuthenticatedRequest extends Request {
 
 const router = Router();
 
+/**
+ * @swagger
+ * tags:
+ *   name: Profiles
+ *   description: API endpoints for managing tenant and landlord profiles
+ */
+
 // Debug middleware to log all requests
 router.use((req, _res, next) => {
   console.log(`Profile Route: ${req.method} ${req.path}`);
@@ -48,7 +55,57 @@ const authMiddleware: RequestHandler = async (req, res, next) => {
   }
 };
 
-// Update tenant profile
+/**
+ * @swagger
+ * /api/profile/tenant:
+ *   put:
+ *     summary: Update tenant profile
+ *     tags: [Profiles]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               firstName:
+ *                 type: string
+ *               lastName:
+ *                 type: string
+ *               phone:
+ *                 type: string
+ *               ssn:
+ *                 type: string
+ *               dateOfBirth:
+ *                 type: string
+ *                 format: date
+ *               currentAddress:
+ *                 type: string
+ *               occupation:
+ *                 type: string
+ *               income:
+ *                 type: number
+ *               preferredMoveInDate:
+ *                 type: string
+ *                 format: date
+ *               bio:
+ *                 type: string
+ *               linkedinUrl:
+ *                 type: string
+ *               facebookUrl:
+ *                 type: string
+ *               instagramUrl:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Profile updated successfully
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
 const updateTenantProfileHandler: RequestHandler = async (req, res) => {
   console.log('Update tenant profile handler called');
   try {
@@ -133,7 +190,53 @@ const updateTenantProfileHandler: RequestHandler = async (req, res) => {
   }
 };
 
-// Update landlord profile
+/**
+ * @swagger
+ * /api/profile/landlord:
+ *   put:
+ *     summary: Update landlord profile
+ *     tags: [Profiles]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               firstName:
+ *                 type: string
+ *               lastName:
+ *                 type: string
+ *               phone:
+ *                 type: string
+ *               companyName:
+ *                 type: string
+ *               businessAddress:
+ *                 type: string
+ *               taxId:
+ *                 type: string
+ *               bio:
+ *                 type: string
+ *               yearsOfExperience:
+ *                 type: number
+ *               linkedinUrl:
+ *                 type: string
+ *               facebookUrl:
+ *                 type: string
+ *               instagramUrl:
+ *                 type: string
+ *               websiteUrl:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Profile updated successfully
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
 const updateLandlordProfileHandler: RequestHandler = async (req, res) => {
   try {
     const supabaseId = (req as AuthenticatedRequest).user.supabaseId;
@@ -198,7 +301,63 @@ const updateLandlordProfileHandler: RequestHandler = async (req, res) => {
   }
 };
 
-// Get tenant profile
+/**
+ * @swagger
+ * /api/profile/tenant:
+ *   get:
+ *     summary: Get tenant profile
+ *     tags: [Profiles]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Profile retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     profile:
+ *                       type: object
+ *                       properties:
+ *                         firstName:
+ *                           type: string
+ *                         lastName:
+ *                           type: string
+ *                         email:
+ *                           type: string
+ *                         phone:
+ *                           type: string
+ *                         occupation:
+ *                           type: string
+ *                         income:
+ *                           type: number
+ *                         preferredMoveInDate:
+ *                           type: string
+ *                           format: date
+ *                         bio:
+ *                           type: string
+ *                         socialLinks:
+ *                           type: object
+ *                           properties:
+ *                             linkedin:
+ *                               type: string
+ *                             facebook:
+ *                               type: string
+ *                             instagram:
+ *                               type: string
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Tenant not found
+ *       500:
+ *         description: Server error
+ */
 const getTenantProfileHandler: RequestHandler = async (req, res) => {
   try {
     const supabaseId = (req as AuthenticatedRequest).user.supabaseId;
@@ -241,7 +400,64 @@ const getTenantProfileHandler: RequestHandler = async (req, res) => {
   }
 };
 
-// Get landlord profile
+/**
+ * @swagger
+ * /api/profile/landlord:
+ *   get:
+ *     summary: Get landlord profile
+ *     tags: [Profiles]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Profile retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     profile:
+ *                       type: object
+ *                       properties:
+ *                         firstName:
+ *                           type: string
+ *                         lastName:
+ *                           type: string
+ *                         email:
+ *                           type: string
+ *                         phone:
+ *                           type: string
+ *                         companyName:
+ *                           type: string
+ *                         businessAddress:
+ *                           type: string
+ *                         bio:
+ *                           type: string
+ *                         yearsOfExperience:
+ *                           type: number
+ *                         socialLinks:
+ *                           type: object
+ *                           properties:
+ *                             linkedin:
+ *                               type: string
+ *                             facebook:
+ *                               type: string
+ *                             instagram:
+ *                               type: string
+ *                             website:
+ *                               type: string
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Landlord not found
+ *       500:
+ *         description: Server error
+ */
 const getLandlordProfileHandler: RequestHandler = async (req, res) => {
   try {
     const supabaseId = (req as AuthenticatedRequest).user.supabaseId;
@@ -281,11 +497,9 @@ const getLandlordProfileHandler: RequestHandler = async (req, res) => {
   }
 };
 
-// Then register the routes
-router.patch('/tenant', authMiddleware, updateTenantProfileHandler);
-router.post('/tenant', authMiddleware, updateTenantProfileHandler);
-router.patch('/landlord', authMiddleware, updateLandlordProfileHandler);
-router.post('/landlord', authMiddleware, updateLandlordProfileHandler);
+// Register routes
+router.put('/tenant', authMiddleware, updateTenantProfileHandler);
+router.put('/landlord', authMiddleware, updateLandlordProfileHandler);
 router.get('/tenant', authMiddleware, getTenantProfileHandler);
 router.get('/landlord', authMiddleware, getLandlordProfileHandler);
 

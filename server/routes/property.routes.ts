@@ -8,7 +8,46 @@ import {
 
 const router = Router();
 
-// Get all properties
+/**
+ * @swagger
+ * tags:
+ *   name: Properties
+ *   description: API endpoints for property management
+ */
+
+/**
+ * @swagger
+ * /api/properties:
+ *   get:
+ *     summary: Get all properties
+ *     tags: [Properties]
+ *     responses:
+ *       200:
+ *         description: List of all properties
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 type: object
+ *                 properties:
+ *                   id:
+ *                     type: string
+ *                   title:
+ *                     type: string
+ *                   description:
+ *                     type: string
+ *                   price:
+ *                     type: number
+ *                   location:
+ *                     type: string
+ *                   amenities:
+ *                     type: array
+ *                     items:
+ *                       type: string
+ *       400:
+ *         description: Bad request
+ */
 router.get('/', async (_req, res) => {
   try {
     const properties = await getAllProperties();
@@ -18,7 +57,37 @@ router.get('/', async (_req, res) => {
   }
 });
 
-// Search properties with filters
+/**
+ * @swagger
+ * /api/properties/search:
+ *   post:
+ *     summary: Search properties with filters
+ *     tags: [Properties]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               minPrice:
+ *                 type: number
+ *               maxPrice:
+ *                 type: number
+ *               location:
+ *                 type: string
+ *               bedrooms:
+ *                 type: number
+ *               amenities:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *     responses:
+ *       200:
+ *         description: Filtered list of properties
+ *       400:
+ *         description: Bad request
+ */
 router.post('/search', async (req, res) => {
   try {
     const filters = req.body;
@@ -29,7 +98,36 @@ router.post('/search', async (req, res) => {
   }
 });
 
-// Add to favorites
+/**
+ * @swagger
+ * /api/properties/favorites:
+ *   post:
+ *     summary: Add a property to favorites
+ *     tags: [Properties]
+ *     parameters:
+ *       - in: header
+ *         name: x-tenant-id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: ID of the tenant
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - propertyId
+ *             properties:
+ *               propertyId:
+ *                 type: string
+ *     responses:
+ *       201:
+ *         description: Property added to favorites successfully
+ *       400:
+ *         description: Bad request
+ */
 router.post('/favorites', async (req, res) => {
   try {
     const tenantId = req.header('x-tenant-id');
@@ -45,7 +143,49 @@ router.post('/favorites', async (req, res) => {
   }
 });
 
-// Get favorites
+/**
+ * @swagger
+ * /api/properties/favorites:
+ *   get:
+ *     summary: Get tenant's favorite properties
+ *     tags: [Properties]
+ *     parameters:
+ *       - in: header
+ *         name: x-tenant-id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: ID of the tenant
+ *     responses:
+ *       200:
+ *         description: List of favorite properties
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 type: object
+ *                 properties:
+ *                   id:
+ *                     type: string
+ *                   propertyId:
+ *                     type: string
+ *                   tenantId:
+ *                     type: string
+ *                   property:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: string
+ *                       title:
+ *                         type: string
+ *                       description:
+ *                         type: string
+ *                       price:
+ *                         type: number
+ *       400:
+ *         description: Bad request
+ */
 router.get('/favorites', async (req, res) => {
   try {
     const tenantId = req.header('x-tenant-id');

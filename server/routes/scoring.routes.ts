@@ -16,9 +16,57 @@ interface AuthenticatedRequest extends Request {
 const router = Router();
 const equifaxService = new EquifaxService();
 
-// The base Tenant type from Prisma already includes all the fields we need
-type TenantWithPlaid = Tenant;
+/**
+ * @swagger
+ * tags:
+ *   name: Scoring
+ *   description: API endpoints for tenant scoring and compatibility checks
+ */
 
+/**
+ * @swagger
+ * /api/scoring/calculate-score:
+ *   post:
+ *     summary: Calculate tenant score for a property
+ *     tags: [Scoring]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - supabaseId
+ *               - propertyId
+ *             properties:
+ *               supabaseId:
+ *                 type: string
+ *               propertyId:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Score calculated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     score:
+ *                       type: number
+ *                     details:
+ *                       type: object
+ *       400:
+ *         description: Missing or invalid input
+ *       404:
+ *         description: Tenant or property not found
+ *       500:
+ *         description: Server error
+ */
 const calculateScoreHandler = async (req: Request, res: Response): Promise<Response> => {
   try {
     const { supabaseId, propertyId } = req.body;
@@ -61,6 +109,46 @@ const calculateScoreHandler = async (req: Request, res: Response): Promise<Respo
   }
 };
 
+/**
+ * @swagger
+ * /api/scoring/check-credit-score:
+ *   post:
+ *     summary: Check tenant's credit score
+ *     tags: [Scoring]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Credit score retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     score:
+ *                       type: number
+ *                     status:
+ *                       type: string
+ *                     reportDate:
+ *                       type: string
+ *                       format: date-time
+ *                     lastChecked:
+ *                       type: string
+ *                       format: date-time
+ *       400:
+ *         description: Missing required information
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Tenant not found
+ *       500:
+ *         description: Server error
+ */
 const checkCreditScoreHandler = async (req: Request, res: Response): Promise<Response> => {
   try {
     const supabaseId = (req as AuthenticatedRequest).user.supabaseId;
@@ -123,6 +211,57 @@ const checkCreditScoreHandler = async (req: Request, res: Response): Promise<Res
   }
 };
 
+/**
+ * @swagger
+ * /api/scoring/check-compatibility:
+ *   post:
+ *     summary: Check compatibility between tenant's income and property price
+ *     tags: [Scoring]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - monthlyIncome
+ *               - propertyId
+ *             properties:
+ *               monthlyIncome:
+ *                 type: number
+ *               propertyId:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Compatibility check completed successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     property:
+ *                       type: object
+ *                       properties:
+ *                         id:
+ *                           type: string
+ *                         price:
+ *                           type: number
+ *                         address:
+ *                           type: string
+ *                     compatibility:
+ *                       type: object
+ *       400:
+ *         description: Missing or invalid input
+ *       404:
+ *         description: Property not found
+ *       500:
+ *         description: Server error
+ */
 const checkCompatibilityHandler = async (req: Request, res: Response): Promise<Response> => {
   try {
     const { monthlyIncome, propertyId } = req.body;

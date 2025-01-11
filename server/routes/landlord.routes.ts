@@ -26,7 +26,44 @@ import multer from 'multer';
 const router = Router();
 const upload = multer();
 
-// Landlord signup
+/**
+ * @swagger
+ * tags:
+ *   name: Landlords
+ *   description: API endpoints for landlord management
+ */
+
+/**
+ * @swagger
+ * /api/landlord/signup:
+ *   post:
+ *     summary: Register a new landlord
+ *     tags: [Landlords]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - name
+ *               - email
+ *               - password
+ *             properties:
+ *               name:
+ *                 type: string
+ *               email:
+ *                 type: string
+ *                 format: email
+ *               password:
+ *                 type: string
+ *                 format: password
+ *     responses:
+ *       201:
+ *         description: Landlord created successfully
+ *       400:
+ *         description: Invalid input
+ */
 router.post('/signup', async (req, res) => {
   try {
     const { name, email, password } = req.body;
@@ -39,7 +76,35 @@ router.post('/signup', async (req, res) => {
     res.status(400).json({ error: err.message });
   }
 });
-// Add loginLandlord to imports
+
+/**
+ * @swagger
+ * /api/landlord/login:
+ *   post:
+ *     summary: Authenticate a landlord
+ *     tags: [Landlords]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *               - password
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *               password:
+ *                 type: string
+ *                 format: password
+ *     responses:
+ *       200:
+ *         description: Login successful
+ *       401:
+ *         description: Authentication failed
+ */
 router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -50,8 +115,29 @@ router.post('/login', async (req, res) => {
   }
 });
 
-
-// Get landlord profile
+/**
+ * @swagger
+ * /api/landlord/profile:
+ *   get:
+ *     summary: Get landlord profile
+ *     tags: [Landlords]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: x-supabase-id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Supabase ID of the landlord
+ *     responses:
+ *       200:
+ *         description: Landlord profile retrieved successfully
+ *       400:
+ *         description: Bad request
+ *       401:
+ *         description: Unauthorized
+ */
 router.get('/profile', authenticateToken, async (req, res) => {
   try {
     const supabaseId = req.header('x-supabase-id');
@@ -64,7 +150,49 @@ router.get('/profile', authenticateToken, async (req, res) => {
   }
 });
 
-// Add property
+/**
+ * @swagger
+ * /api/landlord/property:
+ *   post:
+ *     summary: Add a new property
+ *     tags: [Landlords]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: x-supabase-id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Supabase ID of the landlord
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - address
+ *               - price
+ *             properties:
+ *               address:
+ *                 type: string
+ *               price:
+ *                 type: number
+ *               description:
+ *                 type: string
+ *               amenities:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *     responses:
+ *       201:
+ *         description: Property added successfully
+ *       400:
+ *         description: Bad request
+ *       401:
+ *         description: Unauthorized
+ */
 router.post('/property', authenticateToken, async (req, res) => {
   try {
     const supabaseId = req.header('x-supabase-id');
@@ -82,7 +210,52 @@ router.post('/property', authenticateToken, async (req, res) => {
   }
 });
 
-// Update property
+/**
+ * @swagger
+ * /api/landlord/property/{propertyId}:
+ *   put:
+ *     summary: Update a property
+ *     tags: [Landlords]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: x-supabase-id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Supabase ID of the landlord
+ *       - in: path
+ *         name: propertyId
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: ID of the property to update
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               address:
+ *                 type: string
+ *               price:
+ *                 type: number
+ *               description:
+ *                 type: string
+ *               amenities:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *     responses:
+ *       200:
+ *         description: Property updated successfully
+ *       400:
+ *         description: Bad request
+ *       401:
+ *         description: Unauthorized
+ */
 router.put('/property/:propertyId', authenticateToken, async (req, res) => {
   try {
     const supabaseId = req.header('x-supabase-id');
@@ -103,7 +276,29 @@ router.put('/property/:propertyId', authenticateToken, async (req, res) => {
   }
 });
 
-// Get all properties
+/**
+ * @swagger
+ * /api/landlord/properties:
+ *   get:
+ *     summary: Get all properties owned by the landlord
+ *     tags: [Landlords]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: x-supabase-id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Supabase ID of the landlord
+ *     responses:
+ *       200:
+ *         description: List of properties retrieved successfully
+ *       400:
+ *         description: Bad request
+ *       401:
+ *         description: Unauthorized
+ */
 router.get('/properties', authenticateToken, async (req, res) => {
   try {
     const supabaseId = req.header('x-supabase-id');
@@ -116,7 +311,35 @@ router.get('/properties', authenticateToken, async (req, res) => {
   }
 });
 
-// Get specific property with all details including applications
+/**
+ * @swagger
+ * /api/landlord/properties/{propertyId}:
+ *   get:
+ *     summary: Get specific property details including applications
+ *     tags: [Landlords]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: x-supabase-id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Supabase ID of the landlord
+ *       - in: path
+ *         name: propertyId
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: ID of the property to retrieve
+ *     responses:
+ *       200:
+ *         description: Property details retrieved successfully
+ *       400:
+ *         description: Bad request
+ *       401:
+ *         description: Unauthorized
+ */
 router.get('/properties/:propertyId', authenticateToken, async (req, res) => {
   try {
     const supabaseId = req.header('x-supabase-id');
@@ -132,7 +355,41 @@ router.get('/properties/:propertyId', authenticateToken, async (req, res) => {
   }
 });
 
-// Get all applications for a specific property
+/**
+ * @swagger
+ * /api/landlord/properties/{propertyId}/applications:
+ *   get:
+ *     summary: Get all applications for a specific property
+ *     tags: [Applications]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: x-supabase-id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Supabase ID of the landlord
+ *       - in: path
+ *         name: propertyId
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: ID of the property
+ *       - in: query
+ *         name: status
+ *         schema:
+ *           type: string
+ *           enum: [Pending, Approved, Rejected]
+ *         description: Filter applications by status
+ *     responses:
+ *       200:
+ *         description: List of applications retrieved successfully
+ *       400:
+ *         description: Bad request
+ *       401:
+ *         description: Unauthorized
+ */
 router.get('/properties/:propertyId/applications', authenticateToken, async (req, res) => {
   try {
     const supabaseId = req.header('x-supabase-id');
@@ -153,7 +410,53 @@ router.get('/properties/:propertyId/applications', authenticateToken, async (req
   }
 });
 
-// Update application status (approve/reject)
+/**
+ * @swagger
+ * /api/landlord/properties/{propertyId}/applications/{applicationId}:
+ *   put:
+ *     summary: Update application status (approve/reject)
+ *     tags: [Applications]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: x-supabase-id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Supabase ID of the landlord
+ *       - in: path
+ *         name: propertyId
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: ID of the property
+ *       - in: path
+ *         name: applicationId
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: ID of the application
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - status
+ *             properties:
+ *               status:
+ *                 type: string
+ *                 enum: [Approved, Rejected]
+ *     responses:
+ *       200:
+ *         description: Application status updated successfully
+ *       400:
+ *         description: Bad request
+ *       401:
+ *         description: Unauthorized
+ */
 router.put('/properties/:propertyId/applications/:applicationId', authenticateToken, async (req, res) => {
   try {
     const supabaseId = req.header('x-supabase-id');
@@ -178,7 +481,101 @@ router.put('/properties/:propertyId/applications/:applicationId', authenticateTo
   }
 });
 
-// Add to existing routes
+/**
+ * @swagger
+ * /api/landlord/applications/{applicationId}/notes:
+ *   post:
+ *     summary: Add a note to an application
+ *     tags: [Applications]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: x-supabase-id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Supabase ID of the landlord
+ *       - in: path
+ *         name: applicationId
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: ID of the application
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - content
+ *             properties:
+ *               content:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Note added successfully
+ *       400:
+ *         description: Bad request
+ *       401:
+ *         description: Unauthorized
+ */
+router.post('/applications/:applicationId/notes', authenticateToken, async (req, res) => {
+  try {
+    const supabaseId = req.header('x-supabase-id');
+    if (!supabaseId) throw new Error('Missing Supabase ID');
+
+    const { applicationId } = req.params;
+    const { content } = req.body;
+
+    if (!content) throw new Error('Note content is required');
+
+    const result = await addApplicationNote(supabaseId, applicationId, content);
+    res.status(200).json(result);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+/**
+ * @swagger
+ * /api/landlord/profile:
+ *   put:
+ *     summary: Update landlord profile
+ *     tags: [Landlords]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: x-supabase-id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Supabase ID of the landlord
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name:
+ *                 type: string
+ *               phone:
+ *                 type: string
+ *               address:
+ *                 type: string
+ *               company:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Profile updated successfully
+ *       400:
+ *         description: Bad request
+ *       401:
+ *         description: Unauthorized
+ */
 router.put('/profile', authenticateToken, async (req, res) => {
   try {
     const supabaseId = req.header('x-supabase-id');
@@ -191,6 +588,42 @@ router.put('/profile', authenticateToken, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /api/landlord/bank-info:
+ *   put:
+ *     summary: Update landlord bank information
+ *     tags: [Landlords]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: x-supabase-id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Supabase ID of the landlord
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               bankName:
+ *                 type: string
+ *               accountNumber:
+ *                 type: string
+ *               routingNumber:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Bank information updated successfully
+ *       400:
+ *         description: Bad request
+ *       401:
+ *         description: Unauthorized
+ */
 router.put('/bank-info', authenticateToken, async (req, res) => {
   try {
     const supabaseId = req.header('x-supabase-id');
@@ -203,6 +636,41 @@ router.put('/bank-info', authenticateToken, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /api/landlord/profile-image:
+ *   post:
+ *     summary: Upload landlord profile image
+ *     tags: [Landlords]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: x-supabase-id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Supabase ID of the landlord
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - image
+ *             properties:
+ *               image:
+ *                 type: string
+ *                 format: binary
+ *     responses:
+ *       200:
+ *         description: Profile image uploaded successfully
+ *       400:
+ *         description: Bad request
+ *       401:
+ *         description: Unauthorized
+ */
 router.post('/profile-image', 
   authenticateToken, 
   upload.single('image'), 
@@ -223,6 +691,29 @@ router.post('/profile-image',
     }
 });
 
+/**
+ * @swagger
+ * /api/landlord/profile-image:
+ *   delete:
+ *     summary: Delete landlord profile image
+ *     tags: [Landlords]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: x-supabase-id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Supabase ID of the landlord
+ *     responses:
+ *       200:
+ *         description: Profile image deleted successfully
+ *       400:
+ *         description: Bad request
+ *       401:
+ *         description: Unauthorized
+ */
 router.delete('/profile-image', 
   authenticateToken, 
   async (req, res) => {
