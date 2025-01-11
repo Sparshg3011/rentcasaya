@@ -15,6 +15,13 @@ const nextConfig = {
   experimental: {
     esmExternals: 'loose',
   },
+  webpack: (config, { dir }) => {
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      '@': dir + '/src',
+    };
+    return config;
+  },
 };
 
 export default nextConfig;
