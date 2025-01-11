@@ -2,10 +2,10 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { Search, ChevronDown, X } from 'lucide-react';
-import { useProperty } from '@/context/PropertyContext';
+import { useProperties } from '@/context/PropertyContext';
 
 export default function SearchBar() {
-  const { types, categories, bedrooms, filters, setFilters } = useProperty();
+  const { types, categories, bedrooms, filters, setFilters } = useProperties();
   const [showTypes, setShowTypes] = useState(false);
   const [showBedrooms, setShowBedrooms] = useState(false);
   const [showCategories, setShowCategories] = useState(false);

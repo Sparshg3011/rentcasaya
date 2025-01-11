@@ -256,13 +256,12 @@ const profiles = {
     api.get('/api/profile/landlord'),
 };
 
-const apiService = {
+// Export the API object with all endpoints
+export default {
   auth,
   tenants,
-  landlords,
+  landlord: landlords,
   scoring,
   properties,
   profiles,
-};
-
-export default apiService; 
+}; 

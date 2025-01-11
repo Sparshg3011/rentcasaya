@@ -9,6 +9,7 @@ import { clearNotification } from '@/lib/events';
 import LeaseSigningModal from '@/components/LeaseSigningModal';
 import useUserMode from '@/hooks/useUserMode';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 
 type Application = {
   id: number;
@@ -229,12 +230,20 @@ export default function DashboardPage() {
                 {userMode === 'tenant' ? 'Tenant Dashboard' : 'Landlord Dashboard'}
               </h1>
               {userMode === 'landlord' && (
-                <button
-                  onClick={() => router.push('/properties/upload')}
-                  className="px-6 py-2 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-colors"
-                >
-                  Upload Property
-                </button>
+                <div className="flex items-center gap-4">
+                  <Link
+                    href="/properties"
+                    className="px-6 py-2 bg-white text-blue-600 border border-blue-600 rounded-full hover:bg-blue-50 transition-colors"
+                  >
+                    My Properties
+                  </Link>
+                  <button
+                    onClick={() => router.push('/properties/upload')}
+                    className="px-6 py-2 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-colors"
+                  >
+                    Upload Property
+                  </button>
+                </div>
               )}
             </>
           )}
