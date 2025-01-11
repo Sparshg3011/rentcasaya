@@ -21,9 +21,7 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
   const fetchProperty = async () => {
     try {
       const response = await apiService.landlord.getProperty(params.propertyId);
-      if (response.data) {
-        setProperty(response.data as PropertyResponse);
-      }
+      setProperty(response);
     } catch (error) {
       console.error('Error fetching property:', error);
     } finally {

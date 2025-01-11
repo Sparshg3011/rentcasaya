@@ -252,6 +252,8 @@ const landlords = {
     api.delete(`/landlord/properties/${propertyId}`),
   getProperties: () => 
     api.get('/landlord/properties'),
+  getProperty: (propertyId: string) => 
+    api.get<PropertyResponse>(`/landlord/properties/${propertyId}`),
 };
 
 // Scoring endpoints
