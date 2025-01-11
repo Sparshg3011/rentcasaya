@@ -31,7 +31,26 @@ export default function ProfilePage() {
 
   const handleUpdateProfile = async (updatedData: Partial<LandlordProfile>) => {
     try {
-      await apiService.landlord.updateProfile(updatedData);
+      // Flatten the nested structure to match database schema
+      const flattenedData = {
+        firstName: updatedData.firstName,
+        lastName: updatedData.lastName,
+        phone: updatedData.phone,
+        // Social links
+        linkedinUrl: updatedData.socialLinks?.linkedin,
+        facebookUrl: updatedData.socialLinks?.facebook,
+        instagramUrl: updatedData.socialLinks?.instagram,
+        websiteUrl: updatedData.socialLinks?.website,
+        // Business info
+        companyName: updatedData.businessInfo?.companyName,
+        businessAddress: updatedData.businessInfo?.businessAddress,
+        taxId: updatedData.businessInfo?.taxId,
+        // Profile info
+        bio: updatedData.profile?.bio,
+        yearsOfExperience: updatedData.profile?.yearsOfExperience,
+      };
+
+      await apiService.landlord.updateProfile(flattenedData);
       await fetchProfile(); // Refresh the profile data
       setShowEditModal(false);
     } catch (error) {
@@ -200,7 +219,27 @@ function EditProfileModal({ profile, onClose, onSave }: EditProfileModalProps) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSave(formData);
+    // Convert null or empty string values to null
+    const cleanedData = {
+      ...formData,
+      phone: formData.phone || null,
+      businessInfo: {
+        companyName: formData.businessInfo.companyName || null,
+        businessAddress: formData.businessInfo.businessAddress || null,
+        taxId: formData.businessInfo.taxId || null,
+      },
+      socialLinks: {
+        linkedin: formData.socialLinks.linkedin || null,
+        facebook: formData.socialLinks.facebook || null,
+        instagram: formData.socialLinks.instagram || null,
+        website: formData.socialLinks.website || null,
+      },
+      profile: {
+        bio: formData.profile.bio || null,
+        yearsOfExperience: formData.profile.yearsOfExperience || null,
+      }
+    };
+    onSave(cleanedData);
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
