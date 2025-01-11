@@ -74,17 +74,16 @@ export default function AddPropertyPage() {
       console.log('Sending property data:', propertyData);
 
       // First, create the property
-      const { data } = await apiService.landlords.addProperty(propertyData);
+      const { data } = await apiService.landlord.addProperty(propertyData);
       const propertyId = data.id;
 
       // Then, if there are photos, upload them
       if (photos.length > 0) {
-        const photoFormData = new FormData();
+        const formData = new FormData();
         photos.forEach(photo => {
-          photoFormData.append('photos', photo);
+          formData.append('photos', photo);
         });
-
-        await apiService.landlords.uploadPropertyPhotos(propertyId, photoFormData);
+        await apiService.landlord.uploadPropertyPhotos(propertyId, formData);
       }
 
       router.push('/properties');
