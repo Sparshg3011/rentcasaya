@@ -83,6 +83,16 @@ const tenants = {
   deleteProfileImage: () => 
     api.delete('/api/tenant/profile-image'),
 
+  // Notes
+  getNotes: () => 
+    api.get('/api/tenant/notes'),
+  addNote: (content: string) => 
+    api.post('/api/tenant/notes', { content }),
+  updateNote: (noteId: string, content: string) => 
+    api.put(`/api/tenant/notes/${noteId}`, { content }),
+  deleteNote: (noteId: string) => 
+    api.delete(`/api/tenant/notes/${noteId}`),
+
   // Properties
   getAllProperties: () => 
     api.get('/api/tenant/properties'),
