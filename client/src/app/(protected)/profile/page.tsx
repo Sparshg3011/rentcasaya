@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { User } from 'lucide-react';
+import { User, X } from 'lucide-react';
 import { getLandlordProfile } from '@/lib/api';
+import apiService from '@/lib/api';
 import type { LandlordProfile } from '@/lib/api';
 import useUserMode from '@/hooks/useUserMode';
 import Link from 'next/link';
@@ -10,22 +11,33 @@ import Link from 'next/link';
 export default function ProfilePage() {
   const [profile, setProfile] = useState<LandlordProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [showEditModal, setShowEditModal] = useState(false);
   const { userMode, isLoading } = useUserMode();
 
   useEffect(() => {
-    const fetchProfile = async () => {
-      try {
-        const data = await getLandlordProfile();
-        setProfile(data);
-      } catch (error) {
-        console.error('Error fetching profile:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchProfile();
   }, []);
+
+  const fetchProfile = async () => {
+    try {
+      const data = await getLandlordProfile();
+      setProfile(data);
+    } catch (error) {
+      console.error('Error fetching profile:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUpdateProfile = async (updatedData: Partial<LandlordProfile>) => {
+    try {
+      await apiService.landlord.updateProfile(updatedData);
+      await fetchProfile(); // Refresh the profile data
+      setShowEditModal(false);
+    } catch (error) {
+      console.error('Error updating profile:', error);
+    }
+  };
 
   if (loading || isLoading) {
     return <ProfileSkeleton />;
@@ -62,7 +74,10 @@ export default function ProfilePage() {
               <p className="text-gray-600">{profile.phone}</p>
             )}
             <div className="mt-4 flex gap-4">
-              <button className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+              <button 
+                onClick={() => setShowEditModal(true)}
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+              >
                 Edit Profile
               </button>
               {!profile.verified && (
@@ -140,6 +155,218 @@ export default function ProfilePage() {
               </div>
             </div>
           ))}
+        </div>
+      </div>
+
+      {/* Edit Modal */}
+      {showEditModal && (
+        <EditProfileModal
+          profile={profile}
+          onClose={() => setShowEditModal(false)}
+          onSave={handleUpdateProfile}
+        />
+      )}
+    </div>
+  );
+}
+
+interface EditProfileModalProps {
+  profile: LandlordProfile;
+  onClose: () => void;
+  onSave: (data: Partial<LandlordProfile>) => void;
+}
+
+function EditProfileModal({ profile, onClose, onSave }: EditProfileModalProps) {
+  const [formData, setFormData] = useState({
+    firstName: profile.firstName,
+    lastName: profile.lastName,
+    phone: profile.phone || '',
+    businessInfo: {
+      companyName: profile.businessInfo.companyName || '',
+      businessAddress: profile.businessInfo.businessAddress || '',
+      taxId: profile.businessInfo.taxId || '',
+    },
+    socialLinks: {
+      linkedin: profile.socialLinks.linkedin || '',
+      facebook: profile.socialLinks.facebook || '',
+      instagram: profile.socialLinks.instagram || '',
+      website: profile.socialLinks.website || '',
+    },
+    profile: {
+      bio: profile.profile.bio || '',
+      yearsOfExperience: profile.profile.yearsOfExperience || 0,
+    }
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSave(formData);
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    if (name.includes('.')) {
+      const [section, field] = name.split('.');
+      setFormData(prev => ({
+        ...prev,
+        [section]: {
+          ...prev[section as keyof typeof prev],
+          [field]: value
+        }
+      }));
+    } else {
+      setFormData(prev => ({ ...prev, [name]: value }));
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div className="p-6">
+          <div className="flex justify-between items-center mb-6">
+            <h2 className="text-2xl font-semibold">Edit Profile</h2>
+            <button onClick={onClose} className="text-gray-500 hover:text-gray-700">
+              <X className="w-6 h-6" />
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-6">
+            {/* Personal Information */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-medium">Personal Information</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">First Name</label>
+                  <input
+                    type="text"
+                    name="firstName"
+                    value={formData.firstName}
+                    onChange={handleChange}
+                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Last Name</label>
+                  <input
+                    type="text"
+                    name="lastName"
+                    value={formData.lastName}
+                    onChange={handleChange}
+                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Phone</label>
+                  <input
+                    type="tel"
+                    name="phone"
+                    value={formData.phone}
+                    onChange={handleChange}
+                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-blue-500"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Business Information */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-medium">Business Information</h3>
+              <div className="grid grid-cols-1 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Company Name</label>
+                  <input
+                    type="text"
+                    name="businessInfo.companyName"
+                    value={formData.businessInfo.companyName}
+                    onChange={handleChange}
+                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Business Address</label>
+                  <input
+                    type="text"
+                    name="businessInfo.businessAddress"
+                    value={formData.businessInfo.businessAddress}
+                    onChange={handleChange}
+                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Tax ID</label>
+                  <input
+                    type="text"
+                    name="businessInfo.taxId"
+                    value={formData.businessInfo.taxId}
+                    onChange={handleChange}
+                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-blue-500"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Social Links */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-medium">Social Links</h3>
+              <div className="grid grid-cols-1 gap-4">
+                {Object.entries(formData.socialLinks).map(([platform, value]) => (
+                  <div key={platform}>
+                    <label className="block text-sm font-medium text-gray-700 capitalize">{platform}</label>
+                    <input
+                      type="url"
+                      name={`socialLinks.${platform}`}
+                      value={value}
+                      onChange={handleChange}
+                      className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-blue-500"
+                      placeholder={`Enter your ${platform} profile URL`}
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Profile Information */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-medium">Additional Information</h3>
+              <div>
+                <label className="block text-sm font-medium text-gray-700">Bio</label>
+                <textarea
+                  name="profile.bio"
+                  value={formData.profile.bio}
+                  onChange={handleChange}
+                  rows={4}
+                  className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700">Years of Experience</label>
+                <input
+                  type="number"
+                  name="profile.yearsOfExperience"
+                  value={formData.profile.yearsOfExperience}
+                  onChange={handleChange}
+                  min="0"
+                  className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-blue-500"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-4">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+              >
+                Save Changes
+              </button>
+            </div>
+          </form>
         </div>
       </div>
     </div>
