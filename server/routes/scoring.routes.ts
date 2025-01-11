@@ -27,7 +27,7 @@ const equifaxService = new EquifaxService();
  * @swagger
  * /api/scoring/calculate-score:
  *   post:
- *     summary: Calculate tenant score for a property
+ *     summary: Calculate tenant score based on provided data
  *     tags: [Scoring]
  *     requestBody:
  *       required: true
@@ -36,13 +36,23 @@ const equifaxService = new EquifaxService();
  *           schema:
  *             type: object
  *             required:
- *               - supabaseId
- *               - propertyId
+ *               - income
+ *               - creditScore
+ *               - employmentHistory
  *             properties:
- *               supabaseId:
- *                 type: string
- *               propertyId:
- *                 type: string
+ *               income:
+ *                 type: number
+ *               creditScore:
+ *                 type: number
+ *               employmentHistory:
+ *                 type: array
+ *                 items:
+ *                   type: object
+ *                   properties:
+ *                     employer:
+ *                       type: string
+ *                     duration:
+ *                       type: number
  *     responses:
  *       200:
  *         description: Score calculated successfully
@@ -51,21 +61,12 @@ const equifaxService = new EquifaxService();
  *             schema:
  *               type: object
  *               properties:
- *                 success:
- *                   type: boolean
- *                 data:
+ *                 score:
+ *                   type: number
+ *                 breakdown:
  *                   type: object
- *                   properties:
- *                     score:
- *                       type: number
- *                     details:
- *                       type: object
  *       400:
- *         description: Missing or invalid input
- *       404:
- *         description: Tenant or property not found
- *       500:
- *         description: Server error
+ *         description: Bad request
  */
 const calculateScoreHandler = async (req: Request, res: Response): Promise<Response> => {
   try {
@@ -117,6 +118,25 @@ const calculateScoreHandler = async (req: Request, res: Response): Promise<Respo
  *     tags: [Scoring]
  *     security:
  *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: x-supabase-id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Supabase ID of the tenant
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - ssn
+ *             properties:
+ *               ssn:
+ *                 type: string
+ *                 pattern: '^[0-9]{9}$'
  *     responses:
  *       200:
  *         description: Credit score retrieved successfully
@@ -125,29 +145,14 @@ const calculateScoreHandler = async (req: Request, res: Response): Promise<Respo
  *             schema:
  *               type: object
  *               properties:
- *                 success:
- *                   type: boolean
- *                 data:
+ *                 creditScore:
+ *                   type: number
+ *                 report:
  *                   type: object
- *                   properties:
- *                     score:
- *                       type: number
- *                     status:
- *                       type: string
- *                     reportDate:
- *                       type: string
- *                       format: date-time
- *                     lastChecked:
- *                       type: string
- *                       format: date-time
  *       400:
- *         description: Missing required information
+ *         description: Bad request
  *       401:
  *         description: Unauthorized
- *       404:
- *         description: Tenant not found
- *       500:
- *         description: Server error
  */
 const checkCreditScoreHandler = async (req: Request, res: Response): Promise<Response> => {
   try {
@@ -215,7 +220,7 @@ const checkCreditScoreHandler = async (req: Request, res: Response): Promise<Res
  * @swagger
  * /api/scoring/check-compatibility:
  *   post:
- *     summary: Check compatibility between tenant's income and property price
+ *     summary: Check compatibility between tenant and property
  *     tags: [Scoring]
  *     requestBody:
  *       required: true
@@ -224,11 +229,11 @@ const checkCreditScoreHandler = async (req: Request, res: Response): Promise<Res
  *           schema:
  *             type: object
  *             required:
- *               - monthlyIncome
+ *               - tenantId
  *               - propertyId
  *             properties:
- *               monthlyIncome:
- *                 type: number
+ *               tenantId:
+ *                 type: string
  *               propertyId:
  *                 type: string
  *     responses:
@@ -239,28 +244,22 @@ const checkCreditScoreHandler = async (req: Request, res: Response): Promise<Res
  *             schema:
  *               type: object
  *               properties:
- *                 success:
- *                   type: boolean
- *                 data:
- *                   type: object
- *                   properties:
- *                     property:
- *                       type: object
- *                       properties:
- *                         id:
- *                           type: string
- *                         price:
- *                           type: number
- *                         address:
- *                           type: string
- *                     compatibility:
- *                       type: object
+ *                 score:
+ *                   type: number
+ *                 compatibility:
+ *                   type: string
+ *                   enum: [high, medium, low]
+ *                 factors:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       factor:
+ *                         type: string
+ *                       impact:
+ *                         type: string
  *       400:
- *         description: Missing or invalid input
- *       404:
- *         description: Property not found
- *       500:
- *         description: Server error
+ *         description: Bad request
  */
 const checkCompatibilityHandler = async (req: Request, res: Response): Promise<Response> => {
   try {
