@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { User, X } from 'lucide-react';
 import apiService from '@/lib/api';
 import type { LandlordProfile } from '@/lib/api';
@@ -12,7 +12,11 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showSensitiveInfo, setShowSensitiveInfo] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const { userMode, isLoading } = useUserMode();
+
+  // Add file input ref
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     fetchProfile();
@@ -81,6 +85,36 @@ export default function ProfilePage() {
     }
   };
 
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      setUploadingImage(true);
+      const formData = new FormData();
+      formData.append('image', file);
+
+      await apiService.landlord.uploadProfileImage(formData);
+      await fetchProfile(); // Refresh profile to get new image
+    } catch (error) {
+      console.error('Error uploading image:', error);
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
+  const handleRemoveImage = async () => {
+    try {
+      setUploadingImage(true);
+      await apiService.landlord.deleteProfileImage();
+      await fetchProfile(); // Refresh profile to remove image
+    } catch (error) {
+      console.error('Error removing image:', error);
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
   if (loading || isLoading) {
     return <ProfileSkeleton />;
   }
@@ -94,18 +128,55 @@ export default function ProfilePage() {
       {/* Header Section */}
       <div className="bg-white rounded-lg shadow p-6">
         <div className="flex items-start gap-6">
-          <div className="relative w-24 h-24 rounded-full overflow-hidden bg-gray-200">
-            {profile.profileImage ? (
-              <img 
-                src={profile.profileImage} 
-                alt={`${profile.firstName} ${profile.lastName}`}
-                className="w-full h-full object-cover"
+          <div className="relative group">
+            <div className="relative w-24 h-24 rounded-full overflow-hidden bg-gray-200">
+              {uploadingImage ? (
+                <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-50">
+                  <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                </div>
+              ) : profile.profileImage ? (
+                <img 
+                  src={profile.profileImage} 
+                  alt={`${profile.firstName} ${profile.lastName}`}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center bg-blue-100 text-blue-600 text-2xl font-semibold">
+                  {profile.firstName[0]}{profile.lastName[0]}
+                </div>
+              )}
+            </div>
+            
+            {/* Image Upload Controls */}
+            <div className="absolute -bottom-2 left-1/2 transform -translate-x-1/2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleImageUpload}
+                accept="image/*"
+                className="hidden"
               />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center bg-blue-100 text-blue-600 text-2xl font-semibold">
-                {profile.firstName[0]}{profile.lastName[0]}
-              </div>
-            )}
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                className="p-1 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-colors"
+                title="Upload image"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+                </svg>
+              </button>
+              {profile.profileImage && (
+                <button
+                  onClick={handleRemoveImage}
+                  className="p-1 bg-red-600 text-white rounded-full hover:bg-red-700 transition-colors"
+                  title="Remove image"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                  </svg>
+                </button>
+              )}
+            </div>
           </div>
           <div className="flex-1">
             <h1 className="text-2xl font-bold">

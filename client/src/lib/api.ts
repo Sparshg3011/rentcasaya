@@ -69,7 +69,7 @@ export interface LandlordProfile {
 
 // Create axios instance with default config
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000',
+  baseURL: process.env.NEXT_PUBLIC_API_URL || 'https://rentcasaya-server.vercel.app',
   headers: {
     'Content-Type': 'application/json',
   },
@@ -84,6 +84,9 @@ api.interceptors.request.use(
       config.headers = config.headers || {};
       config.headers.Authorization = `Bearer ${token}`;
       config.headers['x-supabase-id'] = localStorage.getItem('supabaseId') || '';
+      // Add CORS headers for deployed environment
+      config.headers['Access-Control-Allow-Origin'] = 'https://rentcasaya-client.vercel.app';
+      config.headers['Access-Control-Allow-Credentials'] = 'true';
     }
     return config;
   },
