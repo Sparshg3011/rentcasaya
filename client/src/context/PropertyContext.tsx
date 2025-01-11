@@ -1,45 +1,21 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import axios from 'axios';
-
-interface Property {
-  id: string;
-  address: string;
-  price: number;
-  description?: string;
-  photos: string[] | null;
-  bedrooms: number;
-  bathrooms?: number;
-  lat?: number;
-  lng?: number;
-  landlordId?: string;
-  isLeased: boolean;
-  createdAt: string;
-  updatedAt: string;
-  type?: string;
-  category?: string;
-}
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import apiService from '@/lib/api';
+import type { PropertyResponse } from '@/lib/api';
 
 interface PropertyContextType {
-  properties: Property[];
-  filteredProperties: Property[];
-  types: string[];
-  categories: string[];
-  bedrooms: number[];
-  filters: {
-    type: string;
-    bedroom: number | null;
-    category: string;
-    search: string;
-  };
-  setFilters: React.Dispatch<React.SetStateAction<{
-    type: string;
-    bedroom: number | null;
-    category: string;
-    search: string;
-  }>>;
+  properties: PropertyResponse[];
+  filteredProperties: PropertyResponse[];
+  loading: boolean;
+  error: string | null;
+  setFilteredProperties: (properties: PropertyResponse[]) => void;
+  fetchProperties: () => Promise<void>;
 }
+
+type PropertyApiResponse = {
+  data: PropertyResponse[] | { properties: PropertyResponse[] };
+};
 
 const PropertyContext = createContext<PropertyContextType | undefined>(undefined);
 
@@ -52,8 +28,8 @@ export function PropertyProvider({ children }: { children: React.ReactNode }) {
   };
 
   const [filters, setFilters] = useState(initialFilters);
-  const [properties, setProperties] = useState<Property[]>([]);
-  const [filteredProperties, setFilteredProperties] = useState<Property[]>([]);
+  const [properties, setProperties] = useState<PropertyResponse[]>([]);
+  const [filteredProperties, setFilteredProperties] = useState<PropertyResponse[]>([]);
   const [types] = useState<string[]>(['House', 'Villa', 'Apartment', 'Condo']);
   const [categories] = useState<string[]>(['Luxury', 'Modern', 'Traditional', 'Contemporary']);
   const [bedrooms] = useState<number[]>([1, 2, 3, 4, 5]);
@@ -65,15 +41,18 @@ export function PropertyProvider({ children }: { children: React.ReactNode }) {
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
         console.log('Fetching properties from:', apiUrl);
         
-        const response = await axios.get(`${apiUrl}/api/properties`);
+        const response = await apiService.get<PropertyApiResponse>(`${apiUrl}/api/properties`);
         console.log('Properties response:', response.data);
         
-        if (response.data && Array.isArray(response.data)) {
+        if (Array.isArray(response.data)) {
           setProperties(response.data);
           setFilteredProperties(response.data);
-        } else if (response.data && Array.isArray(response.data.properties)) {
+        } else if (response.data && typeof response.data === 'object' && 'properties' in response.data) {
           setProperties(response.data.properties);
           setFilteredProperties(response.data.properties);
+        } else {
+          setProperties([]);
+          setFilteredProperties([]);
         }
       } catch (error) {
         console.error('Error fetching properties:', error);
@@ -170,11 +149,10 @@ export function PropertyProvider({ children }: { children: React.ReactNode }) {
     <PropertyContext.Provider value={{
       properties,
       filteredProperties,
-      types,
-      categories,
-      bedrooms,
-      filters,
-      setFilters
+      loading: false,
+      error: null,
+      setFilteredProperties,
+      fetchProperties
     }}>
       {children}
     </PropertyContext.Provider>
