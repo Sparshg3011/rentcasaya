@@ -1,25 +1,90 @@
 'use client';
 
-import { login, signup } from './actions';
 import { useState } from 'react';
-import { Mail, Lock, Loader, Home, User } from 'lucide-react';
+import { Mail, Lock, Loader, Home, User as UserIcon } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import apiService from '@/lib/api';
+
+interface AuthResponseData {
+  token: string;
+  supabaseId?: string;
+}
 
 export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
   const [userType, setUserType] = useState<'tenant' | 'landlord'>('tenant');
+  const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
 
   const handleAction = async (formData: FormData) => {
     setIsLoading(true);
+    setError(null);
     try {
+      const email = formData.get('email') as string;
+      const password = formData.get('password') as string;
+      const name = formData.get('name') as string;
+
       if (isSignUp) {
-        formData.append('userType', userType);
-        await signup(formData);
+        const response = userType === 'tenant' 
+          ? await apiService.auth.tenantSignup({ email, password, name })
+          : await apiService.auth.landlordSignup({ email, password, name });
+
+        console.log('Signup response:', response);
+
+        if (response.status === 201 || (response.data && response.data.token)) {
+          if (response.data?.token) {
+            localStorage.setItem('token', response.data.token);
+            if (response.data.supabaseId) {
+              localStorage.setItem('supabaseId', response.data.supabaseId);
+            }
+          }
+          localStorage.setItem('userMode', userType);
+          router.push('/dashboard');
+        } else {
+          setError('Invalid response from server');
+        }
       } else {
-        await login(formData);
+        try {
+          const response = userType === 'tenant'
+            ? await apiService.auth.tenantLogin(email, password)
+            : await apiService.auth.landlordLogin(email, password);
+
+          if (response.data?.token) {
+            localStorage.setItem('token', response.data.token);
+            if (response.data.supabaseId) {
+              localStorage.setItem('supabaseId', response.data.supabaseId);
+            }
+
+            try {
+              const profileResponse = userType === 'tenant'
+                ? await apiService.profiles.getTenantProfile()
+                : await apiService.profiles.getLandlordProfile();
+
+              if (profileResponse.data) {
+                localStorage.setItem('userMode', userType);
+                router.push('/dashboard');
+              } else {
+                localStorage.removeItem('token');
+                localStorage.removeItem('supabaseId');
+                setError(`This account is not registered as a ${userType}`);
+              }
+            } catch (profileError) {
+              localStorage.removeItem('token');
+              localStorage.removeItem('supabaseId');
+              setError(`This account is not registered as a ${userType}`);
+            }
+          } else {
+            setError('Invalid credentials');
+          }
+        } catch (error) {
+          console.error('Login error:', error);
+          setError('Invalid credentials');
+        }
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Authentication error:', error);
+      setError(error.response?.data?.message || 'An error occurred during authentication');
     } finally {
       setIsLoading(false);
     }
@@ -36,39 +101,79 @@ export default function LoginPage() {
           <p className="mt-2 text-gray-600">
             {isSignUp 
               ? 'Sign up to start your journey with CasaYa'
-              : 'Please enter your details to sign in'
+              : 'Please enter your details to login'
             }
           </p>
         </div>
 
+        {/* Error Message */}
+        {error && (
+          <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-600 rounded-lg text-sm">
+            {error}
+          </div>
+        )}
+
         {/* Form */}
-        <form action={handleAction} className="space-y-6">
-          {isSignUp && (
-            <div className="grid grid-cols-2 gap-4 mb-4">
+        <form onSubmit={(e) => {
+          e.preventDefault();
+          handleAction(new FormData(e.currentTarget));
+        }} className="space-y-6">
+          {/* User Type Selection - Show for both login and signup */}
+          <div className="mb-6">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              I am a:
+            </label>
+            <div className="grid grid-cols-2 gap-4">
               <button
                 type="button"
                 onClick={() => setUserType('tenant')}
-                className={`p-4 rounded-lg border flex flex-col items-center gap-2 transition-colors ${
+                className={`p-4 rounded-lg border flex flex-col items-center gap-2 transition-all ${
                   userType === 'tenant' 
-                    ? 'border-blue-600 bg-blue-50' 
-                    : 'border-gray-200 hover:border-blue-600'
+                    ? 'border-blue-600 bg-blue-50 shadow-sm' 
+                    : 'border-gray-200 hover:border-blue-600 hover:bg-gray-50'
                 }`}
               >
                 <Home className={`w-6 h-6 ${userType === 'tenant' ? 'text-blue-600' : 'text-gray-400'}`} />
-                <span className={userType === 'tenant' ? 'text-blue-600' : 'text-gray-600'}>Tenant</span>
+                <span className={`font-medium ${userType === 'tenant' ? 'text-blue-600' : 'text-gray-600'}`}>
+                  Tenant
+                </span>
               </button>
               <button
                 type="button"
                 onClick={() => setUserType('landlord')}
-                className={`p-4 rounded-lg border flex flex-col items-center gap-2 transition-colors ${
+                className={`p-4 rounded-lg border flex flex-col items-center gap-2 transition-all ${
                   userType === 'landlord' 
-                    ? 'border-blue-600 bg-blue-50' 
-                    : 'border-gray-200 hover:border-blue-600'
+                    ? 'border-blue-600 bg-blue-50 shadow-sm' 
+                    : 'border-gray-200 hover:border-blue-600 hover:bg-gray-50'
                 }`}
               >
-                <User className={`w-6 h-6 ${userType === 'landlord' ? 'text-blue-600' : 'text-gray-400'}`} />
-                <span className={userType === 'landlord' ? 'text-blue-600' : 'text-gray-600'}>Landlord</span>
+                <UserIcon className={`w-6 h-6 ${userType === 'landlord' ? 'text-blue-600' : 'text-gray-400'}`} />
+                <span className={`font-medium ${userType === 'landlord' ? 'text-blue-600' : 'text-gray-600'}`}>
+                  Landlord
+                </span>
               </button>
+            </div>
+          </div>
+
+          {/* Name Field - Only show during signup */}
+          {isSignUp && (
+            <div>
+              <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
+                Full Name
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <UserIcon className="h-5 w-5 text-gray-400" />
+                </div>
+                <input
+                  id="name"
+                  name="name"
+                  type="text"
+                  required
+                  className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+                  placeholder="Enter your full name"
+                />
+              </div>
             </div>
           )}
 
@@ -114,12 +219,13 @@ export default function LoginPage() {
 
           <button
             type="submit"
-            className="w-full flex items-center justify-center px-4 py-2 border border-transparent rounded-lg shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+            disabled={isLoading}
+            className="w-full flex items-center justify-center px-4 py-2 border border-transparent rounded-lg shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isLoading ? (
               <Loader className="w-5 h-5 animate-spin" />
             ) : (
-              isSignUp ? 'Sign Up' : 'Sign In'
+              isSignUp ? 'Sign Up' : 'Login'
             )}
           </button>
         </form>
@@ -128,11 +234,14 @@ export default function LoginPage() {
         <div className="text-center mt-6">
           <button
             type="button"
-            onClick={() => setIsSignUp(!isSignUp)}
+            onClick={() => {
+              setIsSignUp(!isSignUp);
+              setError(null);
+            }}
             className="text-blue-600 hover:text-blue-700 transition-colors"
           >
             {isSignUp 
-              ? 'Already have an account? Log in'
+              ? 'Already have an account? Login'
               : 'Don\'t have an account? Sign up'
             }
           </button>

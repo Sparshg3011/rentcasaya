@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { createClient } from '@/utils/supabase/client';
+import apiService from '@/lib/api';
 
 export function useUserType() {
   const [userType, setUserType] = useState<'tenant' | 'landlord' | null>(null);
@@ -7,23 +7,24 @@ export function useUserType() {
 
   useEffect(() => {
     async function fetchUserType() {
-      const supabase = createClient();
-      
-      const { data: { user } } = await supabase.auth.getUser();
-      
-      if (user) {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('is_landlord')
-          .eq('id', user.id)
-          .single();
-
-        if (profile) {
-          setUserType(profile.is_landlord ? 'landlord' : 'tenant');
+      try {
+        const token = localStorage.getItem('token');
+        if (token) {
+          const response = await apiService.profiles.getLandlordProfile();
+          if (response.data) {
+            setUserType('landlord');
+          } else {
+            const tenantResponse = await apiService.profiles.getTenantProfile();
+            if (tenantResponse.data) {
+              setUserType('tenant');
+            }
+          }
         }
+      } catch (error) {
+        console.error('Error fetching user type:', error);
+      } finally {
+        setIsLoading(false);
       }
-      
-      setIsLoading(false);
     }
 
     fetchUserType();

@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type NavbarEventDetail } from '@/lib/events';
 import useUserMode from '@/hooks/useUserMode';
-import { createClient } from '@/utils/supabase/client';
+import apiService from '@/lib/api';
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
@@ -17,21 +17,49 @@ export default function Navbar() {
   const { userMode, isLoading } = useUserMode();
   const [notificationCount, setNotificationCount] = useState(0);
 
+  // Check auth status on mount and when pathname changes
   useEffect(() => {
-    async function checkAuth() {
-      const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
-      setIsLoggedIn(!!user);
+    function checkAuth() {
+      try {
+        const token = localStorage.getItem('token');
+        setIsLoggedIn(!!token);
+      } catch (error) {
+        console.error('Error checking auth:', error);
+        setIsLoggedIn(false);
+      }
     }
     checkAuth();
-  }, []);
+
+    // Add event listener for storage changes
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'token') {
+        setIsLoggedIn(!!e.newValue);
+      }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, [pathname]);
 
   const handleAuthAction = async () => {
     if (isLoggedIn) {
-      const supabase = createClient();
-      await supabase.auth.signOut();
-      setIsLoggedIn(false);
-      router.push('/');
+      try {
+        await apiService.auth.logout();
+        // Clear all auth-related data from localStorage
+        localStorage.removeItem('token');
+        localStorage.removeItem('supabaseId');
+        localStorage.removeItem('userMode');
+        setIsLoggedIn(false);
+        router.push('/');
+      } catch (error) {
+        console.error('Error logging out:', error);
+        // Even if the server request fails, clear local storage and redirect
+        localStorage.removeItem('token');
+        localStorage.removeItem('supabaseId');
+        localStorage.removeItem('userMode');
+        setIsLoggedIn(false);
+        router.push('/');
+      }
     } else {
       router.push('/login');
     }
@@ -92,16 +120,18 @@ export default function Navbar() {
         <Link href="/properties" className="hover:text-blue-600 transition-colors whitespace-nowrap">Properties</Link>
         <Link href="/process" className="hover:text-blue-600 transition-colors whitespace-nowrap">Process</Link>
         <Link href="/about" className="hover:text-blue-600 transition-colors whitespace-nowrap">About</Link>
-        <div className="relative">
-          <Link href="/dashboard" className="hover:text-blue-600 transition-colors whitespace-nowrap">
-            Dashboard
-            {localStorage.getItem('userMode') === 'landlord' && notificationCount > 0 && (
-              <span className="absolute -top-3 -right-3 bg-red-500 text-white text-xs w-4 h-4 rounded-full flex items-center justify-center">
-                {notificationCount}
-              </span>
-            )}
-          </Link>
-        </div>
+        {isLoggedIn && (
+          <div className="relative">
+            <Link href="/dashboard" className="hover:text-blue-600 transition-colors whitespace-nowrap">
+              Dashboard
+              {userMode === 'landlord' && notificationCount > 0 && (
+                <span className="absolute -top-3 -right-3 bg-red-500 text-white text-xs w-4 h-4 rounded-full flex items-center justify-center">
+                  {notificationCount}
+                </span>
+              )}
+            </Link>
+          </div>
+        )}
       </div>
 
       {/* Mobile Menu */}
@@ -137,11 +167,13 @@ export default function Navbar() {
                   onClick={() => setIsOpen(false)}>
               About
             </Link>
-            <Link href="/dashboard" className="px-4 py-2 hover:bg-blue-50 transition-colors text-gray-700
-                         hover:text-blue-600 flex items-center whitespace-nowrap"
-                  onClick={() => setIsOpen(false)}>
-              Dashboard
-            </Link>
+            {isLoggedIn && (
+              <Link href="/dashboard" className="px-4 py-2 hover:bg-blue-50 transition-colors text-gray-700
+                           hover:text-blue-600 flex items-center whitespace-nowrap"
+                    onClick={() => setIsOpen(false)}>
+                Dashboard
+              </Link>
+            )}
           </div>
         )}
       </div>
