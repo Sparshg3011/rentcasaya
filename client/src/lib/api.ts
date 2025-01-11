@@ -70,12 +70,9 @@ export interface LandlordProfile {
 // Get the API URL based on environment
 const getApiUrl = () => {
   const env = process.env.NEXT_PUBLIC_ENV || 'local';
-  const baseUrl = env === 'local' 
+  return env === 'local' 
     ? process.env.NEXT_PUBLIC_API_URL_LOCAL 
     : process.env.NEXT_PUBLIC_API_URL_PROD;
-    
-  // In production, we want to hit the backend server directly
-  return baseUrl;
 };
 
 // Create axios instance with default config
@@ -120,16 +117,16 @@ api.interceptors.response.use(
 // Auth endpoints
 const auth = {
   tenantLogin: (email: string, password: string) => 
-    api.post<AuthResponseData>('/tenant/login', { email, password }),
+    api.post<AuthResponseData>('/api/tenant/login', { email, password }),
   tenantSignup: (userData: UserData) => 
-    api.post<AuthResponseData>('/tenant/signup', { ...userData, userType: 'tenant' }),
+    api.post<AuthResponseData>('/api/tenant/signup', { ...userData, userType: 'tenant' }),
   landlordLogin: (email: string, password: string) => 
-    api.post<AuthResponseData>('/landlord/login', { email, password }),
+    api.post<AuthResponseData>('/api/landlord/login', { email, password }),
   landlordSignup: (userData: UserData) => 
-    api.post<AuthResponseData>('/landlord/signup', { ...userData, userType: 'landlord' }),
+    api.post<AuthResponseData>('/api/landlord/signup', { ...userData, userType: 'landlord' }),
   logout: () => {
     const userMode = localStorage.getItem('userMode');
-    return api.post(`/${userMode}/logout`);
+    return api.post(`/api/${userMode}/logout`);
   },
 };
 
@@ -137,89 +134,89 @@ const auth = {
 const tenants = {
   // Profile
   getProfile: () => 
-    api.get('/tenant/profile'),
+    api.get('/api/tenant/profile'),
   updateProfile: (data: any) => 
-    api.put('/tenant/profile', data),
+    api.put('/api/tenant/profile', data),
   updatePaymentInfo: (data: any) => 
-    api.put('/tenant/payment-info', data),
+    api.put('/api/tenant/payment-info', data),
   uploadProfileImage: (formData: FormData) => 
-    api.post('/tenant/profile-image', formData, {
+    api.post('/api/tenant/profile-image', formData, {
       headers: { 'Content-Type': 'multipart/form-data' }
     }),
   deleteProfileImage: () => 
-    api.delete('/tenant/profile-image'),
+    api.delete('/api/tenant/profile-image'),
 
   // Notes
   getNotes: () => 
-    api.get('/tenant/notes'),
+    api.get('/api/tenant/notes'),
   addNote: (content: string) => 
-    api.post('/tenant/notes', { content }),
+    api.post('/api/tenant/notes', { content }),
   updateNote: (noteId: string, content: string) => 
-    api.put(`/tenant/notes/${noteId}`, { content }),
+    api.put(`/api/tenant/notes/${noteId}`, { content }),
   deleteNote: (noteId: string) => 
-    api.delete(`/tenant/notes/${noteId}`),
+    api.delete(`/api/tenant/notes/${noteId}`),
 
   // Properties
   getAllProperties: () => 
-    api.get('/tenant/properties'),
+    api.get('/api/tenant/properties'),
   searchProperties: (preferences: any) => 
-    api.post('/tenant/properties/search', { preferences }),
+    api.post('/api/tenant/properties/search', { preferences }),
   filterProperties: (filters: any) => 
-    api.get('/tenant/properties/filter', { params: filters }),
+    api.get('/api/tenant/properties/filter', { params: filters }),
   getPropertiesForMap: () => 
-    api.get('/tenant/properties/map'),
+    api.get('/api/tenant/properties/map'),
   addToFavorites: (propertyId: string) => 
-    api.post('/tenant/favorites', { propertyId }),
+    api.post('/api/tenant/favorites', { propertyId }),
 
   // Applications
   submitApplication: (propertyId: string, documents: any) => 
-    api.post('/tenant/applications', { propertyId, documents }),
+    api.post('/api/tenant/applications', { propertyId, documents }),
   uploadApplicationDocuments: (formData: FormData) => 
-    api.post('/tenant/applications/documents', formData, {
+    api.post('/api/tenant/applications/documents', formData, {
       headers: { 'Content-Type': 'multipart/form-data' }
     }),
   updateApplicationDocuments: (applicationId: string, formData: FormData) => 
-    api.put(`/tenant/applications/${applicationId}/documents`, formData, {
+    api.put(`/api/tenant/applications/${applicationId}/documents`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' }
     }),
   revokeApplication: (applicationId: string) => 
-    api.delete(`/tenant/applications/${applicationId}`),
+    api.delete(`/api/tenant/applications/${applicationId}`),
   getApplications: () => 
-    api.get('/tenant/applications'),
+    api.get('/api/tenant/applications'),
   getApplication: (applicationId: string) => 
-    api.get(`/tenant/applications/${applicationId}`),
+    api.get(`/api/tenant/applications/${applicationId}`),
   addApplicationNote: (applicationId: string, content: string) => 
-    api.post(`/tenant/applications/${applicationId}/notes`, { content }),
+    api.post(`/api/tenant/applications/${applicationId}/notes`, { content }),
   getApplicationNotes: (applicationId: string) => 
-    api.get(`/tenant/applications/${applicationId}/notes`),
+    api.get(`/api/tenant/applications/${applicationId}/notes`),
 
   // Verification
   initiatePlaidVerification: () => 
-    api.post('/tenant/verify/plaid/init'),
+    api.post('/api/tenant/verify/plaid/init'),
   completePlaidVerification: (publicToken: string) => 
-    api.post('/tenant/verify/plaid/complete', { public_token: publicToken }),
+    api.post('/api/tenant/verify/plaid/complete', { public_token: publicToken }),
   getVerificationStatus: () => 
-    api.get('/tenant/verify/status'),
+    api.get('/api/tenant/verify/status'),
   createSandboxToken: () => 
-    api.post('/tenant/verify/plaid/sandbox-token'),
+    api.post('/api/tenant/verify/plaid/sandbox-token'),
 
   // Applications (additional)
   getApplicationsByStatus: (status: 'Pending' | 'Approved' | 'Rejected') => 
-    api.get('/tenant/applications', { params: { status } }),
+    api.get('/api/tenant/applications', { params: { status } }),
   revokeManyApplications: (applicationIds: string[]) => 
-    api.post('/tenant/applications/revoke-many', { applicationIds }),
+    api.post('/api/tenant/applications/revoke-many', { applicationIds }),
 };
 
 // Landlord endpoints
 const landlords = {
   // Profile
   getProfile: () => 
-    api.get<LandlordProfile>('/landlord/profile').then(response => {
+    api.get<LandlordProfile>('/api/landlord/profile').then(response => {
       console.log('API Raw Response:', response); // Debug log
       return response.data;
     }),
   updateProfile: (data: any) => 
-    api.put('/landlord/profile', data).then(response => {
+    api.put('/api/landlord/profile', data).then(response => {
       console.log('Profile Update Response:', response); // Debug log
       return response.data;
     }),
@@ -232,65 +229,91 @@ const landlords = {
     eTransferPhone?: string | null;
     preferredPaymentMethod?: string | null;
   }) => 
-    api.put('/landlord/bank-info', data).then(response => {
+    api.put('/api/landlord/bank-info', data).then(response => {
       console.log('Bank Info Update Response:', response); // Debug log
       return response.data;
     }),
   uploadProfileImage: (formData: FormData) => 
-    api.post('/landlord/profile-image', formData, {
+    api.post('/api/landlord/profile-image', formData, {
       headers: { 'Content-Type': 'multipart/form-data' }
     }),
   deleteProfileImage: () => 
-    api.delete('/landlord/profile-image'),
+    api.delete('/api/landlord/profile-image'),
 
   // Properties
   addProperty: (propertyData: PropertyData) => 
-    api.post<PropertyResponse>('/landlord/properties', propertyData),
+    api.post<PropertyResponse>('/api/landlord/properties', propertyData),
   updateProperty: (propertyId: string, propertyData: Partial<PropertyData>) => 
-    api.put<PropertyResponse>(`/landlord/properties/${propertyId}`, propertyData),
+    api.put<PropertyResponse>(`/api/landlord/properties/${propertyId}`, propertyData),
   deleteProperty: (propertyId: string) => 
-    api.delete(`/landlord/properties/${propertyId}`),
+    api.delete(`/api/landlord/properties/${propertyId}`),
   getProperties: () => 
-    api.get('/landlord/properties'),
+    api.get('/api/landlord/properties'),
   getProperty: (propertyId: string) => 
-    api.get<PropertyResponse>(`/landlord/properties/${propertyId}`).then(response => response.data),
+    api.get(`/api/landlord/properties/${propertyId}`),
+  uploadPropertyPhotos: (propertyId: string, formData: FormData) => 
+    api.post(`/api/landlord/properties/${propertyId}/photos`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    }),
+  deletePropertyPhoto: (propertyId: string, photoUrl: string) => 
+    api.delete(`/api/landlord/properties/${propertyId}/photos`, { 
+      params: { photoUrl } 
+    }),
+  
+  // Applications
+  getPropertyApplications: (propertyId: string, status?: 'Pending' | 'Approved' | 'Rejected') => 
+    api.get(`/api/landlord/properties/${propertyId}/applications`, { params: { status } }),
+  updateApplicationStatus: (propertyId: string, applicationId: string, status: 'Approved' | 'Rejected') => 
+    api.put(`/api/landlord/properties/${propertyId}/applications/${applicationId}`, { status }),
+  getApplicationDocuments: (applicationId: string) => 
+    api.get(`/api/landlord/applications/${applicationId}/documents`),
+  addApplicationNote: (applicationId: string, content: string) => 
+    api.post(`/api/landlord/applications/${applicationId}/notes`, { content }),
+  getApplicationNotes: (applicationId: string) => 
+    api.get(`/api/landlord/applications/${applicationId}/notes`),
+
+  // Reviews
+  addTenantReview: (tenantId: string, data: { rating: number; content: string; isPublic: boolean }) => 
+    api.post(`/api/landlord/tenants/${tenantId}/reviews`, data),
+  getTenantReviews: (tenantId: string) => 
+    api.get(`/api/landlord/tenants/${tenantId}/reviews`),
 };
 
 // Scoring endpoints
 const scoring = {
   calculateScore: (supabaseId: string, propertyId: string) => 
-    api.post('/scoring/calculate-score', { supabaseId, propertyId }),
+    api.post('/api/scoring/calculate-score', { supabaseId, propertyId }),
   checkCreditScore: () => 
-    api.post('/scoring/check-credit-score'),
+    api.post('/api/scoring/check-credit-score'),
   checkCompatibility: (tenantId: string, propertyId: string) => 
-    api.post('/scoring/check-compatibility', { tenantId, propertyId }),
+    api.post('/api/scoring/check-compatibility', { tenantId, propertyId }),
 };
 
 // Property endpoints (general)
 const properties = {
   getAll: () => 
-    api.get('/property'),
+    api.get('/api/property'),
   search: (filters: any) => 
-    api.post('/property/search', filters),
+    api.post('/api/property/search', filters),
   addToFavorites: (propertyId: string) => 
-    api.post('/property/favorites', { propertyId }),
+    api.post('/api/property/favorites', { propertyId }),
   getFavorites: () => 
-    api.get('/property/favorites'),
+    api.get('/api/property/favorites'),
 };
 
 // Profile endpoints (new group)
 const profiles = {
   // Tenant profiles
   updateTenantProfile: (data: any) => 
-    api.patch('/profile/tenant', data),
+    api.patch('/api/profile/tenant', data),
   getTenantProfile: () => 
-    api.get('/profile/tenant'),
+    api.get('/api/profile/tenant'),
   
   // Landlord profiles
   updateLandlordProfile: (data: any) => 
-    api.patch('/profile/landlord', data),
+    api.patch('/api/profile/landlord', data),
   getLandlordProfile: () => 
-    api.get('/profile/landlord'),
+    api.get('/api/profile/landlord'),
 };
 
 // Export the API object with all endpoints
