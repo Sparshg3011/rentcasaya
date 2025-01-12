@@ -213,7 +213,7 @@ router.post('/property', authenticateToken, async (req, res) => {
 
 /**
  * @swagger
- * /api/landlord/property/{propertyId}:
+ * /api/landlord/properties/{propertyId}:
  *   put:
  *     summary: Update a property
  *     tags: [Landlords]
@@ -257,7 +257,7 @@ router.post('/property', authenticateToken, async (req, res) => {
  *       401:
  *         description: Unauthorized
  */
-router.put('/property/:propertyId', authenticateToken, async (req, res) => {
+router.put('/properties/:propertyId', authenticateToken, async (req, res) => {
   try {
     const supabaseId = req.header('x-supabase-id');
     if (!supabaseId) throw new Error('Missing Supabase ID');
