@@ -4,6 +4,7 @@ import './globals.css';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { PropertyProvider } from '@/context/PropertyContext';
+import { FavoritesProvider } from '@/context/FavoritesContext';
 import ClientLayout from '@/components/ClientLayout';
 import { Suspense } from 'react';
 
@@ -36,9 +37,11 @@ export default function RootLayout({
           <ClientLayout>
             <div className="min-h-screen bg-white">
               <PropertyProvider>
-                <Navbar />
-                {children}
-                <Footer />
+                <FavoritesProvider>
+                  <Navbar />
+                  {children}
+                  <Footer />
+                </FavoritesProvider>
               </PropertyProvider>
             </div>
           </ClientLayout>
