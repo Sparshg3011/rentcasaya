@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import imageCompression from 'browser-image-compression';
 import apiService from '@/lib/api';
 import type { PropertyData, PropertyResponse } from '@/lib/api';
 
@@ -20,14 +21,43 @@ export default function AddPropertyPage() {
     lng: 0,
   });
 
-  const handlePhotoChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+  const compressImage = async (file: File) => {
+    const options = {
+      maxSizeMB: 1,
+      maxWidthOrHeight: 1920,
+      useWebWorker: true,
+    };
+    
+    try {
+      const compressedFile = await imageCompression(file, options);
+      return new File([compressedFile], file.name, { type: compressedFile.type });
+    } catch (err) {
+      console.error('Error compressing image:', err);
+      return file;
+    }
+  };
+
+  const handlePhotoChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
       const fileList = Array.from(e.target.files);
       if (fileList.length > 10) {
         setError('Maximum 10 photos allowed');
         return;
       }
-      setPhotos(fileList);
+
+      setLoading(true);
+      try {
+        // Compress all images in parallel
+        const compressedFiles = await Promise.all(
+          fileList.map(file => compressImage(file))
+        );
+        setPhotos(compressedFiles);
+      } catch (err) {
+        console.error('Error processing images:', err);
+        setError('Error processing images. Please try again.');
+      } finally {
+        setLoading(false);
+      }
     }
   }, []);
 
