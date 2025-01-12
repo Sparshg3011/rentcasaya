@@ -4,39 +4,10 @@ import { useEffect, useState, useRef } from 'react';
 import { User, X, Camera, Briefcase, Phone, Mail, MapPin, Calendar, DollarSign, FileText, Link as LinkIcon } from 'lucide-react';
 import apiService from '@/lib/api';
 import type { LandlordProfile } from '@/lib/api';
+import type { TenantProfile } from '@/types/tenant';
 import useUserMode from '@/hooks/useUserMode';
-import Link from 'next/link';
 import EditTenantProfileModal from '@/components/EditTenantProfileModal';
 import EditLandlordProfileModal from '@/components/EditLandlordProfileModal';
-
-interface TenantProfile {
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string | null;
-  occupation: string | null;
-  income: number | null;
-  preferredMoveInDate: string | null;
-  bio: string | null;
-  profileImage: string | null;
-  socialLinks: {
-    linkedin: string | null;
-    facebook: string | null;
-    instagram: string | null;
-    website?: string | null;
-  };
-  currentAddress: string | null;
-  dateOfBirth: string | null;
-  ssn: string | null;
-  backgroundCheckStatus: string;
-  creditScore: number | null;
-  lastCreditCheck: string | null;
-  verifications: {
-    identity: boolean;
-    income: boolean;
-    bankAccount: boolean;
-  };
-}
 
 export default function ProfilePage() {
   const [landlordProfile, setLandlordProfile] = useState<LandlordProfile | null>(null);
@@ -56,11 +27,11 @@ export default function ProfilePage() {
   const fetchProfile = async () => {
     try {
       if (userMode === 'landlord') {
-        const { data: landlordData } = await apiService.profiles.getLandlordProfile();
+        const landlordData = await apiService.landlord.getProfile();
         setLandlordProfile(landlordData);
       } else {
-        const { data: tenantData } = await apiService.profiles.getTenantProfile();
-        setTenantProfile(tenantData);
+        const { data } = await apiService.tenants.getProfile();
+        setTenantProfile(data as TenantProfile);
       }
     } catch (error) {
       console.error('Error fetching profile:', error);
@@ -78,12 +49,10 @@ export default function ProfilePage() {
       const formData = new FormData();
       formData.append('image', file);
 
-      const { data: imageData } = await apiService.profiles.uploadProfileImage(formData);
-      
       if (userMode === 'landlord') {
-        await apiService.profiles.updateLandlordProfile({ profileImage: imageData.url });
+        await apiService.landlord.uploadProfileImage(formData);
       } else {
-        await apiService.profiles.updateTenantProfile({ profileImage: imageData.url });
+        await apiService.tenants.uploadProfileImage(formData);
       }
       
       await fetchProfile();
@@ -142,7 +111,7 @@ export default function ProfilePage() {
               Instagram
             </a>
           )}
-          {userMode === 'landlord' && profile.socialLinks?.website && (
+          {userMode === 'landlord' && 'website' in profile.socialLinks && profile.socialLinks.website && (
             <a
               href={profile.socialLinks.website}
               className="flex items-center gap-2 px-4 py-2 rounded-lg border border-blue-200 text-blue-600 hover:bg-blue-50"
@@ -391,7 +360,7 @@ export default function ProfilePage() {
                   onClose={() => setShowEditModal(false)}
                   onSave={async (data) => {
                     try {
-                      await apiService.profiles.updateTenantProfile(data);
+                      await apiService.tenants.updateProfile(data);
                       await fetchProfile();
                       setShowEditModal(false);
                     } catch (error) {
@@ -405,7 +374,7 @@ export default function ProfilePage() {
                   onClose={() => setShowEditModal(false)}
                   onSave={async (data) => {
                     try {
-                      await apiService.profiles.updateLandlordProfile(data);
+                      await apiService.landlord.updateProfile(data);
                       await fetchProfile();
                       setShowEditModal(false);
                     } catch (error) {
