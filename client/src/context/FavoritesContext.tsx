@@ -4,6 +4,12 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import apiService from '@/lib/api';
 import { useRouter } from 'next/navigation';
 
+interface Favorite {
+  id: string;
+  propertyId: string;
+  tenantId: string;
+}
+
 interface FavoritesContextType {
   favorites: string[];
   addToFavorites: (propertyId: string) => Promise<void>;
@@ -31,8 +37,9 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
         if (token && userMode === 'tenant') {
           setLoading(true);
           const response = await apiService.properties.getFavorites();
-          if (response.data) {
-            setFavorites(response.data.map((fav: any) => fav.propertyId));
+          const favorites = response.data as Favorite[];
+          if (Array.isArray(favorites)) {
+            setFavorites(favorites.map(fav => fav.propertyId));
           }
         }
       } catch (err) {
