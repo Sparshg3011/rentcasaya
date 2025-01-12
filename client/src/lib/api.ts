@@ -293,7 +293,7 @@ const scoring = {
 // Property endpoints (general)
 const properties = {
   getAll: () => 
-    api.get('/api/property'),
+    api.get('/api/properties'),
   search: (filters: any) => 
     api.post('/api/property/search', filters),
   addToFavorites: (propertyId: string) => 
