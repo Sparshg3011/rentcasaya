@@ -63,29 +63,14 @@ export function PropertyProvider({ children }: { children: React.ReactNode }) {
       } else if (response.data && typeof response.data === 'object' && 'properties' in response.data) {
         setProperties(response.data.properties as ExtendedPropertyResponse[]);
         setFilteredProperties(response.data.properties as ExtendedPropertyResponse[]);
+      } else {
+        setProperties([]);
+        setFilteredProperties([]);
       }
     } catch (error) {
       console.error('Error fetching properties:', error);
-      // Set sample properties with correct type
-      const sampleProperties: ExtendedPropertyResponse[] = [
-        {
-          id: '1',
-          address: '123 Main St',
-          price: 2500,
-          bedrooms: 3,
-          bathrooms: 2,
-          photos: ['/sample-house.jpg'],
-          isLeased: false,
-          type: 'House',
-          category: 'Modern',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          landlordId: 'sample-landlord-id'
-        },
-        // ... other sample properties with the same structure
-      ];
-      setProperties(sampleProperties);
-      setFilteredProperties(sampleProperties);
+      setProperties([]);
+      setFilteredProperties([]);
     }
   };
 
