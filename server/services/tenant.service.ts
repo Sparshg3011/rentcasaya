@@ -25,6 +25,7 @@ import {
   createSandboxPublicToken as createPlaidSandboxToken,
 } from './plaid.service';
 import { Prisma, Tenant } from '@prisma/client';
+import { v4 as uuidv4 } from 'uuid';
 
 // ---------- 1. AUTH ----------
 
@@ -162,8 +163,49 @@ export async function addToFavorites(supabaseId: string, propertyId: string) {
   const tenant = await findTenantBySupabaseId(supabaseId);
   if (!tenant) throw new Error('Tenant not found');
 
-  await createFavorite(supabaseId, propertyId);
-  return { message: 'Property added to favorites' };
+  // Check if favorite already exists
+  const existingFavorite = await prisma.favorite.findFirst({
+    where: {
+      tenantId: supabaseId,
+      propertyId: propertyId
+    }
+  });
+
+  if (existingFavorite) {
+    throw new Error('Property is already in favorites');
+  }
+
+  // Create new favorite if it doesn't exist
+  const favorite = await prisma.favorite.create({
+    data: {
+      id: uuidv4(), // Make sure to import { v4 as uuidv4 } from 'uuid'
+      tenantId: supabaseId,
+      propertyId: propertyId,
+      updatedAt: new Date()
+    },
+    include: {
+      property: {
+        select: {
+          id: true,
+          address: true,
+          price: true,
+          photos: true,
+          bedrooms: true,
+          bathrooms: true,
+          landlord: {
+            select: {
+              firstName: true,
+              lastName: true,
+              email: true,
+              phone: true
+            }
+          }
+        }
+      }
+    }
+  });
+
+  return { favorite };
 }
 
 // ---------- 4. APPLICATION ----------
@@ -811,7 +853,9 @@ export async function getFavorites(supabaseId: string) {
   if (!tenant) throw new Error('Tenant not found');
 
   const favorites = await prisma.favorite.findMany({
-    where: { tenantId: supabaseId },
+    where: { 
+      tenantId: supabaseId  // This matches the column name in the Favorite table
+    },
     include: {
       property: {
         select: {
@@ -837,19 +881,5 @@ export async function getFavorites(supabaseId: string) {
     }
   });
 
-  return {
-    favorites: favorites.map(fav => ({
-      id: fav.id,
-      createdAt: fav.createdAt,
-      property: {
-        id: fav.property.id,
-        address: fav.property.address,
-        price: fav.property.price,
-        photos: fav.property.photos,
-        bedrooms: fav.property.bedrooms,
-        bathrooms: fav.property.bathrooms,
-        landlord: fav.property.landlord
-      }
-    }))
-  };
+  return { favorites };
 }
