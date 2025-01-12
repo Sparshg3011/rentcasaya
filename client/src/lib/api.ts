@@ -20,7 +20,7 @@ export interface PropertyData {
   bathrooms?: number;
   lat?: number;
   lng?: number;
-  photos?: string[];
+  photos?: string[] | null;
   isLeased?: boolean;
 }
 
