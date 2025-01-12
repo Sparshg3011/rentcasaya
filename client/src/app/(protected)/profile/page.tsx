@@ -172,6 +172,70 @@ export default function ProfilePage() {
     );
   };
 
+  const renderBankDetails = () => {
+    if (userMode !== 'tenant' || !tenantProfile?.verifications?.bankAccount) return null;
+
+    return (
+      <div className="lg:col-span-3 mt-8">
+        <h3 className="text-lg font-semibold mb-4">Bank Account Information</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="p-4 bg-gray-50 rounded-lg">
+            <h4 className="font-medium mb-2">Bank Details</h4>
+            <div className="space-y-2">
+              <p className="text-sm">
+                <span className="text-gray-500">Bank Name:</span>{' '}
+                <span className="font-medium">{tenantProfile.bankName || 'Not available'}</span>
+              </p>
+              <p className="text-sm">
+                <span className="text-gray-500">Account Type:</span>{' '}
+                <span className="font-medium capitalize">{tenantProfile.bankAccountType || 'Not available'}</span>
+              </p>
+              <p className="text-sm">
+                <span className="text-gray-500">Account Number:</span>{' '}
+                <span className="font-medium">****{tenantProfile.bankAccountMask || 'XXXX'}</span>
+              </p>
+              {tenantProfile.bankAccountBalance !== undefined && (
+                <p className="text-sm">
+                  <span className="text-gray-500">Current Balance:</span>{' '}
+                  <span className="font-medium">
+                    ${tenantProfile.bankAccountBalance.toLocaleString(undefined, {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2
+                    })}
+                  </span>
+                </p>
+              )}
+            </div>
+          </div>
+          <div className="p-4 bg-gray-50 rounded-lg">
+            <h4 className="font-medium mb-2">Verification Status</h4>
+            <div className="space-y-2">
+              {Object.entries(tenantProfile.verifications).map(([key, value]) => {
+                if (key === 'lastVerified') return null;
+                return (
+                  <p key={key} className="text-sm">
+                    <span className="text-gray-500 capitalize">{key} Verified:</span>{' '}
+                    <span className={`font-medium ${value ? 'text-green-600' : 'text-red-600'}`}>
+                      {value ? 'Yes' : 'No'}
+                    </span>
+                  </p>
+                );
+              })}
+              {tenantProfile.verifications.lastVerified && (
+                <p className="text-sm">
+                  <span className="text-gray-500">Last Verified:</span>{' '}
+                  <span className="font-medium">
+                    {new Date(tenantProfile.verifications.lastVerified).toLocaleDateString()}
+                  </span>
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="min-h-screen bg-gray-50 py-8">
       <div className="max-w-4xl mx-auto px-4 sm:px-6">
@@ -346,41 +410,46 @@ export default function ProfilePage() {
                   <h3 className="text-lg font-semibold mb-4">Verification Status</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="p-4 bg-gray-50 rounded-lg">
-                      <h4 className="font-medium mb-2">Background Check</h4>
-                      <p className="text-sm text-gray-600">{tenantProfile?.backgroundCheckStatus || 'Not started'}</p>
+                      <h4 className="font-medium mb-2">Verification Status</h4>
+                      <div className="space-y-2">
+                        {Object.entries(tenantProfile?.verifications || {}).map(([key, value]) => {
+                          if (key === 'lastVerified') return null;
+                          return (
+                            <p key={key} className="text-sm">
+                              <span className="text-gray-500 capitalize">{key} Verified:</span>{' '}
+                              <span className={`font-medium ${value ? 'text-green-600' : 'text-red-600'}`}>
+                                {value ? 'Yes' : 'No'}
+                              </span>
+                            </p>
+                          );
+                        })}
+                      </div>
                     </div>
                     <div className="p-4 bg-gray-50 rounded-lg">
-                      <h4 className="font-medium mb-2">Credit Score</h4>
-                      <p className="text-sm text-gray-600">
-                        {tenantProfile?.creditScore ? tenantProfile.creditScore : 'Not available'}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="mt-4">
-                    <h4 className="font-medium mb-2">Verifications</h4>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div className="p-4 bg-gray-50 rounded-lg">
-                        <p className="text-sm font-medium">Identity</p>
-                        <p className="text-sm text-gray-600">
-                          {tenantProfile?.verifications?.identity ? 'Verified' : 'Not Verified'}
+                      <h4 className="font-medium mb-2">Income Information</h4>
+                      <div className="space-y-2">
+                        <p className="text-sm">
+                          <span className="text-gray-500">Annual Income:</span>{' '}
+                          <span className="font-medium">
+                            {tenantProfile?.income ? `$${tenantProfile.income.toLocaleString()}` : 'Not provided'}
+                          </span>
                         </p>
-                      </div>
-                      <div className="p-4 bg-gray-50 rounded-lg">
-                        <p className="text-sm font-medium">Income</p>
-                        <p className="text-sm text-gray-600">
-                          {tenantProfile?.verifications?.income ? 'Verified' : 'Not Verified'}
-                        </p>
-                      </div>
-                      <div className="p-4 bg-gray-50 rounded-lg">
-                        <p className="text-sm font-medium">Bank Account</p>
-                        <p className="text-sm text-gray-600">
-                          {tenantProfile?.verifications?.bankAccount ? 'Verified' : 'Not Verified'}
-                        </p>
+                        {tenantProfile?.verifications?.lastVerified && (
+                          <p className="text-sm">
+                            <span className="text-gray-500">Last Verified:</span>{' '}
+                            <span className="font-medium">
+                              {new Date(tenantProfile.verifications.lastVerified).toLocaleDateString()}
+                            </span>
+                          </p>
+                        )}
                       </div>
                     </div>
                   </div>
                 </div>
               )}
+
+              {/* Bank Details Section */}
+              {userMode === 'tenant' && renderBankDetails()}
             </div>
           </div>
         </div>

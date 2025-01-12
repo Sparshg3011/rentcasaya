@@ -1,28 +1,35 @@
 export interface TenantProfile {
+  tenantId: string;
   firstName: string;
   lastName: string;
   email: string;
   phone: string | null;
-  occupation: string | null;
-  income: number | null;
-  preferredMoveInDate: string | null;
-  bio: string | null;
+  verified: boolean;
   profileImage: string | null;
   socialLinks: {
     linkedin: string | null;
     facebook: string | null;
     instagram: string | null;
   };
-  currentAddress: string | null;
-  dateOfBirth: string | null;
-  ssn: string | null;
-  backgroundCheckStatus: string;
-  creditScore: number | null;
-  lastCreditCheck: string | null;
+  occupation?: string;
+  income?: number;
+  currentAddress?: string;
+  preferredMoveInDate?: string;
+  bio?: string;
+  bankName?: string;
+  bankAccountType?: string;
+  bankAccountBalance?: number;
+  bankAccountMask?: string;
   verifications: {
     identity: boolean;
     income: boolean;
     bankAccount: boolean;
+    lastVerified?: string;
+  };
+  applications?: {
+    ongoing: number;
+    rejected: number;
+    completed: number;
   };
 }
 
