@@ -306,9 +306,9 @@ const properties = {
   search: (filters: any) => 
     api.post('/api/properties/search', filters),
   addToFavorites: (propertyId: string) => 
-    api.post('/api/properties/favorites', { propertyId }),
+    api.post('/api/tenant/favorites', { propertyId }),
   getFavorites: () => 
-    api.get('/api/properties/favorites'),
+    api.get('/api/tenant/favorites'),
   getPublicProperty: (propertyId: string) =>
     publicApi.get<PropertyResponse>(`/api/properties/${propertyId}/public`),
 };
