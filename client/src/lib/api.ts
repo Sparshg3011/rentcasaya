@@ -304,11 +304,11 @@ const properties = {
   getAll: () => 
     api.get('/api/properties'),
   search: (filters: any) => 
-    api.post('/api/property/search', filters),
+    api.post('/api/properties/search', filters),
   addToFavorites: (propertyId: string) => 
-    api.post('/api/property/favorites', { propertyId }),
+    api.post('/api/properties/favorites', { propertyId }),
   getFavorites: () => 
-    api.get('/api/property/favorites'),
+    api.get('/api/properties/favorites'),
   getPublicProperty: (propertyId: string) =>
     publicApi.get<PropertyResponse>(`/api/properties/${propertyId}/public`),
 };
