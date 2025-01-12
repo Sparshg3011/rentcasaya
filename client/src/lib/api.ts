@@ -307,9 +307,9 @@ const profiles = {
   updateTenantProfile: (data: any) => 
     api.patch('/api/profile/tenant', data),
   getTenantProfile: () => 
-    api.get('/api/profile/tenant'),
+    api.get<TenantProfile>('/api/profile/tenant'),
   uploadProfileImage: (formData: FormData) =>
-    api.post('/api/profile/image', formData, {
+    api.post<{ url: string }>('/api/profile/image', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
@@ -319,7 +319,7 @@ const profiles = {
   updateLandlordProfile: (data: any) => 
     api.patch('/api/profile/landlord', data),
   getLandlordProfile: () => 
-    api.get('/api/profile/landlord'),
+    api.get<LandlordProfile>('/api/profile/landlord'),
 };
 
 // Export the API object with all endpoints

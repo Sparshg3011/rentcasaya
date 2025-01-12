@@ -57,11 +57,11 @@ export default function ProfilePage() {
   const fetchProfile = async () => {
     try {
       if (userMode === 'landlord') {
-        const { data } = await apiService.profiles.getLandlordProfile();
-        setLandlordProfile(data);
+        const { data: landlordData } = await apiService.profiles.getLandlordProfile();
+        setLandlordProfile(landlordData);
       } else {
-        const { data } = await apiService.profiles.getTenantProfile();
-        setTenantProfile(data);
+        const { data: tenantData } = await apiService.profiles.getTenantProfile();
+        setTenantProfile(tenantData);
       }
     } catch (error) {
       console.error('Error fetching profile:', error);
@@ -80,13 +80,13 @@ export default function ProfilePage() {
       formData.append('image', file);
 
       // Upload image and get URL back
-      const response = await apiService.profiles.uploadProfileImage(formData);
+      const { data: imageData } = await apiService.profiles.uploadProfileImage(formData);
       
       // Update profile with new image URL
       if (userMode === 'landlord') {
-        await apiService.profiles.updateLandlordProfile({ profileImage: response.url });
+        await apiService.profiles.updateLandlordProfile({ profileImage: imageData.url });
       } else {
-        await apiService.profiles.updateTenantProfile({ profileImage: response.url });
+        await apiService.profiles.updateTenantProfile({ profileImage: imageData.url });
       }
       
       // Refresh profile
