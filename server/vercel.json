@@ -16,11 +16,5 @@
   "installCommand": "npm install",
   "env": {
     "NODE_ENV": "production"
-  },
-  "functions": {
-    "app.ts": {
-      "memory": 3008,
-      "maxDuration": 60
-    }
   }
 } 
