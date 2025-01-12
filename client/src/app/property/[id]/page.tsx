@@ -1,23 +1,33 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { Download, MapPin, Maximize2, Minimize2, X, Heart } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
-import BookCall from '@/components/BookCall';
-import PropertyCarousel from '@/components/PropertyCarousel';
-import ContractModal from '@/components/ContractModal';
+import { MapPin, Heart, X, CheckCircle, CreditCard } from 'lucide-react';
 import apiService from '@/lib/api';
 import type { PropertyResponse } from '@/lib/api';
-import { useFavorites } from '@/context/FavoritesContext';
+import useFavorites from '@/hooks/useFavorites';
+import PropertyCarousel from '@/components/PropertyCarousel';
+import ContractModal from '@/components/ContractModal';
+import PdfPreviewModal from '@/components/PdfPreviewModal';
+import PropertyApplicationModal from '@/components/PropertyApplicationModal';
 
 export default function PropertyPage({ params }: { params: { id: string } }) {
   const [property, setProperty] = useState<PropertyResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
+  const [showApplicationModal, setShowApplicationModal] = useState(false);
   const [contractGenerated, setContractGenerated] = useState(false);
   const [showPdfPreview, setShowPdfPreview] = useState(false);
-  const { addToFavorites, isPropertyFavorited, loading: favoriteLoading } = useFavorites();
+  const [hasApplied, setHasApplied] = useState(false);
+  const [applicationStatus, setApplicationStatus] = useState<string | null>(null);
+  const { addToFavorites, isPropertyFavorited, loading: favoriteLoading, removeFromFavorites, initializeFavorites } = useFavorites();
+  const [userMode, setUserMode] = useState<'tenant' | 'landlord' | null>(null);
+
+  useEffect(() => {
+    const mode = localStorage.getItem('userMode') as 'tenant' | 'landlord' | null;
+    setUserMode(mode);
+  }, []);
 
   useEffect(() => {
     const fetchProperty = async () => {
@@ -32,8 +42,50 @@ export default function PropertyPage({ params }: { params: { id: string } }) {
       }
     };
 
+    const checkApplication = async () => {
+      if (userMode !== 'tenant') return;
+      
+      const token = localStorage.getItem('token');
+      const supabaseId = localStorage.getItem('supabaseId');
+      
+      if (!token || !supabaseId) return;
+      
+      try {
+        const response = await apiService.tenants.checkApplicationExists(params.id);
+        setHasApplied(response.data.hasApplied);
+        setApplicationStatus(response.data.application?.status || null);
+      } catch (err) {
+        console.error('Error checking application:', err);
+      }
+    };
+
+    const checkFavorites = async () => {
+      if (userMode !== 'tenant') return;
+      
+      const token = localStorage.getItem('token');
+      const supabaseId = localStorage.getItem('supabaseId');
+      
+      if (!token || !supabaseId) return;
+      
+      try {
+        const response = await apiService.tenants.getFavorites();
+        const favorites = response.data.favorites;
+        const isFavorited = favorites.some(fav => fav.property.id === params.id);
+        
+        // Initialize the favorites context with all favorite property IDs
+        initializeFavorites(favorites.map(fav => fav.property.id));
+      } catch (err) {
+        console.error('Error checking favorites:', err);
+        // Don't set any error state - just fail silently as this is not critical
+      }
+    };
+
     fetchProperty();
-  }, [params.id]);
+    if (userMode) {
+      checkApplication();
+      checkFavorites();
+    }
+  }, [params.id, userMode, addToFavorites]);
 
   const handleDownload = () => {
     const link = document.createElement('a');
@@ -46,6 +98,11 @@ export default function PropertyPage({ params }: { params: { id: string } }) {
 
   const handlePreviewLease = () => {
     setShowPdfPreview(true);
+  };
+
+  const handleApplicationSuccess = () => {
+    // You can add any success handling here, like showing a notification
+    setShowApplicationModal(false);
   };
 
   if (loading) {
@@ -139,39 +196,53 @@ export default function PropertyPage({ params }: { params: { id: string } }) {
             <span className="text-blue-600 font-medium group-hover:text-blue-700">3D Tour</span>
           </button>
 
-          <button 
-            onClick={() => setShowModal(true)}
-            className="flex flex-col items-center justify-center py-4 hover:bg-gray-50 transition-colors group"
-          >
-            <svg 
-              width="24" 
-              height="24" 
-              viewBox="0 0 24 24" 
-              fill="none" 
-              stroke="url(#gradient)" 
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="mb-2"
-            >
-              <defs>
-                <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="#A855F7" />
-                  <stop offset="50%" stopColor="#EC4899" />
-                  <stop offset="100%" stopColor="#EF4444" />
-                </linearGradient>
-              </defs>
-              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-            </svg>
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-500 via-pink-500 to-red-500 font-medium">
-              {contractGenerated ? 'Re-apply' : 'Apply with AI'}
-            </span>
-          </button>
-
-          {!contractGenerated && (
+          {userMode === 'tenant' && (
             <button 
-              onClick={() => addToFavorites(params.id)}
+              onClick={() => setShowApplicationModal(true)}
+              className="flex flex-col items-center justify-center py-4 hover:bg-gray-50 transition-colors group"
+              disabled={hasApplied}
+            >
+              <svg 
+                width="24" 
+                height="24" 
+                viewBox="0 0 24 24" 
+                fill="none" 
+                stroke="url(#gradient)" 
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className={`mb-2 ${hasApplied ? 'opacity-50' : ''}`}
+              >
+                <defs>
+                  <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#A855F7" />
+                    <stop offset="50%" stopColor="#EC4899" />
+                    <stop offset="100%" stopColor="#EF4444" />
+                  </linearGradient>
+                </defs>
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+              </svg>
+              <span className={`text-transparent bg-clip-text bg-gradient-to-r from-purple-500 via-pink-500 to-red-500 font-medium ${hasApplied ? 'opacity-50' : ''}`}>
+                {hasApplied ? (applicationStatus === 'Pending' ? 'Applied' : applicationStatus) : 'Apply Now'}
+              </span>
+            </button>
+          )}
+
+          {userMode === 'tenant' && !contractGenerated && (
+            <button 
+              onClick={async () => {
+                const isFavorited = isPropertyFavorited(params.id);
+                try {
+                  if (isFavorited) {
+                    await removeFromFavorites(params.id);
+                  } else {
+                    await addToFavorites(params.id);
+                  }
+                } catch (err) {
+                  console.error('Error toggling favorite:', err);
+                }
+              }}
               disabled={favoriteLoading}
               className="flex flex-col items-center justify-center py-4 hover:bg-gray-50 transition-colors group"
             >
@@ -299,6 +370,13 @@ export default function PropertyPage({ params }: { params: { id: string } }) {
         source="property"
       />
 
+      <PropertyApplicationModal
+        isOpen={showApplicationModal}
+        onClose={() => setShowApplicationModal(false)}
+        propertyId={params.id}
+        onSuccess={handleApplicationSuccess}
+      />
+
       <PdfPreviewModal
         isOpen={showPdfPreview}
         onClose={() => setShowPdfPreview(false)}
@@ -306,73 +384,3 @@ export default function PropertyPage({ params }: { params: { id: string } }) {
     </div>
   );
 }
-
-const PdfPreviewModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  
-  if (!isOpen) return null;
-
-  const handleDownload = () => {
-    const link = document.createElement('a');
-    link.href = '/leases/AI-generated-lease.pdf';
-    link.download = 'AI-generated-lease.pdf';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
-  const toggleFullscreen = () => {
-    setIsFullscreen(!isFullscreen);
-  };
-
-  return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 overflow-y-auto">
-      <div className={`bg-white rounded-3xl p-8 transition-all duration-300 ${
-        isFullscreen 
-          ? 'fixed inset-0 m-0 rounded-none max-w-none' 
-          : 'max-w-xl w-full my-auto relative min-h-fit max-h-[90vh]'
-      } overflow-y-auto`}>
-        <button 
-          onClick={onClose}
-          className="absolute right-4 sm:right-6 top-4 sm:top-6 text-gray-400 hover:text-gray-600"
-        >
-          <X className="w-6 h-6" />
-        </button>
-
-        <div className="flex items-center mb-6">
-          <div className="flex-1 flex items-center justify-center gap-2">
-            <h2 className="text-2xl font-semibold">Lease Agreement Preview</h2>
-            <button
-              onClick={toggleFullscreen}
-              className="p-2 hover:bg-gray-100 rounded-full transition-colors"
-            >
-              {isFullscreen ? (
-                <Minimize2 className="w-5 h-5 text-gray-600" />
-              ) : (
-                <Maximize2 className="w-5 h-5 text-gray-600" />
-              )}
-            </button>
-          </div>
-        </div>
-
-        <div className={`w-full ${isFullscreen ? 'h-[85vh]' : 'h-[50vh]'} mb-6`}>
-          <iframe
-            src="/leases/AI-generated-lease.pdf"
-            className="w-full h-full rounded-lg border border-gray-200"
-            title="Lease Agreement Preview"
-          />
-        </div>
-
-        <div className="flex justify-center">
-          <button
-            onClick={handleDownload}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-colors"
-          >
-            <Download className="w-4 h-4" />
-            Download
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-};

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import apiService from '@/lib/api';
 import { useRouter } from 'next/navigation';
 
@@ -34,41 +34,50 @@ interface FavoritesContextType {
   isPropertyFavorited: (propertyId: string) => boolean;
   loading: boolean;
   error: string | null;
+  initializeFavorites: (propertyIds: string[]) => void;
 }
 
-const FavoritesContext = createContext<FavoritesContextType | undefined>(undefined);
+export const FavoritesContext = createContext<FavoritesContextType>({
+  favorites: [],
+  loading: false,
+  error: null,
+  addToFavorites: () => Promise.resolve(),
+  removeFromFavorites: () => Promise.resolve(),
+  isPropertyFavorited: () => false,
+  initializeFavorites: () => {},
+});
 
-export function FavoritesProvider({ children }: { children: React.ReactNode }) {
+export const FavoritesProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [favorites, setFavorites] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
-  // Fetch favorites on mount
-  useEffect(() => {
-    const fetchFavorites = async () => {
-      try {
-        const token = localStorage.getItem('token');
-        const userMode = localStorage.getItem('userMode');
-        
-        // Only fetch favorites if user is logged in as tenant
-        if (token && userMode === 'tenant') {
-          setLoading(true);
-          const response = await apiService.properties.getFavorites();
-          const data = response.data as { favorites: Favorite[] };
-          if (data?.favorites) {
-            setFavorites(data.favorites.map(fav => fav.property.id));
-          }
-        }
-      } catch (err) {
-        console.error('Error fetching favorites:', err);
-        setError('Failed to load favorites');
-      } finally {
-        setLoading(false);
-      }
-    };
+  const initializeFavorites = useCallback((propertyIds: string[]) => {
+    setFavorites(propertyIds);
+  }, []);
 
-    fetchFavorites();
+  const fetchFavorites = async () => {
+    try {
+      setLoading(true);
+      const response = await apiService.tenants.getFavorites();
+      const data = response.data as FavoritesResponse;
+      setFavorites(data.favorites.map(fav => fav.property.id));
+    } catch (error) {
+      console.error('Error fetching favorites:', error);
+      setError('Failed to fetch favorites');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    const token = localStorage.getItem('token');
+    const userMode = localStorage.getItem('userMode');
+    
+    if (token && userMode === 'tenant') {
+      fetchFavorites();
+    }
   }, []);
 
   const addToFavorites = async (propertyId: string) => {
@@ -87,10 +96,15 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
       }
 
       setLoading(true);
-      await apiService.properties.addToFavorites(propertyId);
-      setFavorites(prev => [...prev, propertyId]);
-    } catch (err) {
-      console.error('Error adding to favorites:', err);
+      await apiService.tenants.addToFavorites(propertyId);
+      setFavorites(prev => {
+        if (!prev.includes(propertyId)) {
+          return [...prev, propertyId];
+        }
+        return prev;
+      });
+    } catch (error) {
+      console.error('Error adding to favorites:', error);
       setError('Failed to add to favorites');
     } finally {
       setLoading(false);
@@ -113,33 +127,37 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
       }
 
       setLoading(true);
-      await apiService.properties.removeFromFavorites(propertyId);
+      await apiService.tenants.removeFromFavorites(propertyId);
       setFavorites(prev => prev.filter(id => id !== propertyId));
-    } catch (err) {
-      console.error('Error removing from favorites:', err);
+    } catch (error) {
+      console.error('Error removing from favorites:', error);
       setError('Failed to remove from favorites');
     } finally {
       setLoading(false);
     }
   };
 
-  const isPropertyFavorited = (propertyId: string) => {
-    return favorites.includes(propertyId);
-  };
+  const isPropertyFavorited = useCallback(
+    (propertyId: string) => favorites.includes(propertyId),
+    [favorites]
+  );
 
   return (
-    <FavoritesContext.Provider value={{
-      favorites,
-      addToFavorites,
-      removeFromFavorites,
-      isPropertyFavorited,
-      loading,
-      error
-    }}>
+    <FavoritesContext.Provider
+      value={{
+        favorites,
+        loading,
+        error,
+        addToFavorites,
+        removeFromFavorites,
+        isPropertyFavorited,
+        initializeFavorites,
+      }}
+    >
       {children}
     </FavoritesContext.Provider>
   );
-}
+};
 
 export function useFavorites() {
   const context = useContext(FavoritesContext);

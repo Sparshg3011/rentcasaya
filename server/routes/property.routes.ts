@@ -2,8 +2,6 @@ import { Router } from 'express';
 import {
   getAllProperties,
   searchProperties,
-  addToFavorites,
-  getFavorites
 } from '../services/property.service';
 import { authenticateToken } from '../middleware/auth.middleware';
 import { PrismaClient } from '@prisma/client';
@@ -26,24 +24,7 @@ const prisma = new PrismaClient();
  *     tags: [Properties]
  *     responses:
  *       200:
- *         description: List of all properties
- *         content:
- *           application/json:
- *             schema:
- *               type: array
- *               items:
- *                 type: object
- *                 properties:
- *                   id:
- *                     type: string
- *                   title:
- *                     type: string
- *                   description:
- *                     type: string
- *                   price:
- *                     type: number
- *                   location:
- *                     type: string
+ *         description: List of properties retrieved successfully
  *       400:
  *         description: Bad request
  */
@@ -88,51 +69,6 @@ router.post('/search', async (req, res) => {
     const filters = req.body;
     const properties = await searchProperties(filters);
     res.status(200).json(properties);
-  } catch (err: any) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
-/**
- * @swagger
- * /api/properties/favorites:
- *   post:
- *     summary: Add a property to favorites
- *     tags: [Properties]
- *     parameters:
- *       - in: header
- *         name: x-supabase-id
- *         schema:
- *           type: string
- *         required: true
- *         description: Supabase ID of the tenant
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required:
- *               - propertyId
- *             properties:
- *               propertyId:
- *                 type: string
- *     responses:
- *       201:
- *         description: Property added to favorites successfully
- *       400:
- *         description: Bad request
- */
-router.post('/favorites', async (req, res) => {
-  try {
-    const supabaseId = req.header('x-supabase-id');
-    if (!supabaseId) throw new Error('Missing Supabase ID');
-
-    const { propertyId } = req.body;
-    if (!propertyId) throw new Error('Missing propertyId');
-
-    const result = await addToFavorites(supabaseId, propertyId);
-    res.status(200).json(result);
   } catch (err: any) {
     res.status(400).json({ error: err.message });
   }

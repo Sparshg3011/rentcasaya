@@ -29,6 +29,7 @@ import {
   getVerificationStatus,
   getFavorites,
   removeFromFavorites,
+  checkApplicationExists,
 } from '../services/tenant.service';
 import { createSandboxPublicToken } from '../services/plaid.service';
 import { authenticateToken } from '../middleware/auth.middleware';
@@ -1245,6 +1246,138 @@ router.delete('/favorites/:propertyId', authenticateToken, async (req: Request, 
     return res.json(result);
   } catch (err: any) {
     return res.status(400).json({ error: err.message });
+  }
+});
+
+/**
+ * @swagger
+ * /api/tenant/applications/documents:
+ *   post:
+ *     summary: Upload application documents
+ *     tags: [Applications]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: x-supabase-id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Supabase ID of the tenant
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - idFile
+ *               - bankStatementFile
+ *               - form410File
+ *             properties:
+ *               idFile:
+ *                 type: string
+ *                 format: binary
+ *               bankStatementFile:
+ *                 type: string
+ *                 format: binary
+ *               form410File:
+ *                 type: string
+ *                 format: binary
+ *     responses:
+ *       200:
+ *         description: Documents uploaded successfully
+ *       400:
+ *         description: Bad request
+ *       401:
+ *         description: Unauthorized
+ */
+router.post('/applications/documents', 
+  authenticateToken,
+  upload.fields([
+    { name: 'idFile', maxCount: 1 },
+    { name: 'bankStatementFile', maxCount: 1 },
+    { name: 'form410File', maxCount: 1 }
+  ]),
+  async (req, res) => {
+    try {
+      const supabaseId = req.header('x-supabase-id');
+      if (!supabaseId) throw new Error('Missing Supabase ID');
+
+      const files = req.files as { [fieldname: string]: Express.Multer.File[] };
+      if (!files.idFile?.[0] || !files.bankStatementFile?.[0] || !files.form410File?.[0]) {
+        throw new Error('All required files must be provided');
+      }
+
+      const accessToken = req.header('Authorization')?.replace('Bearer ', '');
+      if (!accessToken) throw new Error('No access token provided');
+
+      const result = await uploadApplicationDocuments(
+        supabaseId,
+        files.idFile[0],
+        files.bankStatementFile[0],
+        files.form410File[0],
+        accessToken
+      );
+
+      res.status(200).json(result);
+    } catch (err: any) {
+      res.status(400).json({ error: err.message });
+    }
+  }
+);
+
+/**
+ * @swagger
+ * /api/tenant/applications/check/{propertyId}:
+ *   get:
+ *     summary: Check if tenant has already applied to a property
+ *     tags: [Tenants]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: x-supabase-id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Supabase ID of the tenant
+ *       - in: path
+ *         name: propertyId
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: ID of the property to check
+ *     responses:
+ *       200:
+ *         description: Application check successful
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 hasApplied:
+ *                   type: boolean
+ *                 application:
+ *                   type: object
+ *                   nullable: true
+ *       400:
+ *         description: Bad request
+ *       401:
+ *         description: Unauthorized
+ */
+router.get('/applications/check/:propertyId', authenticateToken, async (req, res) => {
+  try {
+    const supabaseId = req.header('x-supabase-id');
+    if (!supabaseId) throw new Error('Missing Supabase ID');
+
+    const { propertyId } = req.params;
+    if (!propertyId) throw new Error('Missing property ID');
+
+    const result = await checkApplicationExists(supabaseId, propertyId);
+    res.status(200).json(result);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
   }
 });
 

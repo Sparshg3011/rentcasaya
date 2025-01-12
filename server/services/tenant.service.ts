@@ -920,3 +920,28 @@ export async function getTenantApplicationsByStatus(supabaseId: string, status: 
     }))
   };
 }
+
+export async function checkApplicationExists(supabaseId: string, propertyId: string) {
+  const tenant = await findTenantBySupabaseId(supabaseId);
+  if (!tenant) throw new Error('Tenant not found');
+
+  const application = await prisma.application.findFirst({
+    where: {
+      tenantId: supabaseId,
+      propertyId,
+      createdAt: {
+        // Only check applications from the current month
+        gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1)
+      }
+    }
+  });
+
+  return {
+    hasApplied: Boolean(application),
+    application: application ? {
+      id: application.id,
+      status: application.status,
+      createdAt: application.createdAt
+    } : null
+  };
+}

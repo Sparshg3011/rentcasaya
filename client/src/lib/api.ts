@@ -76,6 +76,14 @@ export interface PlaidInitResponse {
   linkToken: string;
 }
 
+export interface UploadDocumentsResponse {
+  documents: {
+    id: string;
+    bankStatement: string;
+    form410: string;
+  };
+}
+
 // Get the API URL based on environment
 const getApiUrl = () => {
   if (typeof window === 'undefined') return process.env.NEXT_PUBLIC_API_URL || '';
@@ -90,9 +98,42 @@ const api = axios.create({
   baseURL: getApiUrl(),
   headers: {
     'Content-Type': 'application/json',
-  },
-  withCredentials: true,
+  }
 });
+
+// Add request interceptor to include auth token and supabase ID
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token');
+  const supabaseId = localStorage.getItem('supabaseId');
+  
+  // Ensure headers object exists
+  config.headers = config.headers || {};
+  
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  
+  if (supabaseId) {
+    config.headers['x-supabase-id'] = supabaseId;
+  }
+  
+  return config;
+}, (error) => {
+  return Promise.reject(error);
+});
+
+// Add response interceptor for error handling
+api.interceptors.response.use(
+  response => response,
+  error => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('supabaseId');
+      window.location.href = '/login';
+    }
+    return Promise.reject(error);
+  }
+);
 
 // Create a separate instance for public endpoints
 const publicApi = axios.create({
@@ -102,36 +143,6 @@ const publicApi = axios.create({
   },
   withCredentials: true,
 });
-
-// Request interceptor for adding auth token
-api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('token');
-    if (token) {
-      config.headers = config.headers || {};
-      config.headers.Authorization = `Bearer ${token}`;
-      config.headers['x-supabase-id'] = localStorage.getItem('supabaseId') || '';
-    }
-    return config;
-  },
-  (error) => {
-    return Promise.reject(error);
-  }
-);
-
-// Response interceptor for handling common errors
-api.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    // Only redirect on 401 if we're not already on an auth page
-    if (error.response?.status === 401 && !window.location.pathname.includes('/login')) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('supabaseId');
-      window.location.href = '/login';
-    }
-    return Promise.reject(error);
-  }
-);
 
 // Auth endpoints
 const auth = {
@@ -184,14 +195,12 @@ const tenants = {
     api.get('/api/tenant/properties/filter', { params: filters }),
   getPropertiesForMap: () => 
     api.get('/api/tenant/properties/map'),
-  addToFavorites: (propertyId: string) => 
-    api.post('/api/tenant/favorites', { propertyId }),
 
   // Applications
-  submitApplication: (propertyId: string, documents: any) => 
+  applyToProperty: (propertyId: string, documents: any) => 
     api.post('/api/tenant/applications', { propertyId, documents }),
   uploadApplicationDocuments: (formData: FormData) => 
-    api.post('/api/tenant/applications/documents', formData, {
+    api.post<UploadDocumentsResponse>('/api/tenant/applications/documents', formData, {
       headers: { 'Content-Type': 'multipart/form-data' }
     }),
   updateApplicationDocuments: (applicationId: string, formData: FormData) => 
@@ -208,6 +217,12 @@ const tenants = {
     api.post(`/api/tenant/applications/${applicationId}/notes`, { content }),
   getApplicationNotes: (applicationId: string) => 
     api.get(`/api/tenant/applications/${applicationId}/notes`),
+  getApplicationsByStatus: (status: 'Pending' | 'Approved' | 'Rejected') => 
+    api.get('/api/tenant/applications', { params: { status } }),
+  revokeManyApplications: (applicationIds: string[]) => 
+    api.post('/api/tenant/applications/revoke-many', { applicationIds }),
+  checkApplicationExists: (propertyId: string) =>
+    api.get<{ hasApplied: boolean; application: any | null }>(`/api/tenant/applications/check/${propertyId}`),
 
   // Verification
   initiatePlaidVerification: () => 
@@ -219,11 +234,32 @@ const tenants = {
   createSandboxToken: () => 
     api.post('/api/tenant/verify/plaid/sandbox-token'),
 
-  // Applications (additional)
-  getApplicationsByStatus: (status: 'Pending' | 'Approved' | 'Rejected') => 
-    api.get('/api/tenant/applications', { params: { status } }),
-  revokeManyApplications: (applicationIds: string[]) => 
-    api.post('/api/tenant/applications/revoke-many', { applicationIds }),
+  // Favorites
+  addToFavorites: (propertyId: string) => 
+    api.post('/api/tenant/favorites', { propertyId }),
+  removeFromFavorites: (propertyId: string) => 
+    api.delete(`/api/tenant/favorites/${propertyId}`),
+  getFavorites: () => 
+    api.get<{
+      favorites: Array<{
+        id: string;
+        createdAt: string;
+        property: {
+          id: string;
+          address: string;
+          price: number;
+          photos: string[];
+          bedrooms: number;
+          bathrooms: number;
+          landlord: {
+            firstName: string;
+            lastName: string;
+            email: string;
+            phone: string;
+          };
+        };
+      }>;
+    }>('/api/tenant/favorites'),
 };
 
 // Landlord endpoints
@@ -314,12 +350,6 @@ const properties = {
     api.get('/api/properties'),
   search: (filters: any) => 
     api.post('/api/properties/search', filters),
-  addToFavorites: (propertyId: string) => 
-    api.post('/api/tenant/favorites', { propertyId }),
-  removeFromFavorites: (propertyId: string) =>
-    api.delete(`/api/tenant/favorites/${propertyId}`),
-  getFavorites: () => 
-    api.get('/api/tenant/favorites'),
   getPublicProperty: (propertyId: string) =>
     publicApi.get<PropertyResponse>(`/api/properties/${propertyId}/public`),
 };
