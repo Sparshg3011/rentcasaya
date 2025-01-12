@@ -55,7 +55,7 @@ export function PropertyProvider({ children }: { children: React.ReactNode }) {
 
   const fetchProperties = async () => {
     try {
-      const response = await apiService.landlord.getProperties();
+      const response = await apiService.properties.getAll();
       
       if (Array.isArray(response.data)) {
         setProperties(response.data as ExtendedPropertyResponse[]);
