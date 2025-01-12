@@ -101,13 +101,15 @@ export default function ProfilePage() {
   const profile = userMode === 'landlord' ? landlordProfile : tenantProfile;
 
   const renderSocialLinks = () => {
-    if (!profile?.socialLinks) return null;
+    if (!profile?.socialLinks) {
+      return null;
+    }
 
     return (
       <div className="lg:col-span-3">
         <h3 className="text-lg font-semibold mb-4">Social Links</h3>
         <div className="flex flex-wrap gap-4">
-          {profile.socialLinks.linkedin && (
+          {profile.socialLinks?.linkedin && (
             <a
               href={profile.socialLinks.linkedin}
               className="flex items-center gap-2 px-4 py-2 rounded-lg border border-blue-200 text-blue-600 hover:bg-blue-50"
@@ -118,7 +120,7 @@ export default function ProfilePage() {
               LinkedIn
             </a>
           )}
-          {profile.socialLinks.facebook && (
+          {profile.socialLinks?.facebook && (
             <a
               href={profile.socialLinks.facebook}
               className="flex items-center gap-2 px-4 py-2 rounded-lg border border-blue-200 text-blue-600 hover:bg-blue-50"
@@ -129,7 +131,7 @@ export default function ProfilePage() {
               Facebook
             </a>
           )}
-          {profile.socialLinks.instagram && (
+          {profile.socialLinks?.instagram && (
             <a
               href={profile.socialLinks.instagram}
               className="flex items-center gap-2 px-4 py-2 rounded-lg border border-blue-200 text-blue-600 hover:bg-blue-50"
@@ -140,7 +142,7 @@ export default function ProfilePage() {
               Instagram
             </a>
           )}
-          {userMode === 'landlord' && profile.socialLinks.website && (
+          {userMode === 'landlord' && profile.socialLinks?.website && (
             <a
               href={profile.socialLinks.website}
               className="flex items-center gap-2 px-4 py-2 rounded-lg border border-blue-200 text-blue-600 hover:bg-blue-50"

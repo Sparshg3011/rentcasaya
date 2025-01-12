@@ -37,10 +37,10 @@ export default function EditTenantProfileModal({ profile, onClose, onSave }: Edi
     currentAddress: profile.currentAddress || '',
     dateOfBirth: profile.dateOfBirth ? new Date(profile.dateOfBirth).toISOString().split('T')[0] : '',
     socialLinks: {
-      linkedin: profile.socialLinks.linkedin || '',
-      facebook: profile.socialLinks.facebook || '',
-      instagram: profile.socialLinks.instagram || '',
-    },
+      linkedin: profile.socialLinks?.linkedin || '',
+      facebook: profile.socialLinks?.facebook || '',
+      instagram: profile.socialLinks?.instagram || ''
+    }
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {

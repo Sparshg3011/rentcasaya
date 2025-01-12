@@ -306,7 +306,7 @@ const properties = {
 const profiles = {
   // Tenant profiles
   updateTenantProfile: (data: any) => 
-    api.patch('/api/profile/tenant', data),
+    api.put('/api/profile/tenant', data),
   getTenantProfile: () => 
     api.get<TenantProfile>('/api/profile/tenant'),
   uploadProfileImage: (formData: FormData) =>
@@ -318,7 +318,7 @@ const profiles = {
   
   // Landlord profiles
   updateLandlordProfile: (data: any) => 
-    api.patch('/api/profile/landlord', data),
+    api.put('/api/profile/landlord', data),
   getLandlordProfile: () => 
     api.get<LandlordProfile>('/api/profile/landlord'),
 };
