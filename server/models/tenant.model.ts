@@ -20,12 +20,7 @@ export async function createTenant(
       isRenting: false,
       plaidVerified: false,
       identityVerified: false,
-      bankAccountVerified: false,
-      verifications: {
-        identity: false,
-        income: false,
-        bankAccount: false
-      }
+      bankAccountVerified: false
     },
   });
 }
