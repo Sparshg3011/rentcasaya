@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
-import { User, X, Camera, Briefcase, Phone, Mail, MapPin, Calendar, DollarSign, FileText, Link as LinkIcon } from 'lucide-react';
+import { User, X, Camera, Briefcase, Phone, Mail, MapPin, Calendar, DollarSign, FileText, Link as LinkIcon, Shield } from 'lucide-react';
 import apiService from '@/lib/api';
 import type { LandlordProfile, PropertyResponse } from '@/lib/api';
 import type { TenantProfile } from '@/types/tenant';
 import useUserMode from '@/hooks/useUserMode';
 import EditTenantProfileModal from '@/components/EditTenantProfileModal';
 import EditLandlordProfileModal from '@/components/EditLandlordProfileModal';
+import PlaidVerificationButton from '@/components/PlaidVerificationButton';
 
 export default function ProfilePage() {
   const [landlordProfile, setLandlordProfile] = useState<LandlordProfile | null>(null);
@@ -15,12 +16,16 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [showEditModal, setShowEditModal] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [verificationStatus, setVerificationStatus] = useState<string | undefined>();
   const { userMode, isLoading } = useUserMode();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (userMode) {
       fetchProfile();
+      if (userMode === 'tenant') {
+        fetchVerificationStatus();
+      }
     }
   }, [userMode]);
 
@@ -46,6 +51,15 @@ export default function ProfilePage() {
       console.error('Error fetching profile:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchVerificationStatus = async () => {
+    try {
+      const response = await apiService.tenants.getVerificationStatus();
+      setVerificationStatus(response.data.status);
+    } catch (error) {
+      console.error('Error fetching verification status:', error);
     }
   };
 
@@ -131,6 +145,28 @@ export default function ProfilePage() {
               Website
             </a>
           )}
+        </div>
+      </div>
+    );
+  };
+
+  const renderVerificationSection = () => {
+    if (userMode !== 'tenant') return null;
+
+    return (
+      <div className="flex items-center gap-3">
+        <Shield className="w-5 h-5 text-gray-400" />
+        <div className="flex-grow">
+          <p className="text-sm text-gray-500">Income Verification</p>
+          <div className="mt-1">
+            <PlaidVerificationButton
+              verificationStatus={verificationStatus}
+              onVerificationComplete={() => {
+                fetchVerificationStatus();
+                fetchProfile();
+              }}
+            />
+          </div>
         </div>
       </div>
     );
@@ -260,6 +296,7 @@ export default function ProfilePage() {
                           <p className="font-medium">{tenantProfile?.bio || 'Not provided'}</p>
                         </div>
                       </div>
+                      {renderVerificationSection()}
                     </>
                   ) : (
                     <>
