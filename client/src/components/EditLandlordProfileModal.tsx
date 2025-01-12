@@ -13,6 +13,7 @@ type FormData = {
   phone: string;
   companyName: string;
   businessAddress: string;
+  taxId: string;
   bio: string;
   yearsOfExperience: string;
   socialLinks: {
@@ -30,6 +31,7 @@ export default function EditLandlordProfileModal({ profile, onClose, onSave }: E
     phone: profile.phone || '',
     companyName: profile.businessInfo?.companyName || '',
     businessAddress: profile.businessInfo?.businessAddress || '',
+    taxId: profile.businessInfo?.taxId || '',
     bio: profile.profile?.bio || '',
     yearsOfExperience: profile.profile?.yearsOfExperience?.toString() || '',
     socialLinks: {
@@ -68,7 +70,8 @@ export default function EditLandlordProfileModal({ profile, onClose, onSave }: E
       phone: formData.phone || null,
       businessInfo: {
         companyName: formData.companyName || null,
-        businessAddress: formData.businessAddress || null
+        businessAddress: formData.businessAddress || null,
+        taxId: formData.taxId || null
       },
       profile: {
         bio: formData.bio || null,
@@ -146,6 +149,16 @@ export default function EditLandlordProfileModal({ profile, onClose, onSave }: E
               type="text"
               name="businessAddress"
               value={formData.businessAddress}
+              onChange={handleChange}
+              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700">Tax ID</label>
+            <input
+              type="text"
+              name="taxId"
+              value={formData.taxId}
               onChange={handleChange}
               className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"
             />
