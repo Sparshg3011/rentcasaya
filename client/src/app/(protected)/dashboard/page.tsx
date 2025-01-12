@@ -229,7 +229,7 @@ export default function DashboardPage() {
               <h1 className="text-3xl font-semibold">
                 {userMode === 'tenant' ? 'Tenant Dashboard' : 'Landlord Dashboard'}
               </h1>
-              {userMode === 'landlord' && (
+              {userMode === 'landlord' ? (
                 <div className="flex items-center gap-4">
                   <Link
                     href="/profile"
@@ -250,6 +250,16 @@ export default function DashboardPage() {
                   >
                     Upload Property
                   </button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-4">
+                  <Link
+                    href="/profile"
+                    className="flex items-center gap-2 px-6 py-2 bg-white text-blue-600 border border-blue-600 rounded-full hover:bg-blue-50 transition-colors"
+                  >
+                    <User className="w-4 h-4" />
+                    <span>My Profile</span>
+                  </Link>
                 </div>
               )}
             </>
