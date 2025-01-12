@@ -21,7 +21,7 @@ export default function PropertyCard({ property }: PropertyCardProps) {
   const { id, address, price, bedrooms, bathrooms, photos, type } = property;
   
   return (
-    <Link href={`/properties/${id}`} className="block">
+    <Link href={`/property/${id}`} className="block">
       <div className="bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-lg transition-shadow">
         <div className="relative h-48 w-full">
           <Image
