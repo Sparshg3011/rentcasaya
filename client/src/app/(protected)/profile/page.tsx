@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { User, X, Camera, Briefcase, Phone, Mail, MapPin, Calendar, DollarSign, FileText, Link as LinkIcon } from 'lucide-react';
 import apiService from '@/lib/api';
-import type { LandlordProfile } from '@/lib/api';
+import type { LandlordProfile, PropertyResponse } from '@/lib/api';
 import type { TenantProfile } from '@/types/tenant';
 import useUserMode from '@/hooks/useUserMode';
 import EditTenantProfileModal from '@/components/EditTenantProfileModal';
@@ -27,9 +27,18 @@ export default function ProfilePage() {
   const fetchProfile = async () => {
     try {
       if (userMode === 'landlord') {
+        // First get the general profile info
         const landlordData = await apiService.landlord.getProfile();
-        setLandlordProfile(landlordData);
-      } else {
+        
+        // For landlords, we'll get their specific properties
+        const { data: properties } = await apiService.landlord.getProperties();
+        
+        // Combine the data
+        setLandlordProfile({
+          ...landlordData,
+          properties: (properties || []) as PropertyResponse[]
+        });
+      } else if (userMode === 'tenant') {
         const { data } = await apiService.tenants.getProfile();
         setTenantProfile(data as TenantProfile);
       }
