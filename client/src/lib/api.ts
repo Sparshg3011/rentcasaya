@@ -301,13 +301,19 @@ const properties = {
     api.get('/api/property/favorites'),
 };
 
-// Profile endpoints (new group)
+// Profile endpoints
 const profiles = {
   // Tenant profiles
   updateTenantProfile: (data: any) => 
     api.patch('/api/profile/tenant', data),
   getTenantProfile: () => 
     api.get('/api/profile/tenant'),
+  uploadProfileImage: (formData: FormData) =>
+    api.post('/api/profile/image', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    }),
   
   // Landlord profiles
   updateLandlordProfile: (data: any) => 
