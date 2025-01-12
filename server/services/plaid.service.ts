@@ -1,5 +1,4 @@
-import { Configuration, PlaidApi, PlaidEnvironments } from 'plaid';
-import { Products, CountryCode } from 'plaid';
+import { Configuration, PlaidApi, CountryCode, Products, PlaidEnvironments } from 'plaid';
 import { prisma } from '../models/prisma';
 import dotenv from 'dotenv';
 
@@ -16,6 +15,45 @@ const configuration = new Configuration({
 });
 
 const plaidClient = new PlaidApi(configuration);
+
+const formatPhoneNumber = (phone: string) => {
+  // Remove all non-numeric characters
+  const cleaned = phone.replace(/\D/g, '');
+  // Add country code if not present
+  return cleaned.startsWith('1') ? `+${cleaned}` : `+1${cleaned}`;
+};
+
+export const initiatePlaidVerification = async (supabaseId: string) => {
+  try {
+    const tenant = await prisma.tenant.findUnique({
+      where: { supabaseId },
+      select: { phone: true }
+    });
+
+    if (!tenant?.phone) {
+      throw new Error('Phone number is required for verification');
+    }
+
+    const formattedPhone = formatPhoneNumber(tenant.phone);
+
+    const config = {
+      user: {
+        client_user_id: supabaseId,
+        phone_number: formattedPhone
+      },
+      client_name: 'RentCasaya',
+      products: ['auth'] as Products[],
+      country_codes: ['US', 'CA'] as CountryCode[],
+      language: 'en',
+    };
+
+    const response = await plaidClient.linkTokenCreate(config);
+    return { linkToken: response.data.link_token };
+  } catch (error) {
+    console.error('Error creating Plaid link token:', error);
+    throw error;
+  }
+};
 
 export interface PlaidVerificationResult {
   success: boolean;

@@ -10,6 +10,14 @@ interface PlaidVerificationButtonProps {
   verificationStatus?: string;
 }
 
+// Format phone number to E.164 format
+const formatPhoneNumber = (phone: string) => {
+  // Remove all non-numeric characters
+  const cleaned = phone.replace(/\D/g, '');
+  // Add country code if not present
+  return cleaned.startsWith('1') ? `+${cleaned}` : `+1${cleaned}`;
+};
+
 export default function PlaidVerificationButton({ 
   onVerificationComplete,
   verificationStatus 
@@ -49,8 +57,12 @@ export default function PlaidVerificationButton({
       }
     },
     onExit: () => {
-      // Handle the case when user exits the Plaid Link
       console.log('User exited Plaid Link');
+    },
+    onEvent: (eventName, metadata) => {
+      if (eventName === 'ERROR' && metadata.error_code === 'INVALID_PHONE_NUMBER') {
+        console.error('Invalid phone number format');
+      }
     },
   });
 
