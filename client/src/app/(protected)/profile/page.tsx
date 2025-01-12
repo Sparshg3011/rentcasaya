@@ -57,11 +57,11 @@ export default function ProfilePage() {
   const fetchProfile = async () => {
     try {
       if (userMode === 'landlord') {
-        const response = await apiService.profiles.getLandlordProfile();
-        setLandlordProfile(response);
+        const { data } = await apiService.profiles.getLandlordProfile();
+        setLandlordProfile(data);
       } else {
-        const response = await apiService.profiles.getTenantProfile();
-        setTenantProfile(response);
+        const { data } = await apiService.profiles.getTenantProfile();
+        setTenantProfile(data);
       }
     } catch (error) {
       console.error('Error fetching profile:', error);
