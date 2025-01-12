@@ -20,13 +20,12 @@ export interface PropertyData {
   bathrooms?: number;
   lat?: number;
   lng?: number;
-  amenities?: string[];
   photos?: string[];
+  isLeased?: boolean;
 }
 
 export interface PropertyResponse extends PropertyData {
   id: string;
-  photos: string[];
   landlordId: string;
   createdAt: string;
   updatedAt: string;

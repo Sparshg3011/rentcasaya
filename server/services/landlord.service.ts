@@ -705,3 +705,11 @@ export async function uploadPropertyPhotos(
     photos: [...existingPhotos, ...photoUrls]
   };
 }
+
+export async function updatePropertyLeaseStatus(supabaseId: string, propertyId: string, isLeased: boolean): Promise<any> {
+  const landlord = await findLandlordBySupabaseId(supabaseId);
+  if (!landlord) throw new Error('Landlord not found');
+
+  const property = await updatePropertyLeaseStatus(propertyId, supabaseId, isLeased);
+  return property;
+}

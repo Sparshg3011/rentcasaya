@@ -28,13 +28,64 @@ export async function updatePropertyById(propertyId: string, landlordId: string,
   bathrooms?: number;
   lat?: number;
   lng?: number;
+  isLeased?: boolean;
 }) {
+  // First verify the property exists and belongs to the landlord
+  const property = await prisma.property.findFirst({
+    where: {
+      id: propertyId,
+      landlordId,
+    },
+  });
+
+  if (!property) {
+    throw new Error('Property not found or does not belong to landlord');
+  }
+
+  // Remove isLeased from regular updates to prevent accidental changes
+  const { isLeased, ...updateFields } = data;
+
+  // Remove any undefined values to avoid overwriting with null
+  const updateData = Object.fromEntries(
+    Object.entries({
+      ...updateFields,
+      price: updateFields.price ? Number(updateFields.price) : undefined,
+      bedrooms: updateFields.bedrooms ? Number(updateFields.bedrooms) : undefined,
+      bathrooms: updateFields.bathrooms ? Number(updateFields.bathrooms) : undefined,
+    }).filter(([_, v]) => v !== undefined)
+  );
+
+  // Then update it
   return prisma.property.update({
     where: {
       id: propertyId,
       landlordId,
     },
-    data,
+    data: updateData,
+  });
+}
+
+// Add a separate function for updating lease status
+export async function updatePropertyLeaseStatus(propertyId: string, landlordId: string, isLeased: boolean) {
+  const property = await prisma.property.findFirst({
+    where: {
+      id: propertyId,
+      landlordId,
+    },
+  });
+
+  if (!property) {
+    throw new Error('Property not found or does not belong to landlord');
+  }
+
+  return prisma.property.update({
+    where: {
+      id: propertyId,
+      landlordId,
+    },
+    data: {
+      isLeased,
+    },
   });
 }
 

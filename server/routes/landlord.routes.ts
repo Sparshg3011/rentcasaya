@@ -20,6 +20,7 @@ import {
   getTenantReviews,
   getApplicationDocuments,
   uploadPropertyPhotos,
+  updatePropertyLeaseStatus,
 } from '../services/landlord.service';
 import { authenticateToken } from '../middleware/auth.middleware';
 import multer from 'multer';
@@ -1542,6 +1543,65 @@ router.post('/properties', authenticateToken, async (req, res) => {
     const propertyData = req.body;
     const result = await addProperty(supabaseId, propertyData);
     res.status(201).json(result);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+/**
+ * @swagger
+ * /api/landlord/properties/{propertyId}/lease:
+ *   put:
+ *     summary: Update property lease status
+ *     tags: [Properties]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: x-supabase-id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Supabase ID of the landlord
+ *       - in: path
+ *         name: propertyId
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: ID of the property
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - isLeased
+ *             properties:
+ *               isLeased:
+ *                 type: boolean
+ *     responses:
+ *       200:
+ *         description: Property lease status updated successfully
+ *       400:
+ *         description: Bad request
+ *       401:
+ *         description: Unauthorized
+ */
+router.put('/properties/:propertyId/lease', authenticateToken, async (req, res) => {
+  try {
+    const supabaseId = req.header('x-supabase-id');
+    if (!supabaseId) throw new Error('Missing Supabase ID');
+
+    const { propertyId } = req.params;
+    const { isLeased } = req.body;
+
+    if (typeof isLeased !== 'boolean') {
+      throw new Error('isLeased must be a boolean value');
+    }
+
+    const result = await updatePropertyLeaseStatus(supabaseId, propertyId, isLeased);
+    res.status(200).json(result);
   } catch (err: any) {
     res.status(400).json({ error: err.message });
   }
