@@ -1,13 +1,14 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Download, MapPin, Maximize2, Minimize2, X } from 'lucide-react';
+import { Download, MapPin, Maximize2, Minimize2, X, Heart } from 'lucide-react';
 import Image from 'next/image';
 import BookCall from '@/components/BookCall';
 import PropertyCarousel from '@/components/PropertyCarousel';
 import ContractModal from '@/components/ContractModal';
 import apiService from '@/lib/api';
 import type { PropertyResponse } from '@/lib/api';
+import { useFavorites } from '@/context/FavoritesContext';
 
 export default function PropertyPage({ params }: { params: { id: string } }) {
   const [property, setProperty] = useState<PropertyResponse | null>(null);
@@ -16,6 +17,7 @@ export default function PropertyPage({ params }: { params: { id: string } }) {
   const [showModal, setShowModal] = useState(false);
   const [contractGenerated, setContractGenerated] = useState(false);
   const [showPdfPreview, setShowPdfPreview] = useState(false);
+  const { addToFavorites, isPropertyFavorited, loading: favoriteLoading } = useFavorites();
 
   useEffect(() => {
     const fetchProperty = async () => {
@@ -169,19 +171,24 @@ export default function PropertyPage({ params }: { params: { id: string } }) {
 
           {!contractGenerated && (
             <button 
-              onClick={() => {/* handle save action */}}
+              onClick={() => addToFavorites(params.id)}
+              disabled={favoriteLoading}
               className="flex flex-col items-center justify-center py-4 hover:bg-gray-50 transition-colors group"
             >
-              <svg 
-                width="24" 
-                height="24" 
-                viewBox="0 0 24 24" 
-                className="stroke-blue-600 mb-2 group-hover:stroke-blue-700"
-                fill="none"
-              >
-                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-              </svg>
-              <span className="text-blue-600 font-medium group-hover:text-blue-700">Save</span>
+              <Heart
+                className={`w-6 h-6 mb-2 ${
+                  isPropertyFavorited(params.id)
+                    ? 'fill-red-500 stroke-red-500'
+                    : 'stroke-blue-600 group-hover:stroke-blue-700'
+                }`}
+              />
+              <span className={`font-medium ${
+                isPropertyFavorited(params.id)
+                  ? 'text-red-500'
+                  : 'text-blue-600 group-hover:text-blue-700'
+              }`}>
+                {isPropertyFavorited(params.id) ? 'Saved' : 'Save'}
+              </span>
             </button>
           )}
 
