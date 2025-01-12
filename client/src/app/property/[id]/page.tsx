@@ -253,12 +253,6 @@ export default function PropertyPage({ params }: { params: { id: string } }) {
                 <span className="text-gray-600">Bathrooms</span>
                 <span className="font-medium">{property.bathrooms}</span>
               </div>
-              <div className="flex items-center justify-between py-4 border-b border-gray-200">
-                <span className="text-gray-600">Landlord</span>
-                <span className="font-medium">
-                  {property.landlord ? `${property.landlord.firstName} ${property.landlord.lastName}` : 'Not available'}
-                </span>
-              </div>
             </div>
           </div>
 
@@ -289,7 +283,11 @@ export default function PropertyPage({ params }: { params: { id: string } }) {
       <ContractModal
         isOpen={showModal}
         onClose={() => setShowModal(false)}
-        propertyDetails={property}
+        propertyDetails={{
+          title: property.address,
+          location: property.address,
+          price: property.price
+        }}
         onContractGenerated={() => setContractGenerated(true)}
         source="property"
       />
