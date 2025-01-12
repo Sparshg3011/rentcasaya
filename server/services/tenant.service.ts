@@ -810,23 +810,46 @@ export async function getFavorites(supabaseId: string) {
   const tenant = await findTenantBySupabaseId(supabaseId);
   if (!tenant) throw new Error('Tenant not found');
 
-  return prisma.favorite.findMany({
-    where: {
-      tenantId: supabaseId
-    },
+  const favorites = await prisma.favorite.findMany({
+    where: { tenantId: supabaseId },
     include: {
       property: {
-        include: {
+        select: {
+          id: true,
+          address: true,
+          price: true,
+          photos: true,
+          bedrooms: true,
+          bathrooms: true,
           landlord: {
             select: {
-              supabaseId: true,
+              firstName: true,
+              lastName: true,
               email: true,
-              verified: true,
-              profileImage: true
+              phone: true
             }
           }
         }
       }
+    },
+    orderBy: {
+      createdAt: 'desc'
     }
   });
+
+  return {
+    favorites: favorites.map(fav => ({
+      id: fav.id,
+      createdAt: fav.createdAt,
+      property: {
+        id: fav.property.id,
+        address: fav.property.address,
+        price: fav.property.price,
+        photos: fav.property.photos,
+        bedrooms: fav.property.bedrooms,
+        bathrooms: fav.property.bathrooms,
+        landlord: fav.property.landlord
+      }
+    }))
+  };
 }
