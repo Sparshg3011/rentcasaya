@@ -69,11 +69,20 @@ export async function searchProperties(filters: FilterOptions) {
   });
 }
 
-export async function addToFavorites(tenantId: string, propertyId: string) {
+export async function addToFavorites(supabaseId: string, propertyId: string) {
+  // Get tenant from supabaseId
+  const tenant = await prisma.tenant.findUnique({
+    where: { supabaseId }
+  });
+
+  if (!tenant) {
+    throw new Error('Tenant not found');
+  }
+
   // Check if already favorited
   const existing = await prisma.favorite.findFirst({
     where: {
-      tenantId,
+      tenantId: tenant.supabaseId,
       propertyId
     }
   });
@@ -84,16 +93,25 @@ export async function addToFavorites(tenantId: string, propertyId: string) {
 
   return prisma.favorite.create({
     data: {
-      tenantId,
+      tenantId: tenant.supabaseId,
       propertyId
     }
   });
 }
 
-export async function getFavorites(tenantId: string) {
+export async function getFavorites(supabaseId: string) {
+  // Get tenant from supabaseId
+  const tenant = await prisma.tenant.findUnique({
+    where: { supabaseId }
+  });
+
+  if (!tenant) {
+    throw new Error('Tenant not found');
+  }
+
   return prisma.favorite.findMany({
     where: {
-      tenantId
+      tenantId: tenant.supabaseId
     },
     include: {
       property: {
