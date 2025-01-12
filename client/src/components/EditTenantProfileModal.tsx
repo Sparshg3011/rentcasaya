@@ -8,13 +8,30 @@ interface EditTenantProfileModalProps {
   onSave: (data: Partial<TenantProfile>) => void;
 }
 
+type FormData = {
+  firstName: string;
+  lastName: string;
+  phone: string;
+  occupation: string;
+  income: string;
+  preferredMoveInDate: string;
+  bio: string;
+  currentAddress: string;
+  dateOfBirth: string;
+  socialLinks: {
+    linkedin: string;
+    facebook: string;
+    instagram: string;
+  };
+}
+
 export default function EditTenantProfileModal({ profile, onClose, onSave }: EditTenantProfileModalProps) {
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<FormData>({
     firstName: profile.firstName,
     lastName: profile.lastName,
     phone: profile.phone || '',
     occupation: profile.occupation || '',
-    income: profile.income || '',
+    income: profile.income?.toString() || '',
     preferredMoveInDate: profile.preferredMoveInDate ? new Date(profile.preferredMoveInDate).toISOString().split('T')[0] : '',
     bio: profile.bio || '',
     currentAddress: profile.currentAddress || '',
@@ -33,7 +50,7 @@ export default function EditTenantProfileModal({ profile, onClose, onSave }: Edi
       setFormData(prev => ({
         ...prev,
         [section]: {
-          ...prev[section as keyof typeof prev],
+          ...prev[section as keyof FormData] as Record<string, string>,
           [field]: value
         }
       }));
