@@ -26,6 +26,7 @@ import {
   initiatePlaidVerification,
   completePlaidVerification,
   getVerificationStatus,
+  getFavorites,
 } from '../services/tenant.service';
 import { createSandboxPublicToken } from '../services/plaid.service';
 import { authenticateToken } from '../middleware/auth.middleware';
@@ -386,6 +387,39 @@ router.post('/favorites', authenticateToken, async (req, res) => {
 
     const result = await addToFavorites(supabaseId, propertyId);
     res.status(200).json(result);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+/**
+ * @swagger
+ * /api/tenant/favorites:
+ *   get:
+ *     summary: Get tenant's favorite properties
+ *     tags: [Tenants]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: x-supabase-id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Supabase ID of the tenant
+ *     responses:
+ *       200:
+ *         description: List of favorite properties
+ *       400:
+ *         description: Bad request
+ */
+router.get('/favorites', authenticateToken, async (req, res) => {
+  try {
+    const supabaseId = req.header('x-supabase-id');
+    if (!supabaseId) throw new Error('Missing Supabase ID');
+
+    const favorites = await getFavorites(supabaseId);
+    res.status(200).json(favorites);
   } catch (err: any) {
     res.status(400).json({ error: err.message });
   }

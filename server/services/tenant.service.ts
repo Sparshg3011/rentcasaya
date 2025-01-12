@@ -805,3 +805,28 @@ export async function getTenantApplicationsByStatus(supabaseId: string, status: 
     }))
   };
 }
+
+export async function getFavorites(supabaseId: string) {
+  const tenant = await findTenantBySupabaseId(supabaseId);
+  if (!tenant) throw new Error('Tenant not found');
+
+  return prisma.favorite.findMany({
+    where: {
+      tenantId: supabaseId
+    },
+    include: {
+      property: {
+        include: {
+          landlord: {
+            select: {
+              supabaseId: true,
+              email: true,
+              verified: true,
+              profileImage: true
+            }
+          }
+        }
+      }
+    }
+  });
+}

@@ -129,65 +129,10 @@ router.post('/favorites', async (req, res) => {
     if (!supabaseId) throw new Error('Missing Supabase ID');
 
     const { propertyId } = req.body;
-    if (!propertyId) throw new Error('Missing property ID');
+    if (!propertyId) throw new Error('Missing propertyId');
 
-    const favorite = await addToFavorites(supabaseId, propertyId);
-    res.status(201).json(favorite);
-  } catch (err: any) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
-/**
- * @swagger
- * /api/properties/favorites:
- *   get:
- *     summary: Get tenant's favorite properties
- *     tags: [Properties]
- *     parameters:
- *       - in: header
- *         name: x-supabase-id
- *         schema:
- *           type: string
- *         required: true
- *         description: Supabase ID of the tenant
- *     responses:
- *       200:
- *         description: List of favorite properties
- *         content:
- *           application/json:
- *             schema:
- *               type: array
- *               items:
- *                 type: object
- *                 properties:
- *                   id:
- *                     type: string
- *                   propertyId:
- *                     type: string
- *                   tenantId:
- *                     type: string
- *                   property:
- *                     type: object
- *                     properties:
- *                       id:
- *                         type: string
- *                       title:
- *                         type: string
- *                       description:
- *                         type: string
- *                       price:
- *                         type: number
- *       400:
- *         description: Bad request
- */
-router.get('/favorites', async (req, res) => {
-  try {
-    const supabaseId = req.header('x-supabase-id');
-    if (!supabaseId) throw new Error('Missing Supabase ID');
-
-    const favorites = await getFavorites(supabaseId);
-    res.status(200).json(favorites);
+    const result = await addToFavorites(supabaseId, propertyId);
+    res.status(200).json(result);
   } catch (err: any) {
     res.status(400).json({ error: err.message });
   }
