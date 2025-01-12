@@ -131,21 +131,6 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
                   <dt className="text-gray-600">Bathrooms</dt>
                   <dd className="font-semibold">{property.bathrooms}</dd>
                 </div>
-                {property.amenities && (
-                  <div className="col-span-2">
-                    <dt className="text-gray-600 mb-2">Amenities</dt>
-                    <dd className="flex flex-wrap gap-2">
-                      {property.amenities.map((amenity, index) => (
-                        <span
-                          key={index}
-                          className="px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-sm"
-                        >
-                          {amenity}
-                        </span>
-                      ))}
-                    </dd>
-                  </div>
-                )}
               </dl>
             </div>
 
@@ -199,7 +184,6 @@ function EditPropertyModal({ property, onClose, onSave }: EditPropertyModalProps
     bedrooms: property.bedrooms,
     bathrooms: property.bathrooms || 1,
     description: property.description || '',
-    amenities: property.amenities || [],
   });
 
   const handleSubmit = (e: React.FormEvent) => {
