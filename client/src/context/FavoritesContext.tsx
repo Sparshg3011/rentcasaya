@@ -6,8 +6,25 @@ import { useRouter } from 'next/navigation';
 
 interface Favorite {
   id: string;
-  propertyId: string;
-  tenantId: string;
+  createdAt: string;
+  property: {
+    id: string;
+    address: string;
+    price: number;
+    photos: string[];
+    bedrooms: number;
+    bathrooms: number;
+    landlord: {
+      firstName: string;
+      lastName: string;
+      email: string;
+      phone: string;
+    };
+  };
+}
+
+interface FavoritesResponse {
+  favorites: Favorite[];
 }
 
 interface FavoritesContextType {
@@ -37,9 +54,9 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
         if (token && userMode === 'tenant') {
           setLoading(true);
           const response = await apiService.properties.getFavorites();
-          const favorites = response.data as Favorite[];
-          if (Array.isArray(favorites)) {
-            setFavorites(favorites.map(fav => fav.propertyId));
+          const data = response.data as FavoritesResponse;
+          if (data?.favorites) {
+            setFavorites(data.favorites.map(fav => fav.property.id));
           }
         }
       } catch (err) {

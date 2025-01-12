@@ -397,31 +397,74 @@ router.post('/favorites', authenticateToken, async (req, res) => {
  * /api/tenant/favorites:
  *   get:
  *     summary: Get tenant's favorite properties
- *     tags: [Tenants]
+ *     tags: [Tenant]
  *     security:
  *       - bearerAuth: []
  *     parameters:
  *       - in: header
  *         name: x-supabase-id
- *         schema:
- *           type: string
  *         required: true
  *         description: Supabase ID of the tenant
+ *         schema:
+ *           type: string
  *     responses:
  *       200:
  *         description: List of favorite properties
- *       400:
- *         description: Bad request
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 favorites:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: string
+ *                       createdAt:
+ *                         type: string
+ *                         format: date-time
+ *                       property:
+ *                         type: object
+ *                         properties:
+ *                           id:
+ *                             type: string
+ *                           address:
+ *                             type: string
+ *                           price:
+ *                             type: number
+ *                           photos:
+ *                             type: array
+ *                             items:
+ *                               type: string
+ *                           bedrooms:
+ *                             type: number
+ *                           bathrooms:
+ *                             type: number
+ *                           landlord:
+ *                             type: object
+ *                             properties:
+ *                               firstName:
+ *                                 type: string
+ *                               lastName:
+ *                                 type: string
+ *                               email:
+ *                                 type: string
+ *                               phone:
+ *                                 type: string
  */
-router.get('/favorites', authenticateToken, async (req, res) => {
+router.get('/favorites', authenticateToken, async (req: Request, res: Response) => {
   try {
-    const supabaseId = req.header('x-supabase-id');
-    if (!supabaseId) throw new Error('Missing Supabase ID');
+    const supabaseId = req.headers['x-supabase-id'] as string;
+    if (!supabaseId) {
+      return res.status(400).json({ error: 'x-supabase-id header is required' });
+    }
 
-    const favorites = await getFavorites(supabaseId);
-    res.status(200).json(favorites);
+    const result = await getFavorites(supabaseId);
+    return res.json(result);
   } catch (err: any) {
-    res.status(400).json({ error: err.message });
+    return res.status(400).json({ error: err.message });
   }
 });
 
