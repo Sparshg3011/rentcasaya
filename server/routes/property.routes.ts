@@ -101,11 +101,11 @@ router.post('/search', async (req, res) => {
  *     tags: [Properties]
  *     parameters:
  *       - in: header
- *         name: x-tenant-id
+ *         name: x-supabase-id
  *         schema:
  *           type: string
  *         required: true
- *         description: ID of the tenant
+ *         description: Supabase ID of the tenant
  *     requestBody:
  *       required: true
  *       content:
@@ -125,13 +125,13 @@ router.post('/search', async (req, res) => {
  */
 router.post('/favorites', async (req, res) => {
   try {
-    const tenantId = req.header('x-tenant-id');
-    if (!tenantId) throw new Error('Missing tenant ID');
+    const supabaseId = req.header('x-supabase-id');
+    if (!supabaseId) throw new Error('Missing Supabase ID');
 
     const { propertyId } = req.body;
     if (!propertyId) throw new Error('Missing property ID');
 
-    const favorite = await addToFavorites(tenantId, propertyId);
+    const favorite = await addToFavorites(supabaseId, propertyId);
     res.status(201).json(favorite);
   } catch (err: any) {
     res.status(400).json({ error: err.message });
@@ -146,11 +146,11 @@ router.post('/favorites', async (req, res) => {
  *     tags: [Properties]
  *     parameters:
  *       - in: header
- *         name: x-tenant-id
+ *         name: x-supabase-id
  *         schema:
  *           type: string
  *         required: true
- *         description: ID of the tenant
+ *         description: Supabase ID of the tenant
  *     responses:
  *       200:
  *         description: List of favorite properties
@@ -183,10 +183,10 @@ router.post('/favorites', async (req, res) => {
  */
 router.get('/favorites', async (req, res) => {
   try {
-    const tenantId = req.header('x-tenant-id');
-    if (!tenantId) throw new Error('Missing tenant ID');
+    const supabaseId = req.header('x-supabase-id');
+    if (!supabaseId) throw new Error('Missing Supabase ID');
 
-    const favorites = await getFavorites(tenantId);
+    const favorites = await getFavorites(supabaseId);
     res.status(200).json(favorites);
   } catch (err: any) {
     res.status(400).json({ error: err.message });
