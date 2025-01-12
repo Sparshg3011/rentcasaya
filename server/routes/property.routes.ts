@@ -5,7 +5,7 @@ import {
   addToFavorites,
   getFavorites
 } from '../services/property.service';
-import { authenticateToken } from '../middleware/auth';
+import { authenticateToken } from '../middleware/auth.middleware';
 
 const router = Router();
 
@@ -42,10 +42,6 @@ const router = Router();
  *                     type: number
  *                   location:
  *                     type: string
- *                   amenities:
- *                     type: array
- *                     items:
- *                       type: string
  *       400:
  *         description: Bad request
  */
@@ -79,10 +75,6 @@ router.get('/', async (_req, res) => {
  *                 type: string
  *               bedrooms:
  *                 type: number
- *               amenities:
- *                 type: array
- *                 items:
- *                   type: string
  *     responses:
  *       200:
  *         description: Filtered list of properties
@@ -201,5 +193,32 @@ router.get('/favorites', async (req, res) => {
 
 // Protected routes below
 router.use(authenticateToken);
+
+/**
+ * @swagger
+ * components:
+ *   schemas:
+ *     Property:
+ *       type: object
+ *       properties:
+ *         id:
+ *           type: string
+ *         address:
+ *           type: string
+ *         price:
+ *           type: number
+ *         description:
+ *           type: string
+ *         isLeased:
+ *           type: boolean
+ *         landlordId:
+ *           type: string
+ *         createdAt:
+ *           type: string
+ *           format: date-time
+ *         updatedAt:
+ *           type: string
+ *           format: date-time
+ */
 
 export default router; 

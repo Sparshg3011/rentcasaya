@@ -25,14 +25,7 @@ export default function PropertyPage() {
       Bedrooms: "1",
       Bathrooms: "1",
       ParkingLots: "1"
-    },
-    amenities: [
-      "Fitness Center",
-      "Pet-Friendly Facilities",
-      "Business Center",
-      "Air Conditioning",
-      "Elevator"
-    ]
+    }
   };
 
   const [showModal, setShowModal] = useState(false);
@@ -247,31 +240,6 @@ export default function PropertyPage() {
                 sizes="(max-width: 1280px) 50vw, 33vw"
               />
             </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Amenities */}
-      <div className="max-w-7xl mx-auto px-6 py-8">
-        <div className="grid gap-x-24 grid-cols-auto-fit">
-          <div className="py-6">
-            <h3 className="text-[2.5rem] font-normal">Amenities Included:</h3>
-          </div>
-          
-          <div className="space-y-8 py-8">
-            {property.amenities.map((amenity) => (
-              <div key={amenity} className="flex items-center gap-6">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className="w-6 h-6 flex-shrink-0">
-                  <path 
-                    fillRule="evenodd" 
-                    clipRule="evenodd" 
-                    d="M21.229 6.604a1 1 0 0 1 0 1.414L10.256 18.99a1 1 0 0 1-1.408.006l-6.185-6.075a1 1 0 0 1-.013-1.414l.7-.714a1 1 0 0 1 1.415-.013l4.771 4.687 9.571-9.572a1 1 0 0 1 1.415 0l.707.708Z" 
-                    fill="#03f"
-                  />
-                </svg>
-                <span className="text-[1.75rem] font-normal">{amenity}</span>
-              </div>
-            ))}
           </div>
         </div>
       </div>

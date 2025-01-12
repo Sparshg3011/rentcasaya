@@ -18,7 +18,6 @@ export default function AddPropertyPage() {
     bathrooms: 1,
     lat: 0,
     lng: 0,
-    amenities: [],
   });
 
   const handlePhotoChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {

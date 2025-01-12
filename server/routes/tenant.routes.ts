@@ -521,10 +521,6 @@ router.post('/applications/bulk-revoke', authenticateToken, async (req, res) => 
  *                     type: number
  *                   location:
  *                     type: string
- *                   amenities:
- *                     type: array
- *                     items:
- *                       type: string
  *                   images:
  *                     type: array
  *                     items:
@@ -575,10 +571,6 @@ router.get('/properties', async (_req, res) => {
  *                         type: number
  *                       max:
  *                         type: number
- *                   amenities:
- *                     type: array
- *                     items:
- *                       type: string
  *     responses:
  *       200:
  *         description: AI-filtered list of properties
@@ -619,13 +611,6 @@ router.post('/properties/search', async (req, res) => {
  *         schema:
  *           type: string
  *         description: Location to filter by
- *       - in: query
- *         name: amenities
- *         schema:
- *           type: array
- *           items:
- *             type: string
- *         description: List of required amenities
  *     responses:
  *       200:
  *         description: Filtered list of properties

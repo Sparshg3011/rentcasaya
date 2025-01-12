@@ -183,10 +183,6 @@ router.get('/profile', authenticateToken, async (req, res) => {
  *                 type: number
  *               description:
  *                 type: string
- *               amenities:
- *                 type: array
- *                 items:
- *                   type: string
  *     responses:
  *       201:
  *         description: Property added successfully
@@ -246,10 +242,6 @@ router.post('/property', authenticateToken, async (req, res) => {
  *                 type: number
  *               description:
  *                 type: string
- *               amenities:
- *                 type: array
- *                 items:
- *                   type: string
  *     responses:
  *       200:
  *         description: Property updated successfully
