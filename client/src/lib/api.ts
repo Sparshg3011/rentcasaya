@@ -72,6 +72,10 @@ export interface VerificationStatusResponse {
   lastVerified?: string;
 }
 
+export interface PlaidInitResponse {
+  linkToken: string;
+}
+
 // Get the API URL based on environment
 const getApiUrl = () => {
   if (typeof window === 'undefined') return process.env.NEXT_PUBLIC_API_URL || '';
@@ -207,7 +211,7 @@ const tenants = {
 
   // Verification
   initiatePlaidVerification: () => 
-    api.post('/api/tenant/verify/plaid/init'),
+    api.post<PlaidInitResponse>('/api/tenant/verify/plaid/init'),
   completePlaidVerification: (publicToken: string) => 
     api.post('/api/tenant/verify/plaid/complete', { public_token: publicToken }),
   getVerificationStatus: () => 
