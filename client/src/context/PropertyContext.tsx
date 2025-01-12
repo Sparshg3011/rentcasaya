@@ -5,10 +5,11 @@ import apiService from '@/lib/api';
 import type { PropertyResponse } from '@/lib/api';
 
 // Extend PropertyResponse to include the missing fields
-interface ExtendedPropertyResponse extends PropertyResponse {
+interface ExtendedPropertyResponse extends Omit<PropertyResponse, 'photos'> {
   type?: string;
   category?: string;
   isLeased: boolean;
+  photos: string[] | null;
 }
 
 interface PropertyContextType {
