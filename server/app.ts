@@ -21,8 +21,8 @@ app.use(cors({
         const allowedOrigins = [
           'https://rentcasaya.vercel.app',
           'https://rentcasaya-server.vercel.app',
-          'https://rentcasaya-client.vercel.app',
-          /\.vercel\.app$/  // Allow all vercel.app subdomains
+          /^https:\/\/rentcasaya-client(?:-[a-z0-9-]+)?\.vercel\.app$/,  // Match any client deployment URL
+          /\.vercel\.app$/  // Allow all vercel.app subdomains as fallback
         ];
         // Allow localhost in development
         if (!origin || origin === 'http://localhost:3000' || allowedOrigins.some(allowed => 
@@ -39,8 +39,8 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization', 'x-supabase-id']
 }));
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 // Swagger Documentation
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
