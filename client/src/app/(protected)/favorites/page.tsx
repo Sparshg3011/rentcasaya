@@ -43,21 +43,15 @@ export default function FavoritesPage() {
   useEffect(() => {
     const fetchFavorites = async () => {
       try {
-        const userMode = localStorage.getItem('userMode');
-        if (userMode !== 'tenant') {
-          router.push('/login');
-          return;
-        }
-
         setLoading(true);
-        const response = await apiService.properties.getFavorites();
+        const response = await apiService.tenants.getFavorites();
         const data = response.data as { favorites: FavoriteProperty[] };
         if (data?.favorites) {
           setFavorites(data.favorites);
         }
-      } catch (err) {
-        console.error('Error fetching favorites:', err);
-        setError('Failed to load favorites');
+      } catch (error) {
+        console.error('Error fetching favorites:', error);
+        setError('Failed to fetch favorites');
       } finally {
         setLoading(false);
       }
