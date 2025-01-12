@@ -82,7 +82,7 @@ export async function addToFavorites(supabaseId: string, propertyId: string) {
   // Check if already favorited
   const existing = await prisma.favorite.findFirst({
     where: {
-      tenantId: tenant.supabaseId,
+      tenantId: supabaseId,
       propertyId
     }
   });
@@ -93,7 +93,7 @@ export async function addToFavorites(supabaseId: string, propertyId: string) {
 
   return prisma.favorite.create({
     data: {
-      tenantId: tenant.supabaseId,
+      tenantId: supabaseId,
       propertyId
     }
   });
@@ -111,7 +111,7 @@ export async function getFavorites(supabaseId: string) {
 
   return prisma.favorite.findMany({
     where: {
-      tenantId: tenant.supabaseId
+      tenantId: supabaseId
     },
     include: {
       property: {
