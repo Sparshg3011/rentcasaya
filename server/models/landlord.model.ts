@@ -72,29 +72,6 @@ export async function countApplications(supabaseId: string, status: string) {
   });
 }
 
-export async function createProperty(landlordId: string, data: AddPropertyPayload) {
-  return prisma.property.create({
-    data: {
-      ...data,
-      landlordId,
-    },
-    include: {
-      applications: {
-        include: {
-          tenant: {
-            select: {
-              firstName: true,
-              lastName: true,
-              email: true,
-              backgroundCheckStatus: true
-            }
-          }
-        }
-      }
-    }
-  });
-}
-
 export async function updatePropertyById(
   propertyId: string,
   landlordId: string,

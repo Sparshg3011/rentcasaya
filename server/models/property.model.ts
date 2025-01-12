@@ -16,6 +16,20 @@ export async function createProperty(landlordId: string, data: {
       ...data,
       landlordId,
     },
+    include: {
+      applications: {
+        include: {
+          tenant: {
+            select: {
+              firstName: true,
+              lastName: true,
+              email: true,
+              backgroundCheckStatus: true
+            }
+          }
+        }
+      }
+    }
   });
 }
 
