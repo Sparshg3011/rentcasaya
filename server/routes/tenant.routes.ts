@@ -1088,51 +1088,51 @@ router.get('/verify/status', authenticateToken, async (req: Request, res: Respon
   }
 });
 
-/**
- * @swagger
- * /api/tenant/verify/plaid/sandbox-token:
- *   post:
- *     summary: Generate a Plaid sandbox public token for testing
- *     tags: [Tenants]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: header
- *         name: x-supabase-id
- *         schema:
- *           type: string
- *         required: true
- *         description: Supabase ID of the tenant
- *     responses:
- *       200:
- *         description: Sandbox token generated successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 publicToken:
- *                   type: string
- *                   description: Sandbox public token for testing
- *       400:
- *         description: Bad request
- *       500:
- *         description: Server error generating sandbox token
- */
-router.post('/verify/plaid/sandbox-token', authenticateToken, async (req: Request, res: Response): Promise<void> => {
-  try {
-    const supabaseId = req.headers['x-supabase-id'] as string;
-    if (!supabaseId) {
-      res.status(400).json({ error: 'Missing Supabase ID' });
-      return;
-    }
+// /**
+//  * @swagger
+//  * /api/tenant/verify/plaid/sandbox-token:
+//  *   post:
+//  *     summary: Generate a Plaid sandbox public token for testing
+//  *     tags: [Tenants]
+//  *     security:
+//  *       - bearerAuth: []
+//  *     parameters:
+//  *       - in: header
+//  *         name: x-supabase-id
+//  *         schema:
+//  *           type: string
+//  *         required: true
+//  *         description: Supabase ID of the tenant
+//  *     responses:
+//  *       200:
+//  *         description: Sandbox token generated successfully
+//  *         content:
+//  *           application/json:
+//  *             schema:
+//  *               type: object
+//  *               properties:
+//  *                 publicToken:
+//  *                   type: string
+//  *                   description: Sandbox public token for testing
+//  *       400:
+//  *         description: Bad request
+//  *       500:
+//  *         description: Server error generating sandbox token
+//  */
+// router.post('/verify/plaid/sandbox-token', authenticateToken, async (req: Request, res: Response): Promise<void> => {
+//   try {
+//     const supabaseId = req.headers['x-supabase-id'] as string;
+//     if (!supabaseId) {
+//       res.status(400).json({ error: 'Missing Supabase ID' });
+//       return;
+//     }
 
-    const publicToken = await createSandboxPublicToken();
-    res.status(200).json({ publicToken });
-  } catch (err: any) {
-    res.status(500).json({ error: err.message });
-  }
-});
+//     const publicToken = await createSandboxPublicToken();
+//     res.status(200).json({ publicToken });
+//   } catch (err: any) {
+//     res.status(500).json({ error: err.message });
+//   }
+// });
 
 /**
  * @swagger

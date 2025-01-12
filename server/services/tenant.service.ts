@@ -35,6 +35,11 @@ interface SignupPayload {
   password: string;
 }
 
+interface LoginPayload {
+  email: string;
+  password: string;
+}
+
 export async function signupTenant({ name, email, password }: SignupPayload) {
   // 1. Supabase sign-up
   const { data, error } = await supabase.auth.signUp({ email, password });
@@ -44,11 +49,6 @@ export async function signupTenant({ name, email, password }: SignupPayload) {
   // 2. Create Tenant in DB
   const tenant = await createTenant(data.user.id, name, email);
   return tenant;
-}
-
-interface LoginPayload {
-  email: string;
-  password: string;
 }
 
 export async function loginTenant({ email, password }: LoginPayload) {
@@ -103,6 +103,113 @@ export async function getTenantProfile(supabaseId: string) {
       completed,
     },
   };
+}
+
+interface UpdateTenantProfilePayload {
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
+  linkedinUrl?: string;
+  facebookUrl?: string;
+  instagramUrl?: string;
+  occupation?: string;
+  income?: number;
+  preferredMoveInDate?: Date;
+  bio?: string;
+}
+
+export async function updateTenantProfile(supabaseId: string, data: UpdateTenantProfilePayload) {
+  const tenant = await findTenantBySupabaseId(supabaseId);
+  if (!tenant) throw new Error('Tenant not found');
+
+  const updatedTenant = await prisma.tenant.update({
+    where: { supabaseId },
+    data: {
+      ...data,
+      updatedAt: new Date(),
+    },
+  });
+
+  return {
+    message: 'Profile updated successfully',
+    profile: {
+      firstName: updatedTenant.firstName,
+      lastName: updatedTenant.lastName,
+      email: updatedTenant.email,
+      phone: updatedTenant.phone,
+      profileImage: updatedTenant.profileImage,
+      socialLinks: {
+        linkedin: updatedTenant.linkedinUrl,
+        facebook: updatedTenant.facebookUrl,
+        instagram: updatedTenant.instagramUrl,
+      },
+      occupation: updatedTenant.occupation,
+      income: updatedTenant.income,
+      preferredMoveInDate: updatedTenant.preferredMoveInDate,
+      bio: updatedTenant.bio,
+    },
+  };
+}
+
+export async function uploadTenantProfileImage(supabaseId: string, file: Express.Multer.File, accessToken: string) {
+  const tenant = await findTenantBySupabaseId(supabaseId);
+  if (!tenant) throw new Error('Tenant not found');
+
+  // Create a new Supabase client with the user's token
+  const userSupabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      global: {
+        headers: {
+          Authorization: `Bearer ${accessToken}`
+        }
+      }
+    }
+  );
+
+  // Create unique file path
+  const fileExt = file.originalname.split('.').pop();
+  const fileName = `${supabaseId}/profile.${fileExt}`;
+
+  // Upload to Supabase storage with auth context
+  const { data, error } = await userSupabase.storage
+    .from('profile-images')
+    .upload(fileName, file.buffer, {
+      upsert: true,
+      contentType: file.mimetype
+    });
+
+  if (error) {
+    console.error('Storage error:', error);
+    throw error;
+  }
+
+  // Get public URL
+  const { data: { publicUrl } } = userSupabase.storage
+    .from('profile-images')
+    .getPublicUrl(fileName);
+
+  // Update tenant profile with new image URL
+  await prisma.tenant.update({
+    where: { supabaseId },
+    data: { profileImage: publicUrl }
+  });
+
+  return { publicUrl };
+}
+
+export async function deleteTenantProfileImage(supabaseId: string) {
+  const tenant = await findTenantBySupabaseId(supabaseId);
+  if (!tenant) throw new Error('Tenant not found');
+
+  // Update tenant profile to remove image URL
+  await prisma.tenant.update({
+    where: { supabaseId },
+    data: { profileImage: null }
+  });
+
+  return { message: 'Profile image removed successfully' };
 }
 
 // ---------- 3. PROPERTY SEARCH & FAVORITES ----------
@@ -223,6 +330,42 @@ export async function removeFromFavorites(supabaseId: string, propertyId: string
   return { message: 'Property removed from favorites successfully' };
 }
 
+export async function getFavorites(supabaseId: string) {
+  const tenant = await findTenantBySupabaseId(supabaseId);
+  if (!tenant) throw new Error('Tenant not found');
+
+  const favorites = await prisma.favorite.findMany({
+    where: { 
+      tenantId: supabaseId  // This matches the column name in the Favorite table
+    },
+    include: {
+      property: {
+        select: {
+          id: true,
+          address: true,
+          price: true,
+          photos: true,
+          bedrooms: true,
+          bathrooms: true,
+          landlord: {
+            select: {
+              firstName: true,
+              lastName: true,
+              email: true,
+              phone: true
+            }
+          }
+        }
+      }
+    },
+    orderBy: {
+      createdAt: 'desc'
+    }
+  });
+
+  return { favorites };
+}
+
 // ---------- 4. APPLICATION ----------
 
 export async function applyToProperty(supabaseId: string, propertyId: string, documents: {
@@ -253,52 +396,6 @@ export async function applyToProperty(supabaseId: string, propertyId: string, do
   };
 }
 
-interface UpdateTenantProfilePayload {
-  firstName?: string;
-  lastName?: string;
-  phone?: string;
-  linkedinUrl?: string;
-  facebookUrl?: string;
-  instagramUrl?: string;
-  occupation?: string;
-  income?: number;
-  preferredMoveInDate?: Date;
-  bio?: string;
-}
-
-export async function updateTenantProfile(supabaseId: string, data: UpdateTenantProfilePayload) {
-  const tenant = await findTenantBySupabaseId(supabaseId);
-  if (!tenant) throw new Error('Tenant not found');
-
-  const updatedTenant = await prisma.tenant.update({
-    where: { supabaseId },
-    data: {
-      ...data,
-      updatedAt: new Date(),
-    },
-  });
-
-  return {
-    message: 'Profile updated successfully',
-    profile: {
-      firstName: updatedTenant.firstName,
-      lastName: updatedTenant.lastName,
-      email: updatedTenant.email,
-      phone: updatedTenant.phone,
-      profileImage: updatedTenant.profileImage,
-      socialLinks: {
-        linkedin: updatedTenant.linkedinUrl,
-        facebook: updatedTenant.facebookUrl,
-        instagram: updatedTenant.instagramUrl,
-      },
-      occupation: updatedTenant.occupation,
-      income: updatedTenant.income,
-      preferredMoveInDate: updatedTenant.preferredMoveInDate,
-      bio: updatedTenant.bio,
-    },
-  };
-}
-
 interface UpdateTenantPaymentInfoPayload {
   creditCardLast4?: string;
   creditCardBrand?: string;
@@ -325,67 +422,6 @@ export async function updateTenantPaymentInfo(supabaseId: string, data: UpdateTe
       cardExpiry: updatedTenant.creditCardExpiry,
     },
   };
-}
-
-export async function uploadTenantProfileImage(supabaseId: string, file: Express.Multer.File, accessToken: string) {
-  const tenant = await findTenantBySupabaseId(supabaseId);
-  if (!tenant) throw new Error('Tenant not found');
-
-  // Create a new Supabase client with the user's token
-  const userSupabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      global: {
-        headers: {
-          Authorization: `Bearer ${accessToken}`
-        }
-      }
-    }
-  );
-
-  // Create unique file path
-  const fileExt = file.originalname.split('.').pop();
-  const fileName = `${supabaseId}/profile.${fileExt}`;
-
-  // Upload to Supabase storage with auth context
-  const { data, error } = await userSupabase.storage
-    .from('profile-images')
-    .upload(fileName, file.buffer, {
-      upsert: true,
-      contentType: file.mimetype
-    });
-
-  if (error) {
-    console.error('Storage error:', error);
-    throw error;
-  }
-
-  // Get public URL
-  const { data: { publicUrl } } = userSupabase.storage
-    .from('profile-images')
-    .getPublicUrl(fileName);
-
-  // Update tenant profile with new image URL
-  await prisma.tenant.update({
-    where: { supabaseId },
-    data: { profileImage: publicUrl }
-  });
-
-  return { publicUrl };
-}
-
-export async function deleteTenantProfileImage(supabaseId: string) {
-  const tenant = await findTenantBySupabaseId(supabaseId);
-  if (!tenant) throw new Error('Tenant not found');
-
-  // Update tenant profile to remove image URL
-  await prisma.tenant.update({
-    where: { supabaseId },
-    data: { profileImage: null }
-  });
-
-  return { message: 'Profile image removed successfully' };
 }
 
 export async function uploadApplicationDocuments(
@@ -861,40 +897,4 @@ export async function getTenantApplicationsByStatus(supabaseId: string, status: 
       }
     }))
   };
-}
-
-export async function getFavorites(supabaseId: string) {
-  const tenant = await findTenantBySupabaseId(supabaseId);
-  if (!tenant) throw new Error('Tenant not found');
-
-  const favorites = await prisma.favorite.findMany({
-    where: { 
-      tenantId: supabaseId  // This matches the column name in the Favorite table
-    },
-    include: {
-      property: {
-        select: {
-          id: true,
-          address: true,
-          price: true,
-          photos: true,
-          bedrooms: true,
-          bathrooms: true,
-          landlord: {
-            select: {
-              firstName: true,
-              lastName: true,
-              email: true,
-              phone: true
-            }
-          }
-        }
-      }
-    },
-    orderBy: {
-      createdAt: 'desc'
-    }
-  });
-
-  return { favorites };
 }
