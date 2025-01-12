@@ -307,6 +307,8 @@ const properties = {
     api.post('/api/properties/search', filters),
   addToFavorites: (propertyId: string) => 
     api.post('/api/tenant/favorites', { propertyId }),
+  removeFromFavorites: (propertyId: string) =>
+    api.delete(`/api/tenant/favorites/${propertyId}`),
   getFavorites: () => 
     api.get('/api/tenant/favorites'),
   getPublicProperty: (propertyId: string) =>

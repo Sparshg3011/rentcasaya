@@ -1,5 +1,6 @@
 // server/routes/tenant.routes.ts
 import { Router, Request, Response } from 'express';
+import { prisma } from '../models/prisma';
 import {
   signupTenant,
   loginTenant,
@@ -27,6 +28,7 @@ import {
   completePlaidVerification,
   getVerificationStatus,
   getFavorites,
+  removeFromFavorites,
 } from '../services/tenant.service';
 import { createSandboxPublicToken } from '../services/plaid.service';
 import { authenticateToken } from '../middleware/auth.middleware';
@@ -1197,6 +1199,52 @@ router.post('/applications', authenticateToken, async (req, res) => {
     res.status(201).json(result);
   } catch (err: any) {
     res.status(400).json({ error: err.message });
+  }
+});
+
+/**
+ * @swagger
+ * /api/tenant/favorites/{propertyId}:
+ *   delete:
+ *     summary: Remove a property from favorites
+ *     tags: [Tenants]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: x-supabase-id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Supabase ID of the tenant
+ *       - in: path
+ *         name: propertyId
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: ID of the property to remove from favorites
+ *     responses:
+ *       200:
+ *         description: Property removed from favorites successfully
+ *       400:
+ *         description: Bad request
+ */
+router.delete('/favorites/:propertyId', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    const supabaseId = req.headers['x-supabase-id'] as string;
+    if (!supabaseId) {
+      return res.status(400).json({ error: 'x-supabase-id header is required' });
+    }
+
+    const { propertyId } = req.params;
+    if (!propertyId) {
+      return res.status(400).json({ error: 'propertyId is required' });
+    }
+
+    const result = await removeFromFavorites(supabaseId, propertyId);
+    return res.json(result);
+  } catch (err: any) {
+    return res.status(400).json({ error: err.message });
   }
 });
 

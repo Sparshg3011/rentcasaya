@@ -208,6 +208,21 @@ export async function addToFavorites(supabaseId: string, propertyId: string) {
   return { favorite };
 }
 
+export async function removeFromFavorites(supabaseId: string, propertyId: string) {
+  const tenant = await findTenantBySupabaseId(supabaseId);
+  if (!tenant) throw new Error('Tenant not found');
+
+  // Delete the favorite
+  await prisma.favorite.deleteMany({
+    where: {
+      tenantId: supabaseId,
+      propertyId: propertyId
+    }
+  });
+
+  return { message: 'Property removed from favorites successfully' };
+}
+
 // ---------- 4. APPLICATION ----------
 
 export async function applyToProperty(supabaseId: string, propertyId: string, documents: {
