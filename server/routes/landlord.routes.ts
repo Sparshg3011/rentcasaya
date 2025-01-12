@@ -1501,4 +1501,50 @@ router.delete('/properties/:propertyId', authenticateToken, async (req, res) => 
   }
 });
 
+/**
+ * @swagger
+ * /api/landlord/properties:
+ *   post:
+ *     summary: Create a new property
+ *     tags: [Landlords]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: x-supabase-id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Supabase ID of the landlord
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - address
+ *               - price
+ *               - bedrooms
+ *     responses:
+ *       201:
+ *         description: Property created successfully
+ *       400:
+ *         description: Bad request
+ *       401:
+ *         description: Unauthorized
+ */
+router.post('/properties', authenticateToken, async (req, res) => {
+  try {
+    const supabaseId = req.header('x-supabase-id');
+    if (!supabaseId) throw new Error('Missing Supabase ID');
+
+    const propertyData = req.body;
+    const result = await addProperty(supabaseId, propertyData);
+    res.status(201).json(result);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
 export default router; 

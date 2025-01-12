@@ -69,10 +69,11 @@ export interface LandlordProfile {
 
 // Get the API URL based on environment
 const getApiUrl = () => {
-  const env = process.env.NEXT_PUBLIC_ENV || 'local';
-  return env === 'local' 
-    ? process.env.NEXT_PUBLIC_API_URL_LOCAL 
-    : process.env.NEXT_PUBLIC_API_URL_PROD;
+  if (typeof window === 'undefined') return process.env.NEXT_PUBLIC_API_URL || '';
+  
+  return window.location.hostname === 'localhost' 
+    ? 'http://localhost:4000'
+    : 'https://rentcasaya-server.vercel.app';
 };
 
 // Create axios instance with default config
