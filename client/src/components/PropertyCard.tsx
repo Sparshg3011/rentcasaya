@@ -21,6 +21,13 @@ interface PropertyCardProps {
 export default function PropertyCard({ property }: PropertyCardProps) {
   const { id, address, price, bedrooms, bathrooms, photos, type } = property;
   const { addToFavorites, isPropertyFavorited, loading } = useFavorites();
+  const [userMode, setUserMode] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    // Get the user mode from localStorage
+    const mode = localStorage.getItem('userMode');
+    setUserMode(mode);
+  }, []);
 
   const handleFavoriteClick = async (e: React.MouseEvent) => {
     e.preventDefault(); // Prevent the Link navigation
@@ -37,19 +44,21 @@ export default function PropertyCard({ property }: PropertyCardProps) {
             fill
             className="object-cover"
           />
-          <button
-            onClick={handleFavoriteClick}
-            disabled={loading}
-            className={`absolute top-4 right-4 p-2 rounded-full ${
-              isPropertyFavorited(id)
-                ? 'bg-red-500 text-white'
-                : 'bg-white text-gray-600 hover:bg-gray-100'
-            } transition-colors`}
-          >
-            <Heart
-              className={`w-5 h-5 ${isPropertyFavorited(id) ? 'fill-current' : ''}`}
-            />
-          </button>
+          {userMode === 'tenant' && (
+            <button
+              onClick={handleFavoriteClick}
+              disabled={loading}
+              className={`absolute top-4 right-4 p-2 rounded-full ${
+                isPropertyFavorited(id)
+                  ? 'bg-red-500 text-white'
+                  : 'bg-white text-gray-600 hover:bg-gray-100'
+              } transition-colors`}
+            >
+              <Heart
+                className={`w-5 h-5 ${isPropertyFavorited(id) ? 'fill-current' : ''}`}
+              />
+            </button>
+          )}
         </div>
         
         <div className="p-4">
