@@ -30,6 +30,7 @@ interface FavoritesResponse {
 interface FavoritesContextType {
   favorites: string[];
   addToFavorites: (propertyId: string) => Promise<void>;
+  removeFromFavorites: (propertyId: string) => Promise<void>;
   isPropertyFavorited: (propertyId: string) => boolean;
   loading: boolean;
   error: string | null;
@@ -96,6 +97,32 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const removeFromFavorites = async (propertyId: string) => {
+    try {
+      const token = localStorage.getItem('token');
+      const userMode = localStorage.getItem('userMode');
+
+      if (!token) {
+        router.push('/login');
+        return;
+      }
+
+      if (userMode !== 'tenant') {
+        setError('Only tenants can remove properties from favorites');
+        return;
+      }
+
+      setLoading(true);
+      await apiService.properties.removeFromFavorites(propertyId);
+      setFavorites(prev => prev.filter(id => id !== propertyId));
+    } catch (err) {
+      console.error('Error removing from favorites:', err);
+      setError('Failed to remove from favorites');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const isPropertyFavorited = (propertyId: string) => {
     return favorites.includes(propertyId);
   };
@@ -104,6 +131,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
     <FavoritesContext.Provider value={{
       favorites,
       addToFavorites,
+      removeFromFavorites,
       isPropertyFavorited,
       loading,
       error

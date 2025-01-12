@@ -6,6 +6,7 @@ import PropertyCard from '@/components/PropertyCard';
 import apiService from '@/lib/api';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
+import { useFavorites } from '@/context/FavoritesContext';
 
 interface Property {
   id: string;
@@ -37,6 +38,7 @@ export default function FavoritesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
+  const { favorites: favoritedIds } = useFavorites();
 
   useEffect(() => {
     const fetchFavorites = async () => {
@@ -62,7 +64,7 @@ export default function FavoritesPage() {
     };
 
     fetchFavorites();
-  }, [router]);
+  }, [router, favoritedIds]);
 
   if (loading) {
     return (

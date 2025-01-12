@@ -20,7 +20,7 @@ interface PropertyCardProps {
 
 export default function PropertyCard({ property }: PropertyCardProps) {
   const { id, address, price, bedrooms, bathrooms, photos, type } = property;
-  const { addToFavorites, isPropertyFavorited, loading } = useFavorites();
+  const { addToFavorites, removeFromFavorites, isPropertyFavorited, loading } = useFavorites();
   const [userMode, setUserMode] = React.useState<string | null>(null);
 
   React.useEffect(() => {
@@ -31,7 +31,11 @@ export default function PropertyCard({ property }: PropertyCardProps) {
 
   const handleFavoriteClick = async (e: React.MouseEvent) => {
     e.preventDefault(); // Prevent the Link navigation
-    await addToFavorites(id);
+    if (isPropertyFavorited(id)) {
+      await removeFromFavorites(id);
+    } else {
+      await addToFavorites(id);
+    }
   };
   
   return (
