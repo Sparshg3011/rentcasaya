@@ -24,63 +24,13 @@ import {
 } from '../services/landlord.service';
 import { authenticateToken } from '../middleware/auth.middleware';
 import multer from 'multer';
-import type { Request, Response, NextFunction } from 'express';
 
 const router = Router();
-
-// Configure multer with error handling
-const multerUpload = multer({
+const upload = multer({
   limits: {
-    fileSize: 50 * 1024 * 1024, // 50MB limit per file
-    files: 10 // Maximum 10 files
+    fileSize: 25 * 1024 * 1024 // 25MB limit per file
   }
 });
-
-// Custom error handling middleware for multer
-const handleMulterUpload = (req: Request, res: Response, next: NextFunction): void => {
-  multerUpload.array('photos', 10)(req, res, (err: any) => {
-    if (err instanceof multer.MulterError) {
-      if (err.code === 'LIMIT_FILE_SIZE') {
-        res.status(413).json({ 
-          error: 'File too large. Maximum size is 50MB per file.' 
-        });
-        return;
-      }
-      if (err.code === 'LIMIT_FILE_COUNT') {
-        res.status(400).json({ 
-          error: 'Too many files. Maximum is 10 files.' 
-        });
-        return;
-      }
-      res.status(400).json({ error: err.message });
-      return;
-    } else if (err) {
-      res.status(500).json({ error: 'Error uploading files.' });
-      return;
-    }
-    next();
-  });
-};
-
-// For single file uploads (profile image)
-const handleSingleUpload = (req: Request, res: Response, next: NextFunction): void => {
-  multerUpload.single('image')(req, res, (err: any) => {
-    if (err instanceof multer.MulterError) {
-      if (err.code === 'LIMIT_FILE_SIZE') {
-        res.status(413).json({ 
-          error: 'File too large. Maximum size is 50MB.' 
-        });
-        return;
-      }
-      res.status(400).json({ error: err.message });
-      return;
-    } else if (err) {
-      res.status(500).json({ error: 'Error uploading file.' });
-      return;
-    }
-    next();
-  });
-};
 
 /**
  * @swagger
@@ -751,7 +701,7 @@ router.put('/bank-info', authenticateToken, async (req, res) => {
  */
 router.post('/profile-image', 
   authenticateToken, 
-  handleSingleUpload, 
+  upload.single('image'), 
   async (req, res) => {
     try {
       const supabaseId = req.header('x-supabase-id');
@@ -1478,12 +1428,10 @@ router.get('/properties/:propertyId/applications', authenticateToken, async (req
  *         description: Bad request
  *       401:
  *         description: Unauthorized
- *       413:
- *         description: Payload too large
  */
 router.post('/properties/:propertyId/photos',
   authenticateToken,
-  handleMulterUpload,
+  upload.array('photos', 10), // Allow up to 10 photos
   async (req, res) => {
     try {
       const supabaseId = req.header('x-supabase-id');
