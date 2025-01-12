@@ -67,6 +67,11 @@ export interface LandlordProfile {
   properties: PropertyResponse[];
 }
 
+export interface VerificationStatusResponse {
+  status: string;
+  lastVerified?: string;
+}
+
 // Get the API URL based on environment
 const getApiUrl = () => {
   if (typeof window === 'undefined') return process.env.NEXT_PUBLIC_API_URL || '';
@@ -206,7 +211,7 @@ const tenants = {
   completePlaidVerification: (publicToken: string) => 
     api.post('/api/tenant/verify/plaid/complete', { public_token: publicToken }),
   getVerificationStatus: () => 
-    api.get('/api/tenant/verify/status'),
+    api.get<VerificationStatusResponse>('/api/tenant/verify/status'),
   createSandboxToken: () => 
     api.post('/api/tenant/verify/plaid/sandbox-token'),
 

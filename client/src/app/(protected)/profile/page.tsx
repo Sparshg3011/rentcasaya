@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { User, X, Camera, Briefcase, Phone, Mail, MapPin, Calendar, DollarSign, FileText, Link as LinkIcon, Shield } from 'lucide-react';
 import apiService from '@/lib/api';
-import type { LandlordProfile, PropertyResponse } from '@/lib/api';
+import type { LandlordProfile, PropertyResponse, VerificationStatusResponse } from '@/lib/api';
 import type { TenantProfile } from '@/types/tenant';
 import useUserMode from '@/hooks/useUserMode';
 import EditTenantProfileModal from '@/components/EditTenantProfileModal';
@@ -56,8 +56,8 @@ export default function ProfilePage() {
 
   const fetchVerificationStatus = async () => {
     try {
-      const response = await apiService.tenants.getVerificationStatus();
-      setVerificationStatus(response.data.status);
+      const { data } = await apiService.tenants.getVerificationStatus();
+      setVerificationStatus(data.status);
     } catch (error) {
       console.error('Error fetching verification status:', error);
     }
