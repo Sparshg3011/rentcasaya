@@ -85,6 +85,15 @@ const api = axios.create({
   withCredentials: true,
 });
 
+// Create a separate instance for public endpoints
+const publicApi = axios.create({
+  baseURL: getApiUrl(),
+  headers: {
+    'Content-Type': 'application/json',
+  },
+  withCredentials: true,
+});
+
 // Request interceptor for adding auth token
 api.interceptors.request.use(
   (config) => {
@@ -301,7 +310,7 @@ const properties = {
   getFavorites: () => 
     api.get('/api/property/favorites'),
   getPublicProperty: (propertyId: string) =>
-    api.get<PropertyResponse>(`/api/properties/${propertyId}/public`),
+    publicApi.get<PropertyResponse>(`/api/properties/${propertyId}/public`),
 };
 
 // Profile endpoints
