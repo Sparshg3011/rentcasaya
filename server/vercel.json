@@ -9,10 +9,7 @@
   "routes": [
     {
       "src": "/(.*)",
-      "dest": "/app.ts",
-      "headers": {
-        "x-vercel-max-body-size": "100mb"
-      }
+      "dest": "/app.ts"
     }
   ],
   "buildCommand": "prisma generate && tsc",

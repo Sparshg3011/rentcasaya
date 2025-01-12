@@ -7,6 +7,7 @@ import type { LandlordProfile } from '@/lib/api';
 import useUserMode from '@/hooks/useUserMode';
 import Link from 'next/link';
 import EditTenantProfileModal from '@/components/EditTenantProfileModal';
+import EditLandlordProfileModal from '@/components/EditLandlordProfileModal';
 
 interface TenantProfile {
   firstName: string;
@@ -22,6 +23,7 @@ interface TenantProfile {
     linkedin: string | null;
     facebook: string | null;
     instagram: string | null;
+    website?: string | null;
   };
   currentAddress: string | null;
   dateOfBirth: string | null;
@@ -97,6 +99,62 @@ export default function ProfilePage() {
   }
 
   const profile = userMode === 'landlord' ? landlordProfile : tenantProfile;
+
+  const renderSocialLinks = () => {
+    if (!profile?.socialLinks) return null;
+
+    return (
+      <div className="lg:col-span-3">
+        <h3 className="text-lg font-semibold mb-4">Social Links</h3>
+        <div className="flex flex-wrap gap-4">
+          {profile.socialLinks.linkedin && (
+            <a
+              href={profile.socialLinks.linkedin}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg border border-blue-200 text-blue-600 hover:bg-blue-50"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <LinkIcon className="w-4 h-4" />
+              LinkedIn
+            </a>
+          )}
+          {profile.socialLinks.facebook && (
+            <a
+              href={profile.socialLinks.facebook}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg border border-blue-200 text-blue-600 hover:bg-blue-50"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <LinkIcon className="w-4 h-4" />
+              Facebook
+            </a>
+          )}
+          {profile.socialLinks.instagram && (
+            <a
+              href={profile.socialLinks.instagram}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg border border-blue-200 text-blue-600 hover:bg-blue-50"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <LinkIcon className="w-4 h-4" />
+              Instagram
+            </a>
+          )}
+          {userMode === 'landlord' && profile.socialLinks.website && (
+            <a
+              href={profile.socialLinks.website}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg border border-blue-200 text-blue-600 hover:bg-blue-50"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <LinkIcon className="w-4 h-4" />
+              Website
+            </a>
+          )}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className="min-h-screen bg-gray-50 py-8">
@@ -281,44 +339,7 @@ export default function ProfilePage() {
               </div>
 
               {/* Social Links */}
-              <div className="lg:col-span-3">
-                <h3 className="text-lg font-semibold mb-4">Social Links</h3>
-                <div className="flex flex-wrap gap-4">
-                  <a
-                    href={profile?.socialLinks?.linkedin || '#'}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-lg border ${
-                      profile?.socialLinks?.linkedin 
-                        ? 'border-blue-200 text-blue-600 hover:bg-blue-50' 
-                        : 'border-gray-200 text-gray-400'
-                    }`}
-                  >
-                    <LinkIcon className="w-4 h-4" />
-                    LinkedIn
-                  </a>
-                  <a
-                    href={profile?.socialLinks?.facebook || '#'}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-lg border ${
-                      profile?.socialLinks?.facebook 
-                        ? 'border-blue-200 text-blue-600 hover:bg-blue-50' 
-                        : 'border-gray-200 text-gray-400'
-                    }`}
-                  >
-                    <LinkIcon className="w-4 h-4" />
-                    Facebook
-                  </a>
-                  <a
-                    href={profile?.socialLinks?.instagram || '#'}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-lg border ${
-                      profile?.socialLinks?.instagram 
-                        ? 'border-blue-200 text-blue-600 hover:bg-blue-50' 
-                        : 'border-gray-200 text-gray-400'
-                    }`}
-                  >
-                    <LinkIcon className="w-4 h-4" />
-                    Instagram
-                  </a>
-                </div>
-              </div>
+              {renderSocialLinks()}
             </div>
           </div>
         </div>
@@ -353,7 +374,19 @@ export default function ProfilePage() {
                   }}
                 />
               ) : (
-                <div>Landlord edit form here</div>
+                <EditLandlordProfileModal
+                  profile={landlordProfile!}
+                  onClose={() => setShowEditModal(false)}
+                  onSave={async (data) => {
+                    try {
+                      await apiService.profiles.updateLandlordProfile(data);
+                      await fetchProfile();
+                      setShowEditModal(false);
+                    } catch (error) {
+                      console.error('Error updating landlord profile:', error);
+                    }
+                  }}
+                />
               )}
             </div>
           </div>
