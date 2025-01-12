@@ -6,8 +6,10 @@ import {
   getFavorites
 } from '../services/property.service';
 import { authenticateToken } from '../middleware/auth.middleware';
+import { PrismaClient } from '@prisma/client';
 
 const router = Router();
+const prisma = new PrismaClient();
 
 /**
  * @swagger
@@ -188,6 +190,57 @@ router.get('/favorites', async (req, res) => {
     res.status(200).json(favorites);
   } catch (err: any) {
     res.status(400).json({ error: err.message });
+  }
+});
+
+/**
+ * @swagger
+ * /api/properties/{propertyId}/public:
+ *   get:
+ *     summary: Get public property details without authentication
+ *     tags: [Properties]
+ *     parameters:
+ *       - in: path
+ *         name: propertyId
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: ID of the property to retrieve
+ *     responses:
+ *       200:
+ *         description: Property details retrieved successfully
+ *       404:
+ *         description: Property not found
+ *       400:
+ *         description: Bad request
+ */
+router.get('/:propertyId/public', async (req, res) => {
+  try {
+    const { propertyId } = req.params;
+    if (!propertyId) throw new Error('Missing property ID');
+
+    const property = await prisma.property.findUnique({
+      where: { id: propertyId },
+      include: {
+        landlord: {
+          select: {
+            firstName: true,
+            lastName: true,
+            email: true,
+            phone: true,
+            profileImage: true
+          }
+        }
+      }
+    });
+
+    if (!property) {
+      return res.status(404).json({ error: 'Property not found' });
+    }
+
+    return res.status(200).json(property);
+  } catch (err: any) {
+    return res.status(400).json({ error: err.message });
   }
 });
 

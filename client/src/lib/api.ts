@@ -300,6 +300,8 @@ const properties = {
     api.post('/api/property/favorites', { propertyId }),
   getFavorites: () => 
     api.get('/api/property/favorites'),
+  getPublicProperty: (propertyId: string) =>
+    api.get<PropertyResponse>(`/api/properties/${propertyId}/public`),
 };
 
 // Profile endpoints

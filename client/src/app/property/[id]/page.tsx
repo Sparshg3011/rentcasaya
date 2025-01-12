@@ -1,36 +1,37 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Download, MapPin, Maximize2, Minimize2, X } from 'lucide-react';
 import Image from 'next/image';
 import BookCall from '@/components/BookCall';
 import PropertyCarousel from '@/components/PropertyCarousel';
 import ContractModal from '@/components/ContractModal';
+import apiService from '@/lib/api';
+import type { PropertyResponse } from '@/lib/api';
 
-export default function PropertyPage() {
-  const property = {
-    title: "Urban Loft Living",
-    type: "For rent",
-    price: 2000,
-    bedrooms: 1,
-    bathrooms: 1,
-    sqft: 1200,
-    location: "567 Queen Street East, Toronto, ON",
-    description: "Experience modern city living in this stunning urban loft. Located in the heart of downtown, this contemporary condo features open-concept living spaces, high ceilings, and abundant natural light. Perfect for young professionals or anyone seeking a stylish, low-maintenance lifestyle in a prime location.",
-    image: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?ixlib=rb-4.0.3&auto=format&fit=crop&w=1600&q=80",
-    details: {
-      Size: "1,200 Sq.ft",
-      BuiltYear: "2020",
-      FloorPlan: "1",
-      Bedrooms: "1",
-      Bathrooms: "1",
-      ParkingLots: "1"
-    }
-  };
-
+export default function PropertyPage({ params }: { params: { id: string } }) {
+  const [property, setProperty] = useState<PropertyResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [contractGenerated, setContractGenerated] = useState(false);
   const [showPdfPreview, setShowPdfPreview] = useState(false);
+
+  useEffect(() => {
+    const fetchProperty = async () => {
+      try {
+        const response = await apiService.properties.getPublicProperty(params.id);
+        setProperty(response.data);
+      } catch (err) {
+        console.error('Error fetching property:', err);
+        setError('Property not found');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProperty();
+  }, [params.id]);
 
   const handleDownload = () => {
     const link = document.createElement('a');
@@ -45,28 +46,43 @@ export default function PropertyPage() {
     setShowPdfPreview(true);
   };
 
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+
+  if (error || !property) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center">
+        <h1 className="text-2xl font-semibold text-gray-800 mb-4">Property Not Found</h1>
+        <p className="text-gray-600">The property you're looking for doesn't exist or has been removed.</p>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header Section */}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-4 sm:pt-8">
         <div className="flex flex-col gap-2 sm:gap-4">
           <span className="inline-block px-3 py-1 bg-blue-600 text-white rounded-full w-fit text-sm">
-            {property.type}
+            For rent
           </span>
           
-          <h1 className="text-2xl sm:text-4xl font-semibold">{property.title}</h1>
+          <h1 className="text-2xl sm:text-4xl font-semibold">{property.address}</h1>
           
           <div className="flex flex-col sm:flex-row sm:justify-between">
             <div className="flex flex-wrap items-center gap-4 text-gray-600 text-sm sm:text-base">
               <span>{property.bedrooms} Bedrooms</span>
               <span className="hidden sm:inline">•</span>
               <span>{property.bathrooms} Bathrooms</span>
-              <span className="hidden sm:inline">•</span>
-              <span>{property.sqft} sq.ft</span>
             </div>
             <div className="flex items-center gap-2 text-gray-600 mt-2 sm:mt-0">
               <MapPin className="w-5 h-5" />
-              <span className="text-base">{property.location}</span>
+              <span className="text-base">{property.address}</span>
             </div>
           </div>
           
@@ -79,14 +95,20 @@ export default function PropertyPage() {
       {/* Main Image */}
       <div className="max-w-4xl mx-auto px-6 mt-4">
         <div className="relative w-full aspect-[16/9] rounded-t-3xl overflow-hidden">
-          <Image 
-            src={property.image} 
-            alt={property.title}
-            fill
-            className="object-cover"
-            sizes="(max-width: 1280px) 100vw, 1280px"
-            priority
-          />
+          {property.photos && property.photos[0] ? (
+            <Image 
+              src={property.photos[0]} 
+              alt={property.address}
+              fill
+              className="object-cover"
+              sizes="(max-width: 1280px) 100vw, 1280px"
+              priority
+            />
+          ) : (
+            <div className="w-full h-full bg-gray-200 flex items-center justify-center">
+              <span className="text-gray-400">No image available</span>
+            </div>
+          )}
         </div>
         
         {/* Action Buttons Bar */}
@@ -208,7 +230,7 @@ export default function PropertyPage() {
       {/* Description */}
       <div className="max-w-4xl mx-auto px-6 py-8">
         <p className="text-xl text-gray-600 leading-relaxed">
-          {property.description}
+          {property.description || 'No description provided.'}
         </p>
       </div>
 
@@ -219,28 +241,46 @@ export default function PropertyPage() {
           <div className="space-y-6">
             <h3 className="text-2xl font-semibold">Property Details</h3>
             <div className="space-y-4">
-              {Object.entries(property.details).map(([key, value]) => (
-                <div key={key} className="flex items-center justify-between py-4 border-b border-gray-200">
-                  <span className="text-gray-600">{key.replace(/([A-Z])/g, ' $1').trim()}</span>
-                  <span className="font-medium">{value}</span>
-                </div>
-              ))}
+              <div className="flex items-center justify-between py-4 border-b border-gray-200">
+                <span className="text-gray-600">Price</span>
+                <span className="font-medium">${property.price}</span>
+              </div>
+              <div className="flex items-center justify-between py-4 border-b border-gray-200">
+                <span className="text-gray-600">Bedrooms</span>
+                <span className="font-medium">{property.bedrooms}</span>
+              </div>
+              <div className="flex items-center justify-between py-4 border-b border-gray-200">
+                <span className="text-gray-600">Bathrooms</span>
+                <span className="font-medium">{property.bathrooms}</span>
+              </div>
+              <div className="flex items-center justify-between py-4 border-b border-gray-200">
+                <span className="text-gray-600">Landlord</span>
+                <span className="font-medium">
+                  {property.landlord ? `${property.landlord.firstName} ${property.landlord.lastName}` : 'Not available'}
+                </span>
+              </div>
             </div>
           </div>
 
-          {/* Floor Plan */}
-          <div className="space-y-6">
-            <h3 className="text-2xl font-semibold">Floor Plan</h3>
-            <div className="relative w-full aspect-[2860/2600] border border-gray-200 rounded-xl overflow-hidden bg-white">
-              <Image 
-                src="/floor-plan.png" 
-                alt="Floor Plan"
-                fill
-                className="object-fill"
-                sizes="(max-width: 1280px) 50vw, 33vw"
-              />
+          {/* Additional Photos */}
+          {property.photos && property.photos.length > 1 && (
+            <div className="space-y-6">
+              <h3 className="text-2xl font-semibold">More Photos</h3>
+              <div className="grid grid-cols-2 gap-4">
+                {property.photos.slice(1).map((photo, index) => (
+                  <div key={index} className="aspect-square rounded-lg overflow-hidden">
+                    <Image 
+                      src={photo}
+                      alt={`${property.address} - ${index + 2}`}
+                      width={400}
+                      height={400}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
 
