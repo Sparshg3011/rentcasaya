@@ -64,7 +64,7 @@ export default function EditLandlordProfileModal({ profile, onClose, onSave }: E
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    const cleanedData: Partial<LandlordProfile> = {
+    const cleanedData = {
       firstName: formData.firstName,
       lastName: formData.lastName,
       phone: formData.phone || null,
@@ -239,7 +239,7 @@ export default function EditLandlordProfileModal({ profile, onClose, onSave }: E
             onChange={handleChange}
             rows={4}
             className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"
-            placeholder="Tell us about your experience as a landlord..."
+            placeholder="Tell us about yourself and your experience..."
           />
         </div>
       </div>

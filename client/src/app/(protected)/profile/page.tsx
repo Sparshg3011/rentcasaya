@@ -215,10 +215,15 @@ export default function ProfilePage() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
               {/* Basic Info */}
               <div className="lg:col-span-2">
-                <h2 className="text-2xl font-semibold mb-6">
-                  {profile?.firstName} {profile?.lastName}
-                </h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <h3 className="text-lg font-semibold mb-4">Basic Information</h3>
+                <div className="space-y-4">
+                  <div className="flex items-center gap-3">
+                    <User className="w-5 h-5 text-gray-400" />
+                    <div>
+                      <p className="text-sm text-gray-500">Name</p>
+                      <p className="font-medium">{profile?.firstName} {profile?.lastName}</p>
+                    </div>
+                  </div>
                   <div className="flex items-center gap-3">
                     <Mail className="w-5 h-5 text-gray-400" />
                     <div>
@@ -233,7 +238,8 @@ export default function ProfilePage() {
                       <p className="font-medium">{profile?.phone || 'Not provided'}</p>
                     </div>
                   </div>
-                  {userMode === 'tenant' && (
+
+                  {userMode === 'tenant' ? (
                     <>
                       <div className="flex items-center gap-3">
                         <Briefcase className="w-5 h-5 text-gray-400" />
@@ -269,46 +275,11 @@ export default function ProfilePage() {
                           </p>
                         </div>
                       </div>
-                    </>
-                  )}
-                </div>
-              </div>
-
-              {/* Additional Info */}
-              <div>
-                <h3 className="text-lg font-semibold mb-4">
-                  {userMode === 'tenant' ? 'Verification Status' : 'Business Information'}
-                </h3>
-                <div className="space-y-4">
-                  {userMode === 'tenant' ? (
-                    <>
                       <div className="flex items-center gap-3">
                         <FileText className="w-5 h-5 text-gray-400" />
                         <div>
-                          <p className="text-sm text-gray-500">Background Check</p>
-                          <p className="font-medium">{tenantProfile?.backgroundCheckStatus}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <FileText className="w-5 h-5 text-gray-400" />
-                        <div>
-                          <p className="text-sm text-gray-500">Credit Score</p>
-                          <p className="font-medium">{tenantProfile?.creditScore || 'Not available'}</p>
-                        </div>
-                      </div>
-                      {/* Verifications */}
-                      <div className="mt-6">
-                        <h4 className="text-sm font-medium text-gray-500 mb-3">Verifications</h4>
-                        <div className="space-y-2">
-                          <div className={`px-3 py-2 rounded-lg ${tenantProfile?.verifications?.identity ? 'bg-green-50 text-green-700' : 'bg-gray-50 text-gray-500'}`}>
-                            Identity {tenantProfile?.verifications?.identity ? 'Verified' : 'Not Verified'}
-                          </div>
-                          <div className={`px-3 py-2 rounded-lg ${tenantProfile?.verifications?.income ? 'bg-green-50 text-green-700' : 'bg-gray-50 text-gray-500'}`}>
-                            Income {tenantProfile?.verifications?.income ? 'Verified' : 'Not Verified'}
-                          </div>
-                          <div className={`px-3 py-2 rounded-lg ${tenantProfile?.verifications?.bankAccount ? 'bg-green-50 text-green-700' : 'bg-gray-50 text-gray-500'}`}>
-                            Bank Account {tenantProfile?.verifications?.bankAccount ? 'Verified' : 'Not Verified'}
-                          </div>
+                          <p className="text-sm text-gray-500">Bio</p>
+                          <p className="font-medium">{tenantProfile?.bio || 'Not provided'}</p>
                         </div>
                       </div>
                     </>
@@ -335,6 +306,17 @@ export default function ProfilePage() {
                           <p className="font-medium">{landlordProfile?.profile?.bio || 'Not provided'}</p>
                         </div>
                       </div>
+                      <div className="flex items-center gap-3">
+                        <Briefcase className="w-5 h-5 text-gray-400" />
+                        <div>
+                          <p className="text-sm text-gray-500">Years of Experience</p>
+                          <p className="font-medium">
+                            {landlordProfile?.profile?.yearsOfExperience ? 
+                              `${landlordProfile.profile.yearsOfExperience} years` : 
+                              'Not provided'}
+                          </p>
+                        </div>
+                      </div>
                     </>
                   )}
                 </div>
@@ -342,6 +324,48 @@ export default function ProfilePage() {
 
               {/* Social Links */}
               {renderSocialLinks()}
+
+              {/* Verification Status for Tenants */}
+              {userMode === 'tenant' && (
+                <div className="lg:col-span-3">
+                  <h3 className="text-lg font-semibold mb-4">Verification Status</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="p-4 bg-gray-50 rounded-lg">
+                      <h4 className="font-medium mb-2">Background Check</h4>
+                      <p className="text-sm text-gray-600">{tenantProfile?.backgroundCheckStatus || 'Not started'}</p>
+                    </div>
+                    <div className="p-4 bg-gray-50 rounded-lg">
+                      <h4 className="font-medium mb-2">Credit Score</h4>
+                      <p className="text-sm text-gray-600">
+                        {tenantProfile?.creditScore ? tenantProfile.creditScore : 'Not available'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-4">
+                    <h4 className="font-medium mb-2">Verifications</h4>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="p-4 bg-gray-50 rounded-lg">
+                        <p className="text-sm font-medium">Identity</p>
+                        <p className="text-sm text-gray-600">
+                          {tenantProfile?.verifications?.identity ? 'Verified' : 'Not Verified'}
+                        </p>
+                      </div>
+                      <div className="p-4 bg-gray-50 rounded-lg">
+                        <p className="text-sm font-medium">Income</p>
+                        <p className="text-sm text-gray-600">
+                          {tenantProfile?.verifications?.income ? 'Verified' : 'Not Verified'}
+                        </p>
+                      </div>
+                      <div className="p-4 bg-gray-50 rounded-lg">
+                        <p className="text-sm font-medium">Bank Account</p>
+                        <p className="text-sm text-gray-600">
+                          {tenantProfile?.verifications?.bankAccount ? 'Verified' : 'Not Verified'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
