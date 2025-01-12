@@ -34,7 +34,10 @@ export const initiatePlaidVerification = async (supabaseId: string) => {
       throw new Error('Phone number is required for verification');
     }
 
-    const formattedPhone = formatPhoneNumber(tenant.phone);
+    // In sandbox mode, use a test phone number
+    const formattedPhone = process.env.PLAID_ENV === 'sandbox' 
+      ? '+10000000000'  // Plaid sandbox test phone number
+      : formatPhoneNumber(tenant.phone);
 
     const config = {
       user: {
