@@ -383,7 +383,7 @@ export default function ProfilePage() {
                   onClose={() => setShowEditModal(false)}
                   onSave={async (data) => {
                     try {
-                      await apiService.landlord.updateProfile(data);
+                      await apiService.profiles.updateLandlordProfile(data);
                       await fetchProfile();
                       setShowEditModal(false);
                     } catch (error) {
