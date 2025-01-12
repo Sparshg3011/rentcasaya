@@ -101,8 +101,13 @@ export default function Navbar() {
   // Get current page name
   const getCurrentPageName = () => {
     if (pathname === '/') return 'Home';
-    if (pathname.startsWith('/property/')) return 'Property';
-    return pathname.slice(1).charAt(0).toUpperCase() + pathname.slice(2);
+    if (pathname === '/about') return 'About';
+    if (pathname === '/process') return 'Process';
+    if (pathname === '/dashboard') return 'Dashboard';
+    if (pathname === '/profile') return 'Profile';
+    if (pathname === '/properties') return 'Properties';
+    if (pathname.startsWith('/properties/')) return 'Property';
+    return 'Menu';
   };
 
   // Add property page check

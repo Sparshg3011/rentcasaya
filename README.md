@@ -127,10 +127,10 @@ The server will start on `http://localhost:4000` (or your specified PORT).
 - PUT `/api/tenant/rent-request/:requestId` - Update rent request
 
 ### Property Routes
-- POST `/api/landlord/property` - Add new property
-- PUT `/api/landlord/property/:propertyId` - Update property
-- GET `/api/landlord/properties` - Get all properties
-- GET `/api/landlord/property/:propertyId` - Get specific property
+- POST `/api/landlord/properties` - Add new property
+- PUT `/api/landlord/properties/:propertyId` - Update property
+- DELETE `/api/landlord/properties/:propertyId` - Delete property
+- GET `/api/landlord/properties/:propertyId` - Get specific property
 
 ## Authentication
 
