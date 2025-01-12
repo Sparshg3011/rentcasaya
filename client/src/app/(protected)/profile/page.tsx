@@ -41,11 +41,8 @@ export default function ProfilePage() {
   const [tenantProfile, setTenantProfile] = useState<TenantProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [showEditModal, setShowEditModal] = useState(false);
-  const [showSensitiveInfo, setShowSensitiveInfo] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const { userMode, isLoading } = useUserMode();
-
-  // Add file input ref
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -79,17 +76,14 @@ export default function ProfilePage() {
       const formData = new FormData();
       formData.append('image', file);
 
-      // Upload image and get URL back
       const { data: imageData } = await apiService.profiles.uploadProfileImage(formData);
       
-      // Update profile with new image URL
       if (userMode === 'landlord') {
         await apiService.profiles.updateLandlordProfile({ profileImage: imageData.url });
       } else {
         await apiService.profiles.updateTenantProfile({ profileImage: imageData.url });
       }
       
-      // Refresh profile
       await fetchProfile();
     } catch (error) {
       console.error('Error uploading image:', error);
@@ -124,8 +118,8 @@ export default function ProfilePage() {
           <div className="relative h-48 bg-gradient-to-r from-blue-500 to-blue-600">
             <div className="absolute -bottom-16 left-8">
               <div className="relative">
-                <div className="w-32 h-32 rounded-full bg-white p-1">
-                  <div className="w-full h-full rounded-full bg-gray-200 overflow-hidden">
+                <div className="w-32 h-32 rounded-full bg-white p-2">
+                  <div className="w-full h-full rounded-full bg-gray-200 overflow-hidden relative">
                     {profile?.profileImage ? (
                       <img
                         src={profile.profileImage}
@@ -133,17 +127,16 @@ export default function ProfilePage() {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center">
-                        <User className="w-12 h-12 text-gray-400" />
-                      </div>
+                      <User className="w-full h-full p-4 text-gray-400" />
                     )}
                   </div>
                 </div>
                 <button
                   onClick={() => fileInputRef.current?.click()}
-                  className="absolute bottom-0 right-0 p-2 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-colors"
+                  className="absolute bottom-0 right-0 p-2 bg-blue-600 rounded-full text-white hover:bg-blue-700 transition-colors"
+                  disabled={uploadingImage}
                 >
-                  <Camera className="w-4 h-4" />
+                  <Camera className="w-5 h-5" />
                 </button>
                 <input
                   type="file"
@@ -151,6 +144,7 @@ export default function ProfilePage() {
                   className="hidden"
                   accept="image/*"
                   onChange={handleImageUpload}
+                  disabled={uploadingImage}
                 />
               </div>
             </div>
@@ -158,18 +152,13 @@ export default function ProfilePage() {
 
           {/* Profile Info */}
           <div className="pt-20 px-8 pb-8">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
               {/* Basic Info */}
-              <div>
-                <h3 className="text-lg font-semibold mb-4">Basic Information</h3>
-                <div className="space-y-4">
-                  <div className="flex items-center gap-3">
-                    <User className="w-5 h-5 text-gray-400" />
-                    <div>
-                      <p className="text-sm text-gray-500">Name</p>
-                      <p className="font-medium">{profile?.firstName} {profile?.lastName}</p>
-                    </div>
-                  </div>
+              <div className="lg:col-span-2">
+                <h2 className="text-2xl font-semibold mb-6">
+                  {profile?.firstName} {profile?.lastName}
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="flex items-center gap-3">
                     <Mail className="w-5 h-5 text-gray-400" />
                     <div>
@@ -292,9 +281,9 @@ export default function ProfilePage() {
               </div>
 
               {/* Social Links */}
-              <div className="md:col-span-2">
+              <div className="lg:col-span-3">
                 <h3 className="text-lg font-semibold mb-4">Social Links</h3>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="flex flex-wrap gap-4">
                   <a
                     href={profile?.socialLinks?.linkedin || '#'}
                     className={`flex items-center gap-2 px-4 py-2 rounded-lg border ${
