@@ -28,6 +28,10 @@ interface FavoriteProperty {
   property: Property;
 }
 
+interface FavoritesResponse {
+  favorites: FavoriteProperty[];
+}
+
 export default function FavoritesPage() {
   const [favorites, setFavorites] = useState<FavoriteProperty[]>([]);
   const [loading, setLoading] = useState(true);
@@ -45,8 +49,9 @@ export default function FavoritesPage() {
 
         setLoading(true);
         const response = await apiService.properties.getFavorites();
-        if (response.data?.favorites) {
-          setFavorites(response.data.favorites);
+        const data = response.data as { favorites: FavoriteProperty[] };
+        if (data?.favorites) {
+          setFavorites(data.favorites);
         }
       } catch (err) {
         console.error('Error fetching favorites:', err);
