@@ -15,6 +15,16 @@ const nextConfig = {
   experimental: {
     esmExternals: 'loose',
   },
+  rewrites: async () => {
+    return [
+      {
+        source: '/api/:path*',
+        destination: process.env.NODE_ENV === 'production'
+          ? 'https://rentcasaya-server.vercel.app/api/:path*'
+          : 'http://localhost:4000/api/:path*',
+      },
+    ];
+  },
   webpack: (config, { dir }) => {
     config.resolve.alias = {
       ...config.resolve.alias,
