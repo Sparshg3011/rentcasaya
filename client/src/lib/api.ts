@@ -1,4 +1,5 @@
 import axios from 'axios';
+import type { TenantProfile } from '@/types/tenant';
 
 interface AuthResponseData {
   token: string;

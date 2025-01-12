@@ -269,14 +269,21 @@ export default function ProfilePage() {
                         <Briefcase className="w-5 h-5 text-gray-400" />
                         <div>
                           <p className="text-sm text-gray-500">Company Name</p>
-                          <p className="font-medium">{landlordProfile?.companyName || 'Not provided'}</p>
+                          <p className="font-medium">{landlordProfile?.businessInfo?.companyName || 'Not provided'}</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
                         <MapPin className="w-5 h-5 text-gray-400" />
                         <div>
                           <p className="text-sm text-gray-500">Business Address</p>
-                          <p className="font-medium">{landlordProfile?.businessAddress || 'Not provided'}</p>
+                          <p className="font-medium">{landlordProfile?.businessInfo?.businessAddress || 'Not provided'}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <FileText className="w-5 h-5 text-gray-400" />
+                        <div>
+                          <p className="text-sm text-gray-500">Bio</p>
+                          <p className="font-medium">{landlordProfile?.profile?.bio || 'Not provided'}</p>
                         </div>
                       </div>
                     </>
