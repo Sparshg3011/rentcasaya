@@ -21,6 +21,11 @@ export async function createTenant(
       plaidVerified: false,
       identityVerified: false,
       bankAccountVerified: false,
+      verifications: {
+        identity: false,
+        income: false,
+        bankAccount: false
+      }
     },
   });
 }

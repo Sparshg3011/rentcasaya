@@ -251,14 +251,14 @@ export default function ProfilePage() {
                       <div className="mt-6">
                         <h4 className="text-sm font-medium text-gray-500 mb-3">Verifications</h4>
                         <div className="space-y-2">
-                          <div className={`px-3 py-2 rounded-lg ${tenantProfile?.verifications.identity ? 'bg-green-50 text-green-700' : 'bg-gray-50 text-gray-500'}`}>
-                            Identity {tenantProfile?.verifications.identity ? 'Verified' : 'Not Verified'}
+                          <div className={`px-3 py-2 rounded-lg ${tenantProfile?.verifications?.identity ? 'bg-green-50 text-green-700' : 'bg-gray-50 text-gray-500'}`}>
+                            Identity {tenantProfile?.verifications?.identity ? 'Verified' : 'Not Verified'}
                           </div>
-                          <div className={`px-3 py-2 rounded-lg ${tenantProfile?.verifications.income ? 'bg-green-50 text-green-700' : 'bg-gray-50 text-gray-500'}`}>
-                            Income {tenantProfile?.verifications.income ? 'Verified' : 'Not Verified'}
+                          <div className={`px-3 py-2 rounded-lg ${tenantProfile?.verifications?.income ? 'bg-green-50 text-green-700' : 'bg-gray-50 text-gray-500'}`}>
+                            Income {tenantProfile?.verifications?.income ? 'Verified' : 'Not Verified'}
                           </div>
-                          <div className={`px-3 py-2 rounded-lg ${tenantProfile?.verifications.bankAccount ? 'bg-green-50 text-green-700' : 'bg-gray-50 text-gray-500'}`}>
-                            Bank Account {tenantProfile?.verifications.bankAccount ? 'Verified' : 'Not Verified'}
+                          <div className={`px-3 py-2 rounded-lg ${tenantProfile?.verifications?.bankAccount ? 'bg-green-50 text-green-700' : 'bg-gray-50 text-gray-500'}`}>
+                            Bank Account {tenantProfile?.verifications?.bankAccount ? 'Verified' : 'Not Verified'}
                           </div>
                         </div>
                       </div>
