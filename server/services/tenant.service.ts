@@ -81,6 +81,13 @@ export async function getTenantProfile(supabaseId: string) {
     phone: tenant.phone,
     verified: tenant.verified,
     profileImage: tenant.profileImage,
+    dateOfBirth: tenant.dateOfBirth,
+    currentAddress: tenant.currentAddress,
+    ssn: tenant.ssn,
+    creditScore: tenant.creditScore,
+    lastCreditCheck: tenant.lastCreditCheck,
+    backgroundCheckStatus: tenant.backgroundCheckStatus,
+    isRenting: tenant.isRenting,
     socialLinks: {
       linkedin: tenant.linkedinUrl,
       facebook: tenant.facebookUrl,
@@ -96,6 +103,12 @@ export async function getTenantProfile(supabaseId: string) {
       income: tenant.income,
       preferredMoveInDate: tenant.preferredMoveInDate,
       bio: tenant.bio,
+    },
+    verifications: {
+      identity: tenant.identityVerified,
+      income: Boolean(tenant.verifiedIncome),
+      bankAccount: tenant.bankAccountVerified,
+      lastVerified: tenant.plaidVerifiedAt?.toISOString(),
     },
     applications: {
       ongoing,
@@ -676,14 +689,15 @@ export async function completePlaidVerification(supabaseId: string, publicToken:
     verifyTenantBankAccount(supabaseId, accessToken),
   ]);
 
-  // Update verification status
-  await prisma.$executeRaw`
-    UPDATE "Tenant"
-    SET "plaidVerified" = true,
-        "plaidVerifiedAt" = NOW(),
-        "plaidAccessToken" = ${accessToken}
-    WHERE "supabaseId" = ${supabaseId};
-  `;
+  // Update overall verification status
+  await prisma.tenant.update({
+    where: { supabaseId },
+    data: {
+      plaidVerified: true,
+      plaidVerifiedAt: new Date(),
+      verified: true, // Also update the main verified flag
+    }
+  });
 
   return {
     success: true,
@@ -700,43 +714,51 @@ export async function getVerificationStatus(supabaseId: string) {
   const tenant = await findTenantBySupabaseId(supabaseId);
   if (!tenant) throw new Error('Tenant not found');
 
-  interface VerificationStatus {
-    plaidVerified: boolean;
-    plaidVerifiedAt: Date | null;
-    identityVerified: boolean;
-    identityVerifiedAt: Date | null;
-    bankAccountVerified: boolean;
-    bankAccountVerifiedAt: Date | null;
-    verifiedIncome: number | null;
-    incomeVerifiedAt: Date | null;
-  }
+  const result = await prisma.tenant.findUnique({
+    where: { supabaseId },
+    select: {
+      plaidVerified: true,
+      plaidVerifiedAt: true,
+      identityVerified: true,
+      identityVerifiedAt: true,
+      bankAccountVerified: true,
+      bankAccountVerifiedAt: true,
+      verifiedIncome: true,
+      incomeVerifiedAt: true,
+      verifiedFirstName: true,
+      verifiedLastName: true,
+      verifiedEmail: true,
+      verifiedPhone: true,
+      bankName: true,
+      bankAccountType: true,
+      bankAccountBalance: true,
+      bankAccountMask: true,
+    }
+  });
 
-  const result = await prisma.$queryRaw<VerificationStatus[]>`
-    SELECT 
-      "plaidVerified",
-      "plaidVerifiedAt",
-      "identityVerified",
-      "identityVerifiedAt",
-      "bankAccountVerified",
-      "bankAccountVerifiedAt",
-      "verifiedIncome",
-      "incomeVerifiedAt"
-    FROM "Tenant"
-    WHERE "supabaseId" = ${supabaseId};
-  `;
-
-  const status = result[0];
-  if (!status) throw new Error('Failed to fetch verification status');
+  if (!result) throw new Error('Failed to fetch verification status');
 
   return {
-    plaidVerified: Boolean(status.plaidVerified),
-    plaidVerifiedAt: status.plaidVerifiedAt,
-    identityVerified: Boolean(status.identityVerified),
-    identityVerifiedAt: status.identityVerifiedAt,
-    bankAccountVerified: Boolean(status.bankAccountVerified),
-    bankAccountVerifiedAt: status.bankAccountVerifiedAt,
-    verifiedIncome: status.verifiedIncome,
-    incomeVerifiedAt: status.incomeVerifiedAt,
+    plaidVerified: Boolean(result.plaidVerified),
+    plaidVerifiedAt: result.plaidVerifiedAt,
+    identityVerified: Boolean(result.identityVerified),
+    identityVerifiedAt: result.identityVerifiedAt,
+    bankAccountVerified: Boolean(result.bankAccountVerified),
+    bankAccountVerifiedAt: result.bankAccountVerifiedAt,
+    verifiedIncome: result.verifiedIncome,
+    incomeVerifiedAt: result.incomeVerifiedAt,
+    identity: {
+      firstName: result.verifiedFirstName,
+      lastName: result.verifiedLastName,
+      email: result.verifiedEmail,
+      phone: result.verifiedPhone,
+    },
+    bankAccount: {
+      bankName: result.bankName,
+      accountType: result.bankAccountType,
+      balance: result.bankAccountBalance,
+      accountMask: result.bankAccountMask,
+    }
   };
 }
 

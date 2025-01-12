@@ -11,11 +11,28 @@ export interface TenantProfile {
     facebook: string | null;
     instagram: string | null;
   };
-  occupation?: string;
-  income?: number;
-  currentAddress?: string;
-  preferredMoveInDate?: string;
-  bio?: string;
+  paymentInfo?: {
+    cardLast4: string | null;
+    cardBrand: string | null;
+    cardExpiry: string | null;
+  };
+  profile?: {
+    occupation: string | null;
+    income: number | null;
+    preferredMoveInDate: string | null;
+    bio: string | null;
+  };
+  dateOfBirth: string | null;
+  currentAddress: string | null;
+  ssn: string | null;
+  creditScore: number | null;
+  lastCreditCheck: string | null;
+  backgroundCheckStatus: string;
+  isRenting: boolean;
+  occupation: string | null;
+  income: number | null;
+  preferredMoveInDate: string | null;
+  bio: string | null;
   bankName?: string;
   bankAccountType?: string;
   bankAccountBalance?: number;

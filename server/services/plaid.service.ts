@@ -42,7 +42,7 @@ export const initiatePlaidVerification = async (supabaseId: string) => {
         phone_number: formattedPhone
       },
       client_name: 'RentCasaya',
-      products: ['auth'] as Products[],
+      products: ['auth', 'identity', 'transactions'] as Products[],
       country_codes: ['US', 'CA'] as CountryCode[],
       language: 'en',
     };
@@ -72,12 +72,18 @@ export async function verifyTenantIncome(tenantId: string, accessToken: string):
     const transactions = await plaidClient.transactionsGet({
       access_token: accessToken,
       start_date: startDate.toISOString().split('T')[0],
-      end_date: endDate.toISOString().split('T')[0]
+      end_date: endDate.toISOString().split('T')[0],
+      options: {
+        include_personal_finance_category: true
+      }
     });
 
     // Calculate monthly income from recurring deposits
     let monthlyIncome = 0;
-    const deposits = transactions.data.transactions.filter(t => t.amount < 0); // Plaid uses negative for deposits
+    const deposits = transactions.data.transactions.filter(t => 
+      t.amount < 0 && // Plaid uses negative for deposits
+      t.personal_finance_category?.primary === 'INCOME'
+    );
 
     if (deposits.length > 0) {
       // Group deposits by similar amounts (within 5% variance)
@@ -123,6 +129,7 @@ export async function verifyTenantIncome(tenantId: string, accessToken: string):
       data: {
         verifiedIncome: annualIncome,
         incomeVerifiedAt: new Date(),
+        income: annualIncome, // Also update the regular income field
       },
     });
 
@@ -130,9 +137,18 @@ export async function verifyTenantIncome(tenantId: string, accessToken: string):
       success: true,
       message: 'Income verification successful',
       data: {
-        annualIncome,
-        monthlyIncome,
-        transactions: transactions.data,
+        income: {
+          monthly: monthlyIncome,
+          annual: annualIncome,
+          frequency: monthlyIncome > 0 ? 'monthly' : 'unknown',
+          confidence: monthlyIncome > 0 ? 'high' : 'low',
+        },
+        transactions: deposits.map(t => ({
+          date: t.date,
+          amount: Math.abs(t.amount),
+          description: t.name,
+          category: t.personal_finance_category?.primary
+        }))
       },
     };
   } catch (error) {
@@ -150,15 +166,23 @@ export async function verifyTenantIdentity(tenantId: string, accessToken: string
       access_token: accessToken,
     });
 
-    // Update tenant's verified identity in the database
+    // Get the first owner's information
     const identityInfo = identity.data.accounts[0].owners[0];
+    if (!identityInfo) {
+      return {
+        success: false,
+        message: 'No identity information found',
+      };
+    }
+
+    // Update tenant's verified identity in the database
     await prisma.tenant.update({
       where: { supabaseId: tenantId },
       data: {
         identityVerified: true,
         identityVerifiedAt: new Date(),
-        verifiedFirstName: identityInfo.names[0],
-        verifiedLastName: identityInfo.names[0].split(' ')[1] || '',
+        verifiedFirstName: identityInfo.names[0].split(' ')[0],
+        verifiedLastName: identityInfo.names[0].split(' ').slice(1).join(' '),
         verifiedEmail: identityInfo.emails[0].data,
         verifiedPhone: identityInfo.phone_numbers[0].data,
       },
@@ -167,7 +191,14 @@ export async function verifyTenantIdentity(tenantId: string, accessToken: string
     return {
       success: true,
       message: 'Identity verification successful',
-      data: identity.data,
+      data: {
+        identity: {
+          firstName: identityInfo.names[0].split(' ')[0],
+          lastName: identityInfo.names[0].split(' ').slice(1).join(' '),
+          email: identityInfo.emails[0].data,
+          phone: identityInfo.phone_numbers[0].data,
+        }
+      },
     };
   } catch (error) {
     console.error('Identity verification failed:', error);
@@ -188,17 +219,28 @@ export async function verifyTenantBankAccount(tenantId: string, accessToken: str
       access_token: accessToken,
     });
 
+    // Get the primary account (usually checking)
+    const primaryAccount = balance.data.accounts.find(a => a.type === 'depository' && a.subtype === 'checking') 
+      || balance.data.accounts[0];
+
+    if (!primaryAccount) {
+      return {
+        success: false,
+        message: 'No valid bank account found',
+      };
+    }
+
     // Update tenant's verified bank account in the database
-    const account = balance.data.accounts[0];
     await prisma.tenant.update({
       where: { supabaseId: tenantId },
       data: {
         bankAccountVerified: true,
         bankAccountVerifiedAt: new Date(),
-        bankName: account.name,
-        bankAccountType: account.type,
-        bankAccountBalance: account.balances.current || 0,
-        bankAccountMask: account.mask || '',
+        bankName: primaryAccount.name,
+        bankAccountType: primaryAccount.subtype || primaryAccount.type,
+        bankAccountBalance: primaryAccount.balances.current || 0,
+        bankAccountMask: primaryAccount.mask || '',
+        plaidAccessToken: accessToken, // Store the access token for future use
       },
     });
 
@@ -206,8 +248,13 @@ export async function verifyTenantBankAccount(tenantId: string, accessToken: str
       success: true,
       message: 'Bank account verification successful',
       data: {
-        auth: auth.data,
-        balance: balance.data,
+        bankAccount: {
+          name: primaryAccount.name,
+          type: primaryAccount.type,
+          subtype: primaryAccount.subtype,
+          mask: primaryAccount.mask,
+          balance: primaryAccount.balances.current,
+        }
       },
     };
   } catch (error) {
