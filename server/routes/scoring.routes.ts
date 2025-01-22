@@ -1,4 +1,4 @@
-import { Router, Response, Request } from 'express';
+import { Router, Response, Request, RequestHandler } from 'express';
 import { calculateTenantScore, getPropertyCompatibility } from '../services/scoring.service';
 import { verifyTenantIncome } from '../services/plaid.service';
 import { prisma } from '../models/prisma';
@@ -16,59 +16,36 @@ interface AuthenticatedRequest extends Request {
 const router = Router();
 const equifaxService = new EquifaxService();
 
-/**
- * @swagger
- * tags:
- *   name: Scoring
- *   description: API endpoints for tenant scoring and compatibility checks
- */
+// Debug middleware to log all requests
+router.use((req, _res, next) => {
+  console.log(`Scoring Route: ${req.method} ${req.path}`);
+  next();
+});
 
-/**
- * @swagger
- * /api/scoring/calculate-score:
- *   post:
- *     summary: Calculate tenant score based on provided data
- *     tags: [Scoring]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required:
- *               - income
- *               - creditScore
- *               - employmentHistory
- *             properties:
- *               income:
- *                 type: number
- *               creditScore:
- *                 type: number
- *               employmentHistory:
- *                 type: array
- *                 items:
- *                   type: object
- *                   properties:
- *                     employer:
- *                       type: string
- *                     duration:
- *                       type: number
- *     responses:
- *       200:
- *         description: Score calculated successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 score:
- *                   type: number
- *                 breakdown:
- *                   type: object
- *       400:
- *         description: Bad request
- */
-const calculateScoreHandler = async (req: Request, res: Response): Promise<Response> => {
+// Middleware to verify token and get supabaseId
+const authMiddleware: RequestHandler = async (req, res, next) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader?.startsWith('Bearer ')) {
+      return res.status(401).json({ error: 'No token provided' });
+    }
+
+    const token = authHeader.split(' ')[1];
+    const { data: { user }, error } = await supabase.auth.getUser(token);
+
+    if (error || !user) {
+      return res.status(401).json({ error: 'Invalid token' });
+    }
+
+    // Add supabaseId to request object
+    (req as AuthenticatedRequest).user = { supabaseId: user.id };
+    return next();
+  } catch (error) {
+    return res.status(401).json({ error: 'Authentication failed' });
+  }
+};
+
+const calculateScoreHandler: RequestHandler = async (req, res) => {
   try {
     const { supabaseId, propertyId } = req.body;
     
@@ -110,51 +87,7 @@ const calculateScoreHandler = async (req: Request, res: Response): Promise<Respo
   }
 };
 
-/**
- * @swagger
- * /api/scoring/check-credit-score:
- *   post:
- *     summary: Check tenant's credit score
- *     tags: [Scoring]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: header
- *         name: x-supabase-id
- *         schema:
- *           type: string
- *         required: true
- *         description: Supabase ID of the tenant
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required:
- *               - ssn
- *             properties:
- *               ssn:
- *                 type: string
- *                 pattern: '^[0-9]{9}$'
- *     responses:
- *       200:
- *         description: Credit score retrieved successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 creditScore:
- *                   type: number
- *                 report:
- *                   type: object
- *       400:
- *         description: Bad request
- *       401:
- *         description: Unauthorized
- */
-const checkCreditScoreHandler = async (req: Request, res: Response): Promise<Response> => {
+const checkCreditHandler: RequestHandler = async (req, res) => {
   try {
     const supabaseId = (req as AuthenticatedRequest).user.supabaseId;
     
@@ -216,52 +149,7 @@ const checkCreditScoreHandler = async (req: Request, res: Response): Promise<Res
   }
 };
 
-/**
- * @swagger
- * /api/scoring/check-compatibility:
- *   post:
- *     summary: Check compatibility between tenant and property
- *     tags: [Scoring]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required:
- *               - tenantId
- *               - propertyId
- *             properties:
- *               tenantId:
- *                 type: string
- *               propertyId:
- *                 type: string
- *     responses:
- *       200:
- *         description: Compatibility check completed successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 score:
- *                   type: number
- *                 compatibility:
- *                   type: string
- *                   enum: [high, medium, low]
- *                 factors:
- *                   type: array
- *                   items:
- *                     type: object
- *                     properties:
- *                       factor:
- *                         type: string
- *                       impact:
- *                         type: string
- *       400:
- *         description: Bad request
- */
-const checkCompatibilityHandler = async (req: Request, res: Response): Promise<Response> => {
+const checkCompatibilityHandler: RequestHandler = async (req, res) => {
   try {
     const { monthlyIncome, propertyId } = req.body;
 
@@ -295,32 +183,9 @@ const checkCompatibilityHandler = async (req: Request, res: Response): Promise<R
   }
 };
 
-// Add authMiddleware
-const authMiddleware = async (req: Request, res: Response, next: Function) => {
-  try {
-    const authHeader = req.headers.authorization;
-    if (!authHeader?.startsWith('Bearer ')) {
-      return res.status(401).json({ error: 'No token provided' });
-    }
-
-    const token = authHeader.split(' ')[1];
-    const { data: { user }, error } = await supabase.auth.getUser(token);
-
-    if (error || !user) {
-      return res.status(401).json({ error: 'Invalid token' });
-    }
-
-    // Add supabaseId to request object
-    (req as AuthenticatedRequest).user = { supabaseId: user.id };
-    return next();
-  } catch (error) {
-    return res.status(401).json({ error: 'Authentication failed' });
-  }
-};
-
-// Update route registrations
+// Register routes
 router.post('/calculate-score', calculateScoreHandler);
-router.post('/check-credit-score', authMiddleware, checkCreditScoreHandler);
+router.get('/check-credit', authMiddleware, checkCreditHandler);
 router.post('/check-compatibility', checkCompatibilityHandler);
 
 export default router; 
