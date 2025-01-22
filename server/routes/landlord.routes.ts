@@ -14,11 +14,11 @@ import {
   deleteLandlordProfileImage,
   getPropertyApplications,
   updateApplicationStatus,
-  addApplicationNote,
-  getApplicationNotes,
+  getApplicationDocuments,
+  // addApplicationNote,
+  // getApplicationNotes,
   addTenantReview,
   getTenantReviews,
-  getApplicationDocuments,
   uploadPropertyPhotos,
   updatePropertyLeaseStatus,
 } from '../services/landlord.service';
@@ -175,22 +175,22 @@ router.put('/properties/:propertyId/applications/:applicationId', authenticateTo
   }
 });
 
-router.post('/applications/:applicationId/notes', authenticateToken, async (req, res) => {
-  try {
-    const supabaseId = req.header('x-supabase-id');
-    if (!supabaseId) throw new Error('Missing Supabase ID');
+// router.post('/applications/:applicationId/notes', authenticateToken, async (req, res) => {
+//   try {
+//     const supabaseId = req.header('x-supabase-id');
+//     if (!supabaseId) throw new Error('Missing Supabase ID');
 
-    const { applicationId } = req.params;
-    const { content } = req.body;
+//     const { applicationId } = req.params;
+//     const { content } = req.body;
 
-    if (!content) throw new Error('Note content is required');
+//     if (!content) throw new Error('Note content is required');
 
-    const result = await addApplicationNote(supabaseId, applicationId, { content });
-    res.status(201).json(result);
-  } catch (err: any) {
-    res.status(400).json({ error: err.message });
-  }
-});
+//     const result = await addApplicationNote(supabaseId, applicationId, { content });
+//     res.status(201).json(result);
+//   } catch (err: any) {
+//     res.status(400).json({ error: err.message });
+//   }
+// });
 
 router.put('/profile', authenticateToken, async (req, res) => {
   try {
@@ -273,18 +273,18 @@ router.delete('/profile-image',
     }
 });
 
-router.get('/applications/:applicationId/notes', authenticateToken, async (req, res) => {
-  try {
-    const supabaseId = req.header('x-supabase-id');
-    if (!supabaseId) throw new Error('Missing Supabase ID');
+// router.get('/applications/:applicationId/notes', authenticateToken, async (req, res) => {
+//   try {
+//     const supabaseId = req.header('x-supabase-id');
+//     if (!supabaseId) throw new Error('Missing Supabase ID');
 
-    const { applicationId } = req.params;
-    const result = await getApplicationNotes(supabaseId, applicationId);
-    res.status(200).json(result);
-  } catch (err: any) {
-    res.status(400).json({ error: err.message });
-  }
-});
+//     const { applicationId } = req.params;
+//     const result = await getApplicationNotes(supabaseId, applicationId);
+//     res.status(200).json(result);
+//   } catch (err: any) {
+//     res.status(400).json({ error: err.message });
+//   }
+// });
 
 router.post('/tenants/:tenantId/reviews', authenticateToken, async (req, res) => {
   try {
