@@ -109,9 +109,11 @@ export default function AddPropertyPage() {
       // Then, if there are photos, upload them
       if (photos.length > 0) {
         const formData = new FormData();
+        // Use 'photos' instead of 'photos[]' as the field name
         photos.forEach(photo => {
           formData.append('photos', photo);
         });
+        
         await apiService.landlord.uploadPropertyPhotos(propertyId, formData);
       }
 

@@ -349,7 +349,7 @@ router.get('/properties/:propertyId/applications', authenticateToken, async (req
 
 router.post('/properties/:propertyId/photos',
   authenticateToken,
-  upload.array('photos', 10), // Allow up to 10 photos
+  upload.array('photos', 10), // Allow up to 10 photos with field name 'photos'
   async (req, res) => {
     try {
       const supabaseId = req.header('x-supabase-id');
@@ -358,13 +358,14 @@ router.post('/properties/:propertyId/photos',
       const { propertyId } = req.params;
       if (!propertyId) throw new Error('Missing property ID');
 
-      const files = req.files as Express.Multer.File[];
-      if (!files || files.length === 0) throw new Error('No photos provided');
+      if (!req.files || !Array.isArray(req.files) || req.files.length === 0) {
+        throw new Error('No photos provided');
+      }
 
       const accessToken = req.header('Authorization')?.replace('Bearer ', '');
       if (!accessToken) throw new Error('No access token provided');
 
-      const result = await uploadPropertyPhotos(supabaseId, propertyId, files, accessToken);
+      const result = await uploadPropertyPhotos(supabaseId, propertyId, req.files, accessToken);
       res.status(200).json(result);
     } catch (err: any) {
       res.status(400).json({ error: err.message });
