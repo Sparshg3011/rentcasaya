@@ -321,19 +321,31 @@ export default function AddPropertyPage() {
                   <label className="block text-sm font-medium text-gray-700 mb-1">Monthly Price</label>
                   <div className="relative rounded-md shadow-sm">
                     <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-              <span className="text-gray-500 sm:text-sm">$</span>
-            </div>
-            <input
-              type="number"
-              required
-              min="0"
-              value={formData.price}
-              onChange={e => setFormData(prev => ({ ...prev, price: Number(e.target.value) }))}
+                      <span className="text-gray-500 sm:text-sm">$</span>
+                    </div>
+                    <input
+                      type="number"
+                      required
+                      min="400"
+                      value={formData.price || ''}
+                      onChange={e => {
+                        const value = e.target.value;
+                        setFormData(prev => ({ 
+                          ...prev, 
+                          price: value === '' ? 0 : Number(value)
+                        }));
+                      }}
+                      onBlur={e => {
+                        const value = Number(e.target.value);
+                        if (!value || value < 400) {
+                          setFormData(prev => ({ ...prev, price: 400 }));
+                        }
+                      }}
                       className="pl-7 w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-              placeholder="0.00"
-            />
-          </div>
-        </div>
+                      placeholder="Enter price (min. $400)"
+                    />
+                  </div>
+                </div>
               </div>
             </div>
           </section>

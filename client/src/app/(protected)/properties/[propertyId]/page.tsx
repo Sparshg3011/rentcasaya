@@ -882,16 +882,28 @@ function EditPropertyModal({ property, onClose, onSave }: EditPropertyModalProps
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700">Price (per month)</label>
-                <input
-                  type="number"
-                  name="price"
-                  value={formData.price}
-                  onChange={handleChange}
-                  min="0"
-                  className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"
-                  required
-                />
-              </div>
+                  <div className="relative rounded-md shadow-sm">
+                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                      <span className="text-gray-500 sm:text-sm">$</span>
+                    </div>
+                    <input
+                      type="number"
+                      name="price"
+                      min="400"
+                      value={formData.price || ''}
+                      onChange={handleChange}
+                      onBlur={(e) => {
+                        const value = Number(e.target.value);
+                        if (!value || value < 400) {
+                          setFormData(prev => ({ ...prev, price: 400 }));
+                        }
+                      }}
+                      className="pl-7 mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"
+                      placeholder="Enter price (min. $400)"
+                      required
+                    />
+                  </div>
+                </div>
               </div>
             </div>
 
