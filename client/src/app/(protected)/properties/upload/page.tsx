@@ -6,6 +6,7 @@ import imageCompression from 'browser-image-compression';
 import { useLoadScript, Autocomplete } from '@react-google-maps/api';
 import apiService from '@/lib/api';
 import type { PropertyData, PropertyResponse } from '@/lib/api';
+import { Info } from 'lucide-react';
 
 const PROPERTY_TYPES = ['House', 'Apartment', 'Condo', 'Villa'];
 const HEATING_AC_OPTIONS = ['Heating Only', 'AC Only', 'Both', 'None'];
@@ -515,23 +516,28 @@ export default function AddPropertyPage() {
             </div>
             <div className="p-6">
               <div className="space-y-2">
-                <label className="block text-sm font-medium text-gray-700">Upload Photos (Max 10)</label>
-          <input
-            type="file"
-            multiple
-            accept="image/*"
-            onChange={handlePhotoChange}
-                  className="w-full text-sm text-gray-500
-              file:mr-4 file:py-2 file:px-4
-              file:rounded-md file:border-0
-                    file:text-sm file:font-medium
-                    file:bg-blue-50 file:text-blue-700
-                    hover:file:bg-blue-100"
-          />
-          {photos.length > 0 && (
-                  <p className="text-sm text-gray-500">{photos.length} photos selected</p>
-          )}
-        </div>
+                <div className="flex items-center gap-2">
+                  <label htmlFor="photos" className="block text-sm font-medium">
+                    Property Photos
+                  </label>
+                  <div className="group relative">
+                    <Info className="w-4 h-4 text-blue-600 cursor-help" />
+                    <span className="invisible group-hover:visible absolute left-6 top-1/2 -translate-y-1/2 bg-gray-800 text-white text-xs rounded py-1 px-2 whitespace-nowrap">
+                      Please take updated images of the property
+                    </span>
+                  </div>
+                </div>
+                <input
+                  type="file"
+                  id="photos"
+                  accept="image/*"
+                  multiple
+                  onChange={handlePhotoChange}
+                  className="w-full"
+                />
+                {error && <p className="text-red-500 text-sm">{error}</p>}
+                {loading && <p className="text-gray-500 text-sm">Processing images...</p>}
+              </div>
             </div>
           </section>
 
