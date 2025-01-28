@@ -10,6 +10,7 @@ import useUserMode from '@/hooks/useUserMode';
 import PropertyApplicationModal from '@/components/PropertyApplicationModal';
 import useFavorites from '@/hooks/useFavorites';
 import { useLoadScript, Autocomplete } from '@react-google-maps/api';
+import ImageGallery from '@/components/ui/ImageGallery';
 
 interface Application {
   id: string;
@@ -278,19 +279,13 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
 
       {/* Main Image */}
       <div className="max-w-4xl mx-auto px-6 mt-4">
-        <div className="relative w-full aspect-[16/9] rounded-t-3xl overflow-hidden">
-          {property.photos && property.photos[0] ? (
-            <img 
-              src={property.photos[0]} 
-              alt={property.address}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <div className="w-full h-full bg-gray-200 flex items-center justify-center">
-              <span className="text-gray-400">No image available</span>
-            </div>
-          )}
-        </div>
+        {property.photos && property.photos.length > 0 ? (
+          <ImageGallery images={property.photos} />
+        ) : (
+          <div className="w-full aspect-[16/9] rounded-t-3xl bg-gray-200 flex items-center justify-center">
+            <span className="text-gray-400">No images available</span>
+          </div>
+        )}
         
         {/* Action Buttons Bar */}
         <div className="grid grid-cols-4 divide-x divide-gray-200 border-x border-b border-gray-200 bg-white rounded-b-3xl">
@@ -554,17 +549,29 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
             <h3 className="text-2xl font-semibold">Photos</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {property.photos.map((photo, index) => (
-                <div key={index} className="aspect-[4/3] rounded-lg overflow-hidden border border-gray-200">
-                    <img 
-                      src={photo}
+                <div 
+                  key={index} 
+                  className="aspect-[4/3] rounded-lg overflow-hidden border border-gray-200 cursor-pointer"
+                  onClick={() => {
+                    const galleryElement = document.querySelector('[data-image-gallery]');
+                    if (galleryElement) {
+                      const openGalleryButton = galleryElement.querySelector(`[data-image-index="${index}"]`);
+                      if (openGalleryButton) {
+                        (openGalleryButton as HTMLElement).click();
+                      }
+                    }
+                  }}
+                >
+                  <img 
+                    src={photo}
                     alt={`${property.address} - ${index + 1}`}
                     className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
-                    />
-                  </div>
-                ))}
-              </div>
+                  />
+                </div>
+              ))}
             </div>
-          )}
+          </div>
+        )}
       </div>
 
       {/* Applications Section - Only show for landlords */}
