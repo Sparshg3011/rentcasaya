@@ -1,20 +1,68 @@
 // server/models/property.model.ts
 import { prisma } from './prisma';
+import { Prisma } from '@prisma/client';
 
-export async function createProperty(landlordId: string, data: {
+type PropertyCreateData = {
   address: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
   price: number;
-  description?: string;
-  photos?: any;
+  propertyType: string;
+  style: string;
+  floorNumber?: number;
+  availableDate: Date;
+  totalSquareFeet?: number;
   bedrooms: number;
-  bathrooms?: number;
-  lat?: number;
-  lng?: number;
-}) {
+  bathrooms: number;
+  roomDetails?: Prisma.InputJsonValue;
+  hasParking: boolean;
+  parkingSpaces?: number;
+  heatingAndAC: string;
+  laundryType: string;
+  hasMicrowave: boolean;
+  hasRefrigerator: boolean;
+  isPetFriendly: boolean;
+  hasBasement?: boolean;
+  description?: string;
+  photos?: Prisma.InputJsonValue;
+};
+
+export async function createProperty(landlordId: string, data: PropertyCreateData) {
+  // Validate required fields
+  if (!data.propertyType || !['House', 'Apartment', 'Condo', 'Villa'].includes(data.propertyType)) {
+    throw new Error('Invalid property type');
+  }
+
+  if (!data.style || !['Detached', 'Bungalow', '2 Storey', '3+ Storey'].includes(data.style)) {
+    throw new Error('Invalid property style');
+  }
+
+  if (!data.heatingAndAC || !['Heating Only', 'AC Only', 'Both', 'None'].includes(data.heatingAndAC)) {
+    throw new Error('Invalid heating and AC type');
+  }
+
+  if (!data.laundryType || !['In-Unit', 'Shared', 'None'].includes(data.laundryType)) {
+    throw new Error('Invalid laundry type');
+  }
+
+  // Validate parking spaces if parking is available
+  if (data.hasParking && !data.parkingSpaces) {
+    throw new Error('Number of parking spaces is required when parking is available');
+  }
+
+  // Validate floor number for apartments and condos
+  if (['Apartment', 'Condo'].includes(data.propertyType) && data.floorNumber === undefined) {
+    throw new Error('Floor number is required for apartments and condos');
+  }
+
   return prisma.property.create({
     data: {
       ...data,
-      landlordId,
+      landlord: {
+        connect: { supabaseId: landlordId }
+      }
     },
     include: {
       applications: {
@@ -33,17 +81,11 @@ export async function createProperty(landlordId: string, data: {
   });
 }
 
-export async function updatePropertyById(propertyId: string, landlordId: string, data: {
-  address?: string;
-  price?: number;
-  description?: string;
-  photos?: any;
-  bedrooms?: number;
-  bathrooms?: number;
-  lat?: number;
-  lng?: number;
+type PropertyUpdateData = Partial<PropertyCreateData> & {
   isLeased?: boolean;
-}) {
+};
+
+export async function updatePropertyById(propertyId: string, landlordId: string, data: PropertyUpdateData) {
   // First verify the property exists and belongs to the landlord
   const property = await prisma.property.findFirst({
     where: {
@@ -56,6 +98,34 @@ export async function updatePropertyById(propertyId: string, landlordId: string,
     throw new Error('Property not found or does not belong to landlord');
   }
 
+  // Validate enum fields if they are being updated
+  if (data.propertyType && !['House', 'Apartment', 'Condo', 'Villa'].includes(data.propertyType)) {
+    throw new Error('Invalid property type');
+  }
+
+  if (data.style && !['Detached', 'Bungalow', '2 Storey', '3+ Storey'].includes(data.style)) {
+    throw new Error('Invalid property style');
+  }
+
+  if (data.heatingAndAC && !['Heating Only', 'AC Only', 'Both', 'None'].includes(data.heatingAndAC)) {
+    throw new Error('Invalid heating and AC type');
+  }
+
+  if (data.laundryType && !['In-Unit', 'Shared', 'None'].includes(data.laundryType)) {
+    throw new Error('Invalid laundry type');
+  }
+
+  // Validate parking spaces if parking status is being updated
+  if (data.hasParking !== undefined && data.hasParking && !data.parkingSpaces) {
+    throw new Error('Number of parking spaces is required when parking is available');
+  }
+
+  // Validate floor number for apartments and condos
+  if (data.propertyType && ['Apartment', 'Condo'].includes(data.propertyType) && 
+      data.floorNumber === undefined) {
+    throw new Error('Floor number is required for apartments and condos');
+  }
+
   // Remove isLeased from regular updates to prevent accidental changes
   const { isLeased, ...updateFields } = data;
 
@@ -66,6 +136,8 @@ export async function updatePropertyById(propertyId: string, landlordId: string,
       price: updateFields.price ? Number(updateFields.price) : undefined,
       bedrooms: updateFields.bedrooms ? Number(updateFields.bedrooms) : undefined,
       bathrooms: updateFields.bathrooms ? Number(updateFields.bathrooms) : undefined,
+      totalSquareFeet: updateFields.totalSquareFeet ? Number(updateFields.totalSquareFeet) : undefined,
+      parkingSpaces: updateFields.parkingSpaces ? Number(updateFields.parkingSpaces) : undefined,
     }).filter(([_, v]) => v !== undefined)
   );
 
@@ -163,16 +235,6 @@ export async function findPropertiesByFilter(whereClause: any) {
           phone: true,
         }
       }
-    }
-  });
-}
-
-export async function findPropertiesForMap() {
-  return prisma.property.findMany({
-    select: {
-      id: true,
-      lat: true,
-      lng: true,
     }
   });
 }

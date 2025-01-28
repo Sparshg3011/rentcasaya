@@ -11,9 +11,8 @@ import {
   createApplication,
   findAllProperties,
   findPropertiesByFilter,
-  findPropertiesForMap,
 } from '../models/property.model';
-import { Property } from '@prisma/client';
+import { Prisma, Property } from '@prisma/client';
 import { createClient } from '@supabase/supabase-js';
 import type { Multer } from 'multer';
 import {
@@ -24,7 +23,7 @@ import {
   exchangePublicToken,
   createSandboxPublicToken as createPlaidSandboxToken,
 } from './plaid.service';
-import { Prisma, Tenant } from '@prisma/client';
+import { Tenant } from '@prisma/client';
 import { v4 as uuidv4 } from 'uuid';
 
 // ---------- 1. AUTH ----------
@@ -194,7 +193,6 @@ export async function uploadTenantProfileImage(supabaseId: string, file: Express
     });
 
   if (error) {
-    console.error('Storage error:', error);
     throw error;
   }
 
@@ -229,13 +227,37 @@ export async function deleteTenantProfileImage(supabaseId: string) {
 
 export async function getAllProperties() {
   const properties = await findAllProperties();
-  return properties.map((p: Property) => ({
+  return properties.map((p) => ({
     propertyId: p.id,
     address: p.address,
+    city: p.city,
+    state: p.state,
+    postalCode: p.postalCode,
+    country: p.country,
     price: p.price,
+    propertyType: p.propertyType,
+    floorNumber: p.floorNumber,
+    availableDate: p.availableDate,
+    totalSquareFeet: p.totalSquareFeet,
+    bedrooms: p.bedrooms,
+    bathrooms: p.bathrooms,
+    roomDetails: p.roomDetails,
+    hasParking: p.hasParking,
+    parkingSpaces: p.parkingSpaces,
+    heatingAndAC: p.heatingAndAC,
+    laundryType: p.laundryType,
+    hasMicrowave: p.hasMicrowave,
+    hasRefrigerator: p.hasRefrigerator,
+    isPetFriendly: p.isPetFriendly,
+    hasBasement: p.hasBasement,
     photos: p.photos || [],
     description: p.description,
-    location: { lat: p.lat, lng: p.lng },
+    landlord: p.landlord ? {
+      firstName: p.landlord.firstName,
+      lastName: p.landlord.lastName,
+      email: p.landlord.email,
+      phone: p.landlord.phone,
+    } : null,
   }));
 }
 
@@ -269,14 +291,6 @@ export async function filterProperties(query: any) {
   }
 
   return findPropertiesByFilter(whereClause);
-}
-
-export async function getPropertiesForMap() {
-  const props = await findPropertiesForMap();
-  return props.map((p: Pick<Property, 'id' | 'lat' | 'lng'>) => ({
-    propertyId: p.id,
-    location: { lat: p.lat, lng: p.lng },
-  }));
 }
 
 export async function addToFavorites(supabaseId: string, propertyId: string) {
@@ -472,7 +486,6 @@ export async function uploadApplicationDocuments(
       });
 
     if (error) {
-      console.error(`Storage error for ${docType}:`, error);
       throw error;
     }
 
@@ -546,7 +559,6 @@ export async function updateApplicationDocuments(
       });
 
     if (error) {
-      console.error(`Storage error for ${docType}:`, error);
       throw error;
     }
 

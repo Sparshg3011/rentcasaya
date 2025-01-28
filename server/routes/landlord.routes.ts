@@ -73,9 +73,31 @@ router.post('/property', authenticateToken, async (req, res) => {
     if (!supabaseId) throw new Error('Missing Supabase ID');
 
     const propertyData = req.body;
-    if (!propertyData.address || !propertyData.price) {
-      throw new Error('Missing required property fields');
+    
+    // Validate required fields
+    const requiredFields = [
+      'address', 'city', 'state', 'postalCode', 'country',
+      'price', 'propertyType', 'style', 'availableDate',
+      'bedrooms', 'bathrooms', 'hasParking', 'heatingAndAC',
+      'laundryType', 'hasMicrowave', 'hasRefrigerator', 'isPetFriendly'
+    ];
+
+    const missingFields = requiredFields.filter(field => !propertyData[field]);
+    if (missingFields.length > 0) {
+      throw new Error(`Missing required fields: ${missingFields.join(', ')}`);
     }
+
+    // Additional validation for specific property types
+    if (['Apartment', 'Condo'].includes(propertyData.propertyType) && !propertyData.floorNumber) {
+      throw new Error('Floor number is required for apartments and condos');
+    }
+
+    if (propertyData.hasParking && !propertyData.parkingSpaces) {
+      throw new Error('Number of parking spaces is required when parking is available');
+    }
+
+    // Convert date string to Date object
+    propertyData.availableDate = new Date(propertyData.availableDate);
 
     const result = await addProperty(supabaseId, propertyData);
     res.status(201).json(result);
@@ -95,6 +117,22 @@ router.put('/properties/:propertyId', authenticateToken, async (req, res) => {
     const propertyData = req.body;
     if (Object.keys(propertyData).length === 0) {
       throw new Error('No update data provided');
+    }
+
+    // Convert date string to Date object if provided
+    if (propertyData.availableDate) {
+      propertyData.availableDate = new Date(propertyData.availableDate);
+    }
+
+    // Validate parking spaces if parking status is being updated
+    if (propertyData.hasParking !== undefined && propertyData.hasParking && !propertyData.parkingSpaces) {
+      throw new Error('Number of parking spaces is required when parking is available');
+    }
+
+    // Validate floor number for apartments and condos if property type is being updated
+    if (propertyData.propertyType && ['Apartment', 'Condo'].includes(propertyData.propertyType) && 
+        !propertyData.floorNumber) {
+      throw new Error('Floor number is required for apartments and condos');
     }
 
     const result = await updateProperty(supabaseId, propertyId, propertyData);
@@ -175,22 +213,6 @@ router.put('/properties/:propertyId/applications/:applicationId', authenticateTo
   }
 });
 
-// router.post('/applications/:applicationId/notes', authenticateToken, async (req, res) => {
-//   try {
-//     const supabaseId = req.header('x-supabase-id');
-//     if (!supabaseId) throw new Error('Missing Supabase ID');
-
-//     const { applicationId } = req.params;
-//     const { content } = req.body;
-
-//     if (!content) throw new Error('Note content is required');
-
-//     const result = await addApplicationNote(supabaseId, applicationId, { content });
-//     res.status(201).json(result);
-//   } catch (err: any) {
-//     res.status(400).json({ error: err.message });
-//   }
-// });
 
 router.put('/profile', authenticateToken, async (req, res) => {
   try {
@@ -271,52 +293,6 @@ router.delete('/profile-image',
     } catch (err: any) {
       res.status(400).json({ error: err.message });
     }
-});
-
-// router.get('/applications/:applicationId/notes', authenticateToken, async (req, res) => {
-//   try {
-//     const supabaseId = req.header('x-supabase-id');
-//     if (!supabaseId) throw new Error('Missing Supabase ID');
-
-//     const { applicationId } = req.params;
-//     const result = await getApplicationNotes(supabaseId, applicationId);
-//     res.status(200).json(result);
-//   } catch (err: any) {
-//     res.status(400).json({ error: err.message });
-//   }
-// });
-
-router.post('/tenants/:tenantId/reviews', authenticateToken, async (req, res) => {
-  try {
-    const supabaseId = req.header('x-supabase-id');
-    if (!supabaseId) throw new Error('Missing Supabase ID');
-
-    const { tenantId } = req.params;
-    const { rating, content, isPublic } = req.body;
-
-    const result = await addTenantReview(supabaseId, {
-      tenantId,
-      rating,
-      content,
-      isPublic
-    });
-    res.status(201).json(result);
-  } catch (err: any) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
-router.get('/tenants/:tenantId/reviews', authenticateToken, async (req, res) => {
-  try {
-    const supabaseId = req.header('x-supabase-id');
-    if (!supabaseId) throw new Error('Missing Supabase ID');
-
-    const { tenantId } = req.params;
-    const result = await getTenantReviews(supabaseId, tenantId);
-    res.status(200).json(result);
-  } catch (err: any) {
-    res.status(400).json({ error: err.message });
-  }
 });
 
 router.get('/applications/:applicationId/documents', authenticateToken, async (req, res) => {

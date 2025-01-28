@@ -15,14 +15,31 @@ interface UserData {
 
 export interface PropertyData {
   address: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
   price: number;
+  propertyType: string;
+  style: string;
+  floorNumber?: number;
+  availableDate: string;
+  totalSquareFeet?: number;
   bedrooms: number;
+  bathrooms: number;
+  roomDetails?: any;
+  hasParking: boolean;
+  parkingSpaces?: number;
+  heatingAndAC: string;
+  laundryType: string;
+  hasMicrowave: boolean;
+  hasRefrigerator: boolean;
+  isPetFriendly: boolean;
+  hasBasement?: boolean;
   description?: string;
-  bathrooms?: number;
+  photos?: string[] | null;
   lat?: number;
   lng?: number;
-  photos?: string[] | null;
-  isLeased?: boolean;
 }
 
 export interface PropertyResponse extends PropertyData {
@@ -193,8 +210,6 @@ const tenants = {
     api.post('/api/tenant/properties/search', { preferences }),
   filterProperties: (filters: any) => 
     api.get('/api/tenant/properties/filter', { params: filters }),
-  getPropertiesForMap: () => 
-    api.get('/api/tenant/properties/map'),
 
   // Applications
   applyToProperty: (propertyId: string, documents: any) => 
@@ -266,15 +281,9 @@ const tenants = {
 const landlords = {
   // Profile
   getProfile: () => 
-    api.get<LandlordProfile>('/api/landlord/profile').then(response => {
-      console.log('API Raw Response:', response); // Debug log
-      return response.data;
-    }),
+    api.get<LandlordProfile>('/api/landlord/profile'),
   updateProfile: (data: any) => 
-    api.put('/api/landlord/profile', data).then(response => {
-      console.log('Profile Update Response:', response); // Debug log
-      return response.data;
-    }),
+    api.put('/api/landlord/profile', data),
   updateBankInfo: (data: {
     bankName?: string | null;
     accountNumber?: string | null;
@@ -284,10 +293,7 @@ const landlords = {
     eTransferPhone?: string | null;
     preferredPaymentMethod?: string | null;
   }) => 
-    api.put('/api/landlord/bank-info', data).then(response => {
-      console.log('Bank Info Update Response:', response); // Debug log
-      return response.data;
-    }),
+    api.put('/api/landlord/bank-info', data),
   uploadProfileImage: (formData: FormData) => 
     api.post('/api/landlord/profile-image', formData, {
       headers: { 'Content-Type': 'multipart/form-data' }
@@ -304,8 +310,6 @@ const landlords = {
     api.delete(`/api/landlord/properties/${propertyId}`),
   getProperties: () => 
     api.get('/api/landlord/properties'),
-  getProperty: (propertyId: string) => 
-    api.get(`/api/landlord/properties/${propertyId}`),
   uploadPropertyPhotos: (propertyId: string, formData: FormData) => 
     api.post(`/api/landlord/properties/${propertyId}/photos`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' }

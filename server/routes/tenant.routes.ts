@@ -5,33 +5,32 @@ import {
   signupTenant,
   loginTenant,
   getTenantProfile,
+  updateTenantProfile,
+  uploadTenantProfileImage,
+  deleteTenantProfileImage,
   getAllProperties,
   searchPropertiesUsingAI,
   filterProperties,
-  getPropertiesForMap,
   addToFavorites,
+  removeFromFavorites,
+  getFavorites,
   applyToProperty,
-  updateTenantProfile,
   updateTenantPaymentInfo,
-  uploadTenantProfileImage,
-  deleteTenantProfileImage,
   uploadApplicationDocuments,
   updateApplicationDocuments,
   revokeApplication,
-  getTenantApplications,
-  getTenantApplication,
-  getTenantApplicationsByStatus,
   revokeManyApplications,
-  checkApplicationExists,
-  // addApplicationNote,
-  // getApplicationNotes,
+  addApplicationNote,
+  getApplicationNotes,
   initiatePlaidVerification,
   completePlaidVerification,
   getVerificationStatus,
-  getFavorites,
-  removeFromFavorites,
+  createSandboxPublicToken,
+  getTenantApplications,
+  getTenantApplication,
+  getTenantApplicationsByStatus,
+  checkApplicationExists,
 } from '../services/tenant.service';
-import { createSandboxPublicToken } from '../services/plaid.service';
 import { authenticateToken } from '../middleware/auth.middleware';
 import multer from 'multer';
 import { updateApplicationStatus } from '../models/property.model';
@@ -198,15 +197,6 @@ router.get('/properties/filter', async (req, res) => {
   try {
     const results = await filterProperties(req.query);
     res.status(200).json(results);
-  } catch (err: any) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
-router.get('/properties/map', async (_req, res) => {
-  try {
-    const locations = await getPropertiesForMap();
-    res.status(200).json(locations);
   } catch (err: any) {
     res.status(400).json({ error: err.message });
   }

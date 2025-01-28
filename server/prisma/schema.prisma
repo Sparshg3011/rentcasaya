@@ -128,15 +128,49 @@ model Landlord {
 model Property {
   id          String         @id @default(uuid())
   address     String
+  city        String
+  state       String
+  postalCode  String
+  country     String
   price       Float
   description String?
   photos      Json?
-  bedrooms    Int
-  bathrooms   Int?
+  
+  // Location
   lat         Float?
   lng         Float?
+  
+  // Property Basics
+  propertyType String        // House, Apartment, Condo, Villa
+  style       String        // Detached, Bungalow, 2 Storey, 3+ Storey
+  floorNumber Int?         // Required for apartments and condos
+  availableDate DateTime
+  postedDate  DateTime     @default(now())
+  
+  // Size and Rooms
+  totalSquareFeet Float?
+  bedrooms    Int
+  bathrooms   Int
+  roomDetails Json?       // Array of {size: string, features: string[]}
+  
+  // Parking
+  hasParking  Boolean     @default(false)
+  parkingSpaces Int?
+  
+  // Appliances & Amenities
+  heatingAndAC String    // Heating Only, AC Only, Both, None
+  laundryType  String    // In-Unit, Shared, None
+  hasMicrowave Boolean   @default(false)
+  hasRefrigerator Boolean @default(false)
+  
+  // Additional Features
+  isPetFriendly Boolean  @default(false)
+  hasBasement   Boolean? // Only for houses
+  numApplicants Int      @default(0)
+  
+  // Status
+  isLeased    Boolean    @default(false)
   landlordId  String?
-  isLeased    Boolean       @default(false)
   
   // Relations
   landlord     Landlord?        @relation(fields: [landlordId], references: [supabaseId])
