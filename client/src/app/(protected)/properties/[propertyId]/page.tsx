@@ -9,6 +9,7 @@ import Link from 'next/link';
 import useUserMode from '@/hooks/useUserMode';
 import PropertyApplicationModal from '@/components/PropertyApplicationModal';
 import useFavorites from '@/hooks/useFavorites';
+import { useLoadScript, Autocomplete } from '@react-google-maps/api';
 
 interface Application {
   id: string;
@@ -623,6 +624,8 @@ const PROPERTY_TYPES: string[] = ['House', 'Apartment', 'Condo', 'Villa'];
 const HEATING_AC_OPTIONS: string[] = ['Heating Only', 'AC Only', 'Both', 'None'];
 const LAUNDRY_OPTIONS: string[] = ['In-Unit', 'Shared', 'None'];
 
+const libraries: ("places")[] = ["places"];
+
 function EditPropertyModal({ property, onClose, onSave }: EditPropertyModalProps) {
   const [formData, setFormData] = useState({
     address: property.address,
@@ -632,13 +635,13 @@ function EditPropertyModal({ property, onClose, onSave }: EditPropertyModalProps
     country: property.country,
     price: property.price,
     propertyType: property.propertyType,
-    floorNumber: property.floorNumber,
+    floorNumber: property.floorNumber ?? undefined,
     availableDate: property.availableDate?.split('T')[0] || new Date().toISOString().split('T')[0],
-    totalSquareFeet: property.totalSquareFeet,
+    totalSquareFeet: property.totalSquareFeet ?? undefined,
     bedrooms: property.bedrooms,
     bathrooms: property.bathrooms,
     hasParking: property.hasParking,
-    parkingSpaces: property.parkingSpaces,
+    parkingSpaces: property.parkingSpaces ?? undefined,
     heatingAndAC: property.heatingAndAC,
     laundryType: property.laundryType,
     hasMicrowave: property.hasMicrowave,
@@ -647,6 +650,69 @@ function EditPropertyModal({ property, onClose, onSave }: EditPropertyModalProps
     hasBasement: property.hasBasement,
     description: property.description || '',
   });
+
+  const [autocomplete, setAutocomplete] = useState<google.maps.places.Autocomplete | null>(null);
+  const { isLoaded } = useLoadScript({
+    googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '',
+    libraries,
+  });
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    const { name, value, type } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: type === 'checkbox' 
+        ? (e.target as HTMLInputElement).checked 
+        : type === 'number' 
+          ? value === '' ? undefined : Number(value)
+          : value
+    }));
+  };
+
+  const handlePlaceSelect = () => {
+    if (autocomplete) {
+      const place = autocomplete.getPlace();
+      if (place.geometry?.location && place.address_components) {
+        // Extract address components
+        let streetNumber = '';
+        let route = '';
+        let city = '';
+        let state = '';
+        let postalCode = '';
+        let country = '';
+
+        place.address_components?.forEach((component: google.maps.GeocoderAddressComponent) => {
+          const types = component.types;
+          if (types.includes('street_number')) {
+            streetNumber = component.long_name;
+          } else if (types.includes('route')) {
+            route = component.long_name;
+          } else if (types.includes('locality')) {
+            city = component.long_name;
+          } else if (types.includes('administrative_area_level_1')) {
+            state = component.short_name;
+          } else if (types.includes('postal_code')) {
+            postalCode = component.long_name;
+          } else if (types.includes('country')) {
+            country = component.long_name;
+          }
+        });
+
+        setFormData(prev => ({
+          ...prev,
+          address: `${streetNumber} ${route}`.trim(),
+          city,
+          state,
+          postalCode,
+          country,
+        }));
+      }
+    }
+  };
+
+  const onLoad = (autocomplete: google.maps.places.Autocomplete) => {
+    setAutocomplete(autocomplete);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -657,43 +723,11 @@ function EditPropertyModal({ property, onClose, onSave }: EditPropertyModalProps
       price: Number(formData.price),
       bedrooms: Number(formData.bedrooms),
       bathrooms: Number(formData.bathrooms),
-      totalSquareFeet: formData.totalSquareFeet ? Number(formData.totalSquareFeet) : null,
-      floorNumber: formData.floorNumber ? Number(formData.floorNumber) : null,
-      parkingSpaces: formData.hasParking && formData.parkingSpaces ? Number(formData.parkingSpaces) : null
+      totalSquareFeet: formData.totalSquareFeet ? Number(formData.totalSquareFeet) : undefined,
+      floorNumber: formData.floorNumber ? Number(formData.floorNumber) : undefined,
+      parkingSpaces: formData.hasParking && formData.parkingSpaces ? Number(formData.parkingSpaces) : undefined
     };
     onSave(updatedData);
-  };
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    const { name, value, type } = e.target;
-    
-    // Special handling for checkbox inputs
-    if (type === 'checkbox') {
-      const checked = (e.target as HTMLInputElement).checked;
-    setFormData(prev => ({
-      ...prev,
-        [name]: checked,
-        // Reset parkingSpaces when hasParking is unchecked
-        ...(name === 'hasParking' && !checked ? { parkingSpaces: null } : {})
-      }));
-      return;
-    }
-
-    // Handle number inputs
-    if (type === 'number') {
-      const numberValue = value === '' ? null : Number(value);
-      setFormData(prev => ({
-        ...prev,
-        [name]: numberValue
-      }));
-      return;
-    }
-
-    // Handle all other inputs
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
   };
 
   return (
@@ -712,16 +746,33 @@ function EditPropertyModal({ property, onClose, onSave }: EditPropertyModalProps
             <div className="space-y-4">
               <h3 className="text-lg font-medium text-gray-900">Location</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700">Address</label>
-              <input
-                type="text"
-                name="address"
-                value={formData.address}
-                onChange={handleChange}
-                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"
-                required
-              />
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700">Address</label>
+                  {isLoaded ? (
+                    <Autocomplete
+                      onLoad={onLoad}
+                      onPlaceChanged={handlePlaceSelect}
+                      restrictions={{ country: "ca" }}
+                    >
+                      <input
+                        type="text"
+                        defaultValue={formData.address}
+                        placeholder="Enter your address"
+                        className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"
+                        required
+                      />
+                    </Autocomplete>
+                  ) : (
+                    <input
+                      type="text"
+                      name="address"
+                      value={formData.address}
+                      onChange={handleChange}
+                      className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"
+                      placeholder="Loading Google Places..."
+                      required
+                    />
+                  )}
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700">City</label>

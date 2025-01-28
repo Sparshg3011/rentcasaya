@@ -31,7 +31,6 @@ router.post('/search', async (req, res) => {
 router.get('/:propertyId/public', async (req, res) => {
   try {
     const { propertyId } = req.params;
-    console.log('Getting property details for ID:', propertyId);
     if (!propertyId) throw new Error('Missing property ID');
 
     const property = await prisma.property.findUnique({
@@ -73,16 +72,12 @@ router.get('/:propertyId/public', async (req, res) => {
       }
     });
 
-    console.log('Raw property data from database:', property);
-
     if (!property) {
       return res.status(404).json({ error: 'Property not found' });
     }
 
-    console.log('Sending property response:', property);
     return res.status(200).json(property);
   } catch (err: any) {
-    console.error('Error getting property:', err);
     return res.status(400).json({ error: err.message });
   }
 });

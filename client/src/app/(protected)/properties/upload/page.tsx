@@ -3,6 +3,7 @@
 import { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import imageCompression from 'browser-image-compression';
+import { useLoadScript, Autocomplete } from '@react-google-maps/api';
 import apiService from '@/lib/api';
 import type { PropertyData, PropertyResponse } from '@/lib/api';
 
@@ -10,11 +11,18 @@ const PROPERTY_TYPES = ['House', 'Apartment', 'Condo', 'Villa'];
 const HEATING_AC_OPTIONS = ['Heating Only', 'AC Only', 'Both', 'None'];
 const LAUNDRY_OPTIONS = ['In-Unit', 'Shared', 'None'];
 
+const libraries: ("places")[] = ["places"];
+
 export default function AddPropertyPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [photos, setPhotos] = useState<File[]>([]);
+  const [autocomplete, setAutocomplete] = useState<google.maps.places.Autocomplete | null>(null);
+  const { isLoaded, loadError } = useLoadScript({
+    googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '',
+    libraries,
+  });
   const [formData, setFormData] = useState<PropertyData>({
     address: '',
     city: '',
@@ -83,25 +91,51 @@ export default function AddPropertyPage() {
     }
   }, []);
 
-  const handleAddressChange = async (address: string) => {
-    setFormData(prev => ({ ...prev, address }));
-    
-    // Get coordinates from address using a geocoding service
-    try {
-      const response = await fetch(
-        `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address)}&key=${process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY}`
-      );
-      const data = await response.json();
-      
-      if (data.results && data.results[0]?.geometry?.location) {
-        const { lat, lng } = data.results[0].geometry.location;
-        setFormData(prev => ({ ...prev, lat, lng }));
+  const handlePlaceSelect = () => {
+    if (autocomplete) {
+      const place = autocomplete.getPlace();
+      if (place.geometry?.location && place.address_components) {
+        // Extract address components
+        let streetNumber = '';
+        let route = '';
+        let city = '';
+        let state = '';
+        let postalCode = '';
+        let country = '';
+
+        place.address_components?.forEach((component: google.maps.GeocoderAddressComponent) => {
+          const types = component.types;
+          if (types.includes('street_number')) {
+            streetNumber = component.long_name;
+          } else if (types.includes('route')) {
+            route = component.long_name;
+          } else if (types.includes('locality')) {
+            city = component.long_name;
+          } else if (types.includes('administrative_area_level_1')) {
+            state = component.short_name;
+          } else if (types.includes('postal_code')) {
+            postalCode = component.long_name;
+          } else if (types.includes('country')) {
+            country = component.long_name;
+          }
+        });
+
+        setFormData(prev => ({
+          ...prev,
+          address: `${streetNumber} ${route}`.trim(),
+          city,
+          state,
+          postalCode,
+          country,
+          lat: place.geometry?.location?.lat?.() || 0,
+          lng: place.geometry?.location?.lng?.() || 0,
+        }));
       }
-    } catch (err) {
-      console.error('Failed to get coordinates:', err);
-      // Don't show error to user, just use default coordinates
-      setFormData(prev => ({ ...prev, lat: 0, lng: 0 }));
     }
+  };
+
+  const onLoad = (autocomplete: google.maps.places.Autocomplete) => {
+    setAutocomplete(autocomplete);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -161,15 +195,29 @@ export default function AddPropertyPage() {
             </div>
             <div className="p-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div>
+                <div className="md:col-span-2">
                   <label className="block text-sm font-medium text-gray-700 mb-1">Address</label>
-          <input
-            type="text"
-            required
-            value={formData.address}
-                    onChange={e => setFormData(prev => ({ ...prev, address: e.target.value }))}
-                    className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                  />
+                  {isLoaded ? (
+                    <Autocomplete
+                      onLoad={onLoad}
+                      onPlaceChanged={handlePlaceSelect}
+                      restrictions={{ country: "ca" }}
+                    >
+                      <input
+                        type="text"
+                        placeholder="Enter your address"
+                        className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                      />
+                    </Autocomplete>
+                  ) : (
+                    <input
+                      type="text"
+                      value={formData.address}
+                      onChange={e => setFormData(prev => ({ ...prev, address: e.target.value }))}
+                      className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                      placeholder="Loading Google Places..."
+                    />
+                  )}
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">City</label>
@@ -199,9 +247,9 @@ export default function AddPropertyPage() {
                     value={formData.postalCode}
                     onChange={e => setFormData(prev => ({ ...prev, postalCode: e.target.value }))}
                     className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-          />
-        </div>
-        <div>
+                  />
+                </div>
+                <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Country</label>
                   <input
                     type="text"
