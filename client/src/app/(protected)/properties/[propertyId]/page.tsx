@@ -176,7 +176,7 @@ function ShareModal({ isOpen, onClose, propertyUrl, propertyTitle }: ShareModalP
         
         <div className="space-y-4">
           {/* Native Share Button - Only show if Web Share API is supported */}
-          {typeof navigator !== 'undefined' && navigator.share && (
+          {typeof navigator !== 'undefined' && typeof navigator.share === 'function' && (
             <button
               onClick={handleShare}
               className="w-full flex items-center justify-center gap-2 py-2 px-4 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
