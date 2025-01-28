@@ -33,7 +33,7 @@ export default function ProfilePage() {
     try {
       if (userMode === 'landlord') {
         // First get the general profile info
-        const landlordData = await apiService.landlord.getProfile();
+        const { data: landlordData } = await apiService.landlord.getProfile();
         
         // For landlords, we'll get their specific properties
         const { data: properties } = await apiService.landlord.getProperties();
