@@ -133,11 +133,11 @@ export async function updatePropertyById(propertyId: string, landlordId: string,
   const updateData = Object.fromEntries(
     Object.entries({
       ...updateFields,
-      price: updateFields.price ? Number(updateFields.price) : undefined,
-      bedrooms: updateFields.bedrooms ? Number(updateFields.bedrooms) : undefined,
-      bathrooms: updateFields.bathrooms ? Number(updateFields.bathrooms) : undefined,
-      totalSquareFeet: updateFields.totalSquareFeet ? Number(updateFields.totalSquareFeet) : undefined,
-      parkingSpaces: updateFields.parkingSpaces ? Number(updateFields.parkingSpaces) : undefined,
+      price: updateFields.price !== undefined ? Number(updateFields.price) : undefined,
+      bedrooms: updateFields.bedrooms !== undefined ? Number(updateFields.bedrooms) : undefined,
+      bathrooms: updateFields.bathrooms !== undefined ? Number(updateFields.bathrooms) : undefined,
+      totalSquareFeet: updateFields.totalSquareFeet !== undefined ? Number(updateFields.totalSquareFeet) : undefined,
+      parkingSpaces: updateFields.parkingSpaces !== undefined ? Number(updateFields.parkingSpaces) : undefined,
     }).filter(([_, v]) => v !== undefined)
   );
 

@@ -77,7 +77,7 @@ export default function PropertyCard({ property }: PropertyCardProps) {
             {bathrooms && (
               <div className="flex items-center gap-1">
                 <Bath className="w-4 h-4" />
-                <span>{bathrooms} bath{bathrooms > 1 ? 's' : ''}</span>
+                <span>{bathrooms.toFixed(1)} bath{bathrooms > 1 ? 's' : ''}</span>
               </div>
             )}
             

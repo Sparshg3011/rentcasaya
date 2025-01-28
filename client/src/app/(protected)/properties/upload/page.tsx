@@ -371,15 +371,21 @@ export default function AddPropertyPage() {
           </div>
           <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Bathrooms</label>
-            <input
-              type="number"
+                  <input
+                    type="number"
                     required
-              min="0"
-              step="0.5"
-              value={formData.bathrooms}
-              onChange={e => setFormData(prev => ({ ...prev, bathrooms: Number(e.target.value) }))}
+                    min="0"
+                    step="0.5"
+                    value={formData.bathrooms}
+                    onChange={e => {
+                      const value = Number(e.target.value);
+                      // Only allow whole numbers or .5 increments
+                      if (value % 0.5 === 0) {
+                        setFormData(prev => ({ ...prev, bathrooms: value }));
+                      }
+                    }}
                     className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-            />
+                  />
           </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Heating & AC</label>

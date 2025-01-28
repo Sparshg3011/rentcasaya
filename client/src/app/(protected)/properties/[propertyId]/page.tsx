@@ -359,7 +359,7 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
             <div className="flex flex-wrap items-center gap-4 text-gray-600 text-sm sm:text-base">
               <span>{property.bedrooms} Bedrooms</span>
               <span className="hidden sm:inline">•</span>
-              <span>{property.bathrooms} Bathrooms</span>
+              <span>{property.bathrooms?.toFixed(1) || 'Not specified'} Bathrooms</span>
             </div>
             <div className="flex items-center gap-2 text-gray-600 mt-2 sm:mt-0">
               <MapPin className="w-5 h-5" />
@@ -559,7 +559,7 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
               </div>
                 <div className="flex items-center justify-between p-4">
                 <span className="text-gray-600">Bathrooms</span>
-                  <span className="font-medium">{property.bathrooms || 'Not specified'}</span>
+                  <span className="font-medium">{property.bathrooms?.toFixed(1) || 'Not specified'}</span>
               </div>
                 {(property.propertyType === 'Apartment' || property.propertyType === 'Condo') && (
                   <div className="flex items-center justify-between p-4">
@@ -1034,7 +1034,21 @@ function EditPropertyModal({ property, onClose, onSave }: EditPropertyModalProps
                   type="number"
                   name="bathrooms"
                   value={formData.bathrooms}
-                  onChange={handleChange}
+                  onChange={e => {
+                    const value = Number(e.target.value);
+                    // Only allow whole numbers or .5 increments
+                    if (value % 0.5 === 0) {
+                      handleChange({
+                        ...e,
+                        target: {
+                          ...e.target,
+                          value: value.toString(),
+                          type: 'number',
+                          name: 'bathrooms'
+                        }
+                      });
+                    }
+                  }}
                   min="0"
                   step="0.5"
                   className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"

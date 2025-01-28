@@ -150,7 +150,7 @@ model Property {
   // Size and Rooms
   totalSquareFeet Float?
   bedrooms    Int
-  bathrooms   Int
+  bathrooms   Float
   roomDetails Json?       // Array of {size: string, features: string[]}
   
   // Parking
