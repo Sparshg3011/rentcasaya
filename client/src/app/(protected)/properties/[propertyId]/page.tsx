@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Pencil, Trash2, ArrowLeft, Check, X, MapPin, Heart, Share2 } from 'lucide-react';
+import { Pencil, Trash2, ArrowLeft, Check, X, MapPin, Heart, Share2, Copy, Link as LinkIcon } from 'lucide-react';
 import apiService from '@/lib/api';
 import type { PropertyResponse } from '@/lib/api';
 import Link from 'next/link';
@@ -130,6 +130,93 @@ function ApplicationsList({ propertyId }: { propertyId: string }) {
   );
 }
 
+// Add ShareModal component before the main PropertyDetailPage component
+interface ShareModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  propertyUrl: string;
+  propertyTitle: string;
+}
+
+function ShareModal({ isOpen, onClose, propertyUrl, propertyTitle }: ShareModalProps) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(propertyUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy:', err);
+    }
+  };
+
+  const handleShare = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: propertyTitle,
+          text: `Check out this property: ${propertyTitle}`,
+          url: propertyUrl
+        });
+      } catch (err) {
+        if ((err as Error).name !== 'AbortError') {
+          console.error('Error sharing:', err);
+        }
+      }
+    }
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-white rounded-lg p-6 max-w-sm w-full mx-4">
+        <h3 className="text-lg font-semibold mb-4">Share Property</h3>
+        
+        <div className="space-y-4">
+          {/* Native Share Button - Only show if Web Share API is supported */}
+          {typeof navigator !== 'undefined' && navigator.share && (
+            <button
+              onClick={handleShare}
+              className="w-full flex items-center justify-center gap-2 py-2 px-4 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            >
+              <Share2 className="w-5 h-5" />
+              Share
+            </button>
+          )}
+          
+          {/* Copy Link Button */}
+          <button
+            onClick={handleCopyLink}
+            className="w-full flex items-center justify-center gap-2 py-2 px-4 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+          >
+            {copied ? (
+              <>
+                <Check className="w-5 h-5 text-green-600" />
+                <span className="text-green-600">Copied!</span>
+              </>
+            ) : (
+              <>
+                <Copy className="w-5 h-5" />
+                Copy Link
+              </>
+            )}
+          </button>
+        </div>
+        
+        {/* Close Button */}
+        <button
+          onClick={onClose}
+          className="mt-4 w-full py-2 text-gray-600 hover:text-gray-800 transition-colors"
+        >
+          Close
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function PropertyDetailPage({ params }: { params: { propertyId: string } }) {
   const [property, setProperty] = useState<ExtendedPropertyResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -142,6 +229,7 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
   const { userMode, isLoading: isUserModeLoading } = useUserMode();
   const { addToFavorites, removeFromFavorites, isPropertyFavorited, loading: favoriteLoading } = useFavorites();
   const [error, setError] = useState<string | null>(null);
+  const [showShareModal, setShowShareModal] = useState(false);
 
   useEffect(() => {
     if (!isUserModeLoading) {
@@ -201,6 +289,14 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
   const handleApplicationSuccess = () => {
     setShowApplicationModal(false);
     checkApplication();
+  };
+
+  // Add this function before the return statement
+  const getPropertyUrl = () => {
+    if (typeof window !== 'undefined') {
+      return window.location.href;
+    }
+    return '';
   };
 
   if (loading || isUserModeLoading) {
@@ -289,16 +385,16 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
         
         {/* Action Buttons Bar */}
         <div className="grid grid-cols-4 divide-x divide-gray-200 border-x border-b border-gray-200 bg-white rounded-b-3xl">
-          {/* 3D Tour Button - Visible to all */}
-          <button 
-            onClick={() => {/* handle tour action */}}
-            className="flex flex-col items-center justify-center py-4 hover:bg-gray-50 transition-colors group"
+          {/* 3D Tour Button - Coming Soon */}
+          <div 
+            className="flex flex-col items-center justify-center py-4 cursor-not-allowed opacity-60"
+            title="Coming Soon!"
           >
             <svg 
               width="24" 
               height="24" 
               viewBox="0 0 24 24" 
-              className="stroke-blue-600 mb-2 group-hover:stroke-blue-700"
+              className="stroke-gray-500 mb-2"
               fill="none"
             >
               <path d="M2.23,5.4H5.16a2,2,0,0,1,2,2h0a2,2,0,0,1-1.95,2H3.21"/>
@@ -311,8 +407,9 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
               <path d="M14,19c4.89.06,8.8-1.93,8.8-3.84"/>
               <polyline points="7.6 16.52 10.11 19.02 7.6 21.53"/>
             </svg>
-            <span className="text-blue-600 font-medium group-hover:text-blue-700">3D Tour</span>
-          </button>
+            <span className="text-gray-500 font-medium">3D Tour</span>
+            <span className="text-xs text-gray-400 mt-1">Coming Soon!</span>
+          </div>
 
           {userMode === 'tenant' && (
             <button 
@@ -384,7 +481,7 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
           {/* Share Button - Visible to all */}
           <button 
             className="flex flex-col items-center justify-center py-4 hover:bg-gray-50 transition-colors group"
-            onClick={() => {/* handle share action */}}
+            onClick={() => setShowShareModal(true)}
           >
             <Share2 className="w-6 h-6 mb-2 stroke-blue-600 group-hover:stroke-blue-700" />
             <span className="text-blue-600 font-medium group-hover:text-blue-700">Share</span>
@@ -617,6 +714,14 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
           onSuccess={handleApplicationSuccess}
         />
       )}
+
+      {/* Add ShareModal before the closing div */}
+      <ShareModal
+        isOpen={showShareModal}
+        onClose={() => setShowShareModal(false)}
+        propertyUrl={getPropertyUrl()}
+        propertyTitle={property?.address || 'Property Listing'}
+      />
     </div>
   );
 }
