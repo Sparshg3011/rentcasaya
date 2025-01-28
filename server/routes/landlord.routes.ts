@@ -15,10 +15,7 @@ import {
   getPropertyApplications,
   updateApplicationStatus,
   getApplicationDocuments,
-  // addApplicationNote,
-  // getApplicationNotes,
-  addTenantReview,
-  getTenantReviews,
+
   uploadPropertyPhotos,
   updatePropertyLeaseStatus,
 } from '../services/landlord.service';
