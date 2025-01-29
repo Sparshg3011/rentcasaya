@@ -1,6 +1,6 @@
 // server/models/property.model.ts
 import { prisma } from './prisma';
-import { Prisma, Property } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 
 type PropertyCreateData = {
   address: string;
@@ -30,10 +30,6 @@ type PropertyCreateData = {
 };
 
 export async function createProperty(landlordId: string, data: PropertyCreateData) {
-  try {
-    console.log('Creating property with data:', JSON.stringify(data, null, 2));
-    console.log('Landlord ID:', landlordId);
-
     // Validate required fields
     if (!data.propertyType || !['House', 'Apartment', 'Condo', 'Villa'].includes(data.propertyType)) {
       throw new Error('Invalid property type');
@@ -61,41 +57,13 @@ export async function createProperty(landlordId: string, data: PropertyCreateDat
       throw new Error('Floor number is required for apartments and condos');
     }
 
-    // Create the property data object explicitly
-    const propertyData: Prisma.PropertyCreateInput = {
-      address: data.address,
-      city: data.city,
-      state: data.state,
-      postalCode: data.postalCode,
-      country: data.country,
-      price: data.price,
-      propertyType: data.propertyType,
-      style: data.style,
-      floorNumber: data.floorNumber,
-      availableDate: data.availableDate,
-      totalSquareFeet: data.totalSquareFeet,
-      bedrooms: data.bedrooms,
-      bathrooms: data.bathrooms,
-      roomDetails: data.roomDetails,
-      hasParking: data.hasParking,
-      parkingSpaces: data.parkingSpaces,
-      heatingAndAC: data.heatingAndAC,
-      laundryType: data.laundryType,
-      hasMicrowave: data.hasMicrowave,
-      hasRefrigerator: data.hasRefrigerator,
-      isPetFriendly: data.isPetFriendly,
-      hasBasement: data.hasBasement,
-      description: data.description,
-      photos: data.photos,
+  return prisma.property.create({
+    data: {
+      ...data,
       landlord: {
         connect: { supabaseId: landlordId }
       }
-    };
-
-    console.log('Attempting to create property with:', JSON.stringify(propertyData, null, 2));
-
-    const result = await prisma.property.create({
-      data: propertyData,
+    },
       include: {
         applications: {
           include: {
@@ -111,13 +79,6 @@ export async function createProperty(landlordId: string, data: PropertyCreateDat
         }
       }
     });
-
-    console.log('Property created successfully:', JSON.stringify(result, null, 2));
-    return result;
-  } catch (error) {
-    console.error('Error creating property:', error);
-    throw error;
-  }
 }
 
 type PropertyUpdateData = Partial<PropertyCreateData> & {

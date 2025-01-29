@@ -9,9 +9,11 @@
   "routes": [
     {
       "src": "/(.*)",
-      "dest": "app.ts"
+      "dest": "/app.ts"
     }
   ],
+  "buildCommand": "prisma generate && tsc",
+  "installCommand": "npm install",
   "env": {
     "NODE_ENV": "production"
   }
