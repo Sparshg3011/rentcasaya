@@ -1,6 +1,6 @@
 // server/models/property.model.ts
 import { prisma } from './prisma';
-import { Prisma } from '@prisma/client';
+import { Prisma, Property } from '@prisma/client';
 
 type PropertyCreateData = {
   address: string;
@@ -30,55 +30,94 @@ type PropertyCreateData = {
 };
 
 export async function createProperty(landlordId: string, data: PropertyCreateData) {
-  // Validate required fields
-  if (!data.propertyType || !['House', 'Apartment', 'Condo', 'Villa'].includes(data.propertyType)) {
-    throw new Error('Invalid property type');
-  }
+  try {
+    console.log('Creating property with data:', JSON.stringify(data, null, 2));
+    console.log('Landlord ID:', landlordId);
 
-  if (!data.style || !['Detached', 'Bungalow', '2 Storey', '3+ Storey'].includes(data.style)) {
-    throw new Error('Invalid property style');
-  }
+    // Validate required fields
+    if (!data.propertyType || !['House', 'Apartment', 'Condo', 'Villa'].includes(data.propertyType)) {
+      throw new Error('Invalid property type');
+    }
 
-  if (!data.heatingAndAC || !['Heating Only', 'AC Only', 'Both', 'None'].includes(data.heatingAndAC)) {
-    throw new Error('Invalid heating and AC type');
-  }
+    if (!data.style || !['Detached', 'Bungalow', '2 Storey', '3+ Storey'].includes(data.style)) {
+      throw new Error('Invalid property style');
+    }
 
-  if (!data.laundryType || !['In-Unit', 'Shared', 'None'].includes(data.laundryType)) {
-    throw new Error('Invalid laundry type');
-  }
+    if (!data.heatingAndAC || !['Heating Only', 'AC Only', 'Both', 'None'].includes(data.heatingAndAC)) {
+      throw new Error('Invalid heating and AC type');
+    }
 
-  // Validate parking spaces if parking is available
-  if (data.hasParking && !data.parkingSpaces) {
-    throw new Error('Number of parking spaces is required when parking is available');
-  }
+    if (!data.laundryType || !['In-Unit', 'Shared', 'None'].includes(data.laundryType)) {
+      throw new Error('Invalid laundry type');
+    }
 
-  // Validate floor number for apartments and condos
-  if (['Apartment', 'Condo'].includes(data.propertyType) && data.floorNumber === undefined) {
-    throw new Error('Floor number is required for apartments and condos');
-  }
+    // Validate parking spaces if parking is available
+    if (data.hasParking && !data.parkingSpaces) {
+      throw new Error('Number of parking spaces is required when parking is available');
+    }
 
-  return prisma.property.create({
-    data: {
-      ...data,
+    // Validate floor number for apartments and condos
+    if (['Apartment', 'Condo'].includes(data.propertyType) && data.floorNumber === undefined) {
+      throw new Error('Floor number is required for apartments and condos');
+    }
+
+    // Create the property data object explicitly
+    const propertyData: Prisma.PropertyCreateInput = {
+      address: data.address,
+      city: data.city,
+      state: data.state,
+      postalCode: data.postalCode,
+      country: data.country,
+      price: data.price,
+      propertyType: data.propertyType,
+      style: data.style,
+      floorNumber: data.floorNumber,
+      availableDate: data.availableDate,
+      totalSquareFeet: data.totalSquareFeet,
+      bedrooms: data.bedrooms,
+      bathrooms: data.bathrooms,
+      roomDetails: data.roomDetails,
+      hasParking: data.hasParking,
+      parkingSpaces: data.parkingSpaces,
+      heatingAndAC: data.heatingAndAC,
+      laundryType: data.laundryType,
+      hasMicrowave: data.hasMicrowave,
+      hasRefrigerator: data.hasRefrigerator,
+      isPetFriendly: data.isPetFriendly,
+      hasBasement: data.hasBasement,
+      description: data.description,
+      photos: data.photos,
       landlord: {
         connect: { supabaseId: landlordId }
       }
-    },
-    include: {
-      applications: {
-        include: {
-          tenant: {
-            select: {
-              firstName: true,
-              lastName: true,
-              email: true,
-              backgroundCheckStatus: true
+    };
+
+    console.log('Attempting to create property with:', JSON.stringify(propertyData, null, 2));
+
+    const result = await prisma.property.create({
+      data: propertyData,
+      include: {
+        applications: {
+          include: {
+            tenant: {
+              select: {
+                firstName: true,
+                lastName: true,
+                email: true,
+                backgroundCheckStatus: true
+              }
             }
           }
         }
       }
-    }
-  });
+    });
+
+    console.log('Property created successfully:', JSON.stringify(result, null, 2));
+    return result;
+  } catch (error) {
+    console.error('Error creating property:', error);
+    throw error;
+  }
 }
 
 type PropertyUpdateData = Partial<PropertyCreateData> & {
