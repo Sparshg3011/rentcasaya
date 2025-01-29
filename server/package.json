@@ -5,10 +5,12 @@
   "main": "app.ts",
   "scripts": {
     "dev": "nodemon app.ts",
-    "build": "prisma generate && tsc",
+    "prebuild": "npx prisma generate",
+    "build": "tsc",
+    "postbuild": "npx prisma db push --accept-data-loss",
     "start": "node dist/app.js",
     "test": "echo \"Error: no test specified\" && exit 1",
-    "postinstall": "prisma generate && prisma db push --accept-data-loss"
+    "postinstall": "npx prisma generate"
   },
   "repository": {
     "type": "git",
@@ -32,10 +34,10 @@
     "jsonwebtoken": "^9.0.2",
     "multer": "^1.4.5-lts.1",
     "plaid": "^30.0.0",
+    "prisma": "^6.3.0",
     "swagger-jsdoc": "^6.2.8",
     "swagger-ui-express": "^5.0.1",
-    "uuid": "^11.0.5",
-    "prisma": "^6.3.0"
+    "uuid": "^11.0.5"
   },
   "devDependencies": {
     "@types/cors": "^2.8.17",

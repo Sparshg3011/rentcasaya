@@ -3,7 +3,11 @@
   "builds": [
     {
       "src": "app.ts",
-      "use": "@vercel/node"
+      "use": "@vercel/node",
+      "config": {
+        "prebuild": "npx prisma generate",
+        "postbuild": "npx prisma db push --accept-data-loss"
+      }
     }
   ],
   "routes": [
@@ -12,8 +16,6 @@
       "dest": "/app.ts"
     }
   ],
-  "buildCommand": "npx prisma generate && npx prisma db push --accept-data-loss && npm run build",
-  "installCommand": "npm install",
   "env": {
     "NODE_ENV": "production"
   }
