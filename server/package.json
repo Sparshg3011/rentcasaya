@@ -5,11 +5,11 @@
   "main": "app.ts",
   "scripts": {
     "dev": "nodemon app.ts",
-    "build": "rm -rf node_modules/.prisma && npx prisma generate && npx prisma db push --accept-data-loss && tsc",
+    "build": "tsc",
     "start": "node dist/app.js",
     "test": "echo \"Error: no test specified\" && exit 1",
-    "postinstall": "npx prisma generate && npx prisma db push --accept-data-loss",
-    "prisma:deploy": "rm -rf node_modules/.prisma && npx prisma db push --accept-data-loss && npx prisma generate"
+    "vercel-build": "prisma generate && prisma db push --accept-data-loss && npm run build",
+    "postinstall": "prisma generate"
   },
   "repository": {
     "type": "git",
