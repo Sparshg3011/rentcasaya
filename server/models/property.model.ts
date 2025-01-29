@@ -27,8 +27,6 @@ type PropertyCreateData = {
   hasBasement?: boolean;
   description?: string;
   photos?: Prisma.InputJsonValue;
-  lat?: number;
-  lng?: number;
 };
 
 export async function createProperty(landlordId: string, data: PropertyCreateData) {
@@ -61,33 +59,10 @@ export async function createProperty(landlordId: string, data: PropertyCreateDat
 
   return prisma.property.create({
     data: {
-      address: data.address,
-      city: data.city,
-      state: data.state,
-      postalCode: data.postalCode,
-      country: data.country,
-      price: data.price,
-      propertyType: data.propertyType,
-      style: data.style,
-      floorNumber: data.floorNumber,
-      availableDate: data.availableDate,
-      totalSquareFeet: data.totalSquareFeet,
-      bedrooms: data.bedrooms,
-      bathrooms: data.bathrooms,
-      roomDetails: data.roomDetails,
-      hasParking: data.hasParking,
-      parkingSpaces: data.parkingSpaces,
-      heatingAndAC: data.heatingAndAC,
-      laundryType: data.laundryType,
-      hasMicrowave: data.hasMicrowave,
-      hasRefrigerator: data.hasRefrigerator,
-      isPetFriendly: data.isPetFriendly,
-      hasBasement: data.hasBasement,
-      description: data.description,
-      photos: data.photos,
-      lat: data.lat,
-      lng: data.lng,
-      landlordId: landlordId
+      ...data,
+      landlord: {
+        connect: { supabaseId: landlordId }
+      }
     },
     include: {
       applications: {

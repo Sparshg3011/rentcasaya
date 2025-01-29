@@ -20,9 +20,9 @@ model Application {
   hasForm140       Boolean           @default(false)
   createdAt        DateTime          @default(now())
   updatedAt        DateTime
-  property         Property          @relation(fields: [propertyId], references: [id])
-  tenant           Tenant            @relation(fields: [tenantId], references: [supabaseId])
-  applicationNotes ApplicationNote[]
+  Property         Property          @relation(fields: [propertyId], references: [id])
+  Tenant           Tenant            @relation(fields: [tenantId], references: [supabaseId])
+  ApplicationNote  ApplicationNote[]
 
   @@schema("public")
 }
@@ -35,7 +35,7 @@ model ApplicationNote {
   creatorId     String
   createdAt     DateTime    @default(now())
   updatedAt     DateTime
-  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  Application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
 
   @@schema("public")
 }
@@ -46,8 +46,8 @@ model Favorite {
   propertyId String
   createdAt  DateTime @default(now())
   updatedAt  DateTime
-  property   Property @relation(fields: [propertyId], references: [id])
-  tenant     Tenant   @relation(fields: [tenantId], references: [supabaseId])
+  Property   Property @relation(fields: [propertyId], references: [id])
+  Tenant     Tenant   @relation(fields: [tenantId], references: [supabaseId])
 
   @@schema("public")
 }
@@ -78,8 +78,8 @@ model Landlord {
   yearsOfExperience      Int?
   createdAt              DateTime       @default(now())
   updatedAt              DateTime
-  properties             Property[]
-  tenantReviews          TenantReview[]
+  Property               Property[]
+  TenantReview           TenantReview[]
 
   @@schema("public")
 }
@@ -92,8 +92,8 @@ model PaymentHistory {
   date       DateTime @default(now())
   createdAt  DateTime @default(now())
   updatedAt  DateTime
-  property   Property @relation(fields: [propertyId], references: [id])
-  tenant     Tenant   @relation(fields: [tenantId], references: [supabaseId])
+  Property   Property @relation(fields: [propertyId], references: [id])
+  Tenant     Tenant   @relation(fields: [tenantId], references: [supabaseId])
 
   @@schema("public")
 }
@@ -132,10 +132,10 @@ model Property {
   landlordId      String?
   createdAt       DateTime         @default(now())
   updatedAt       DateTime
-  applications    Application[]
-  favorites       Favorite[]
-  paymentHistory  PaymentHistory[]
-  landlord        Landlord?        @relation(fields: [landlordId], references: [supabaseId])
+  Application     Application[]
+  Favorite        Favorite[]
+  PaymentHistory  PaymentHistory[]
+  Landlord        Landlord?        @relation(fields: [landlordId], references: [supabaseId])
 
   @@schema("public")
 }
@@ -184,10 +184,10 @@ model Tenant {
   incomeVerifiedAt      DateTime?
   createdAt             DateTime         @default(now())
   updatedAt             DateTime
-  applications          Application[]
-  favorites             Favorite[]
-  paymentHistory        PaymentHistory[]
-  tenantReviews         TenantReview[]
+  Application           Application[]
+  Favorite              Favorite[]
+  PaymentHistory        PaymentHistory[]
+  TenantReview          TenantReview[]
 
   @@schema("public")
 }
@@ -200,8 +200,8 @@ model TenantReview {
   content    String
   createdAt  DateTime @default(now())
   updatedAt  DateTime
-  landlord   Landlord @relation(fields: [landlordId], references: [supabaseId], onDelete: Cascade)
-  tenant     Tenant   @relation(fields: [tenantId], references: [supabaseId], onDelete: Cascade)
+  Landlord   Landlord @relation(fields: [landlordId], references: [supabaseId], onDelete: Cascade)
+  Tenant     Tenant   @relation(fields: [tenantId], references: [supabaseId], onDelete: Cascade)
 
   @@schema("public")
 }
