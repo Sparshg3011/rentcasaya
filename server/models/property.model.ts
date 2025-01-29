@@ -87,9 +87,7 @@ export async function createProperty(landlordId: string, data: PropertyCreateDat
       photos: data.photos,
       lat: data.lat,
       lng: data.lng,
-      landlord: {
-        connect: { supabaseId: landlordId }
-      }
+      landlordId: landlordId
     },
     include: {
       applications: {

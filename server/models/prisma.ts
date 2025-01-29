@@ -1,2 +1,4 @@
 // server/models/prisma.ts
-export { prisma } from '../lib/prisma';
+import { PrismaClient } from '@prisma/client';
+
+export const prisma = new PrismaClient();
