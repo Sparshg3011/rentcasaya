@@ -3,10 +3,7 @@
   "builds": [
     {
       "src": "app.ts",
-      "use": "@vercel/node",
-      "config": {
-        "runtime": "nodejs18.x"
-      }
+      "use": "@vercel/node"
     }
   ],
   "routes": [
@@ -15,10 +12,6 @@
       "dest": "/app.ts"
     }
   ],
-  "buildCommand": "cd server && rm -rf node_modules/.prisma && npx prisma generate && npx prisma db push --accept-data-loss && npm run build",
-  "installCommand": "cd server && npm install",
-  "env": {
-    "NODE_ENV": "production",
-    "PRISMA_GENERATE_DATAPROXY": "true"
-  }
+  "buildCommand": "cd server && npx prisma generate && npm run build",
+  "installCommand": "cd server && npm install"
 } 

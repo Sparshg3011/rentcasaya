@@ -5,10 +5,9 @@
   "main": "app.ts",
   "scripts": {
     "dev": "nodemon app.ts",
-    "build": "tsc",
+    "build": "prisma generate && tsc",
     "start": "node dist/app.js",
     "test": "echo \"Error: no test specified\" && exit 1",
-    "vercel-build": "prisma generate && prisma db push --accept-data-loss && npm run build",
     "postinstall": "prisma generate"
   },
   "repository": {
@@ -22,7 +21,7 @@
   "license": "ISC",
   "dependencies": {
     "@google/generative-ai": "^0.2.0",
-    "@prisma/client": "^6.3.0",
+    "@prisma/client": "^5.10.2",
     "@supabase/supabase-js": "^2.47.10",
     "@types/swagger-jsdoc": "^6.0.4",
     "@types/swagger-ui-express": "^4.1.7",
@@ -33,7 +32,7 @@
     "jsonwebtoken": "^9.0.2",
     "multer": "^1.4.5-lts.1",
     "plaid": "^30.0.0",
-    "prisma": "^6.3.0",
+    "prisma": "^5.10.2",
     "swagger-jsdoc": "^6.2.8",
     "swagger-ui-express": "^5.0.1",
     "uuid": "^11.0.5",
