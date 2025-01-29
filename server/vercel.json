@@ -12,10 +12,7 @@
       "dest": "app.ts"
     }
   ],
-  "buildCommand": "prisma generate && tsc",
-  "installCommand": "npm install",
   "env": {
-    "NODE_ENV": "production",
-    "PRISMA_GENERATE_DATAPROXY": "true"
+    "NODE_ENV": "production"
   }
 } 
