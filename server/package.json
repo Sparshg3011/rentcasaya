@@ -5,12 +5,11 @@
   "main": "app.ts",
   "scripts": {
     "dev": "nodemon app.ts",
-    "prebuild": "npx prisma generate",
-    "build": "tsc",
-    "postbuild": "npx prisma db push --accept-data-loss",
+    "build": "rm -rf node_modules/.prisma && npx prisma generate && npx prisma db push --accept-data-loss && tsc",
     "start": "node dist/app.js",
     "test": "echo \"Error: no test specified\" && exit 1",
-    "postinstall": "npx prisma generate"
+    "postinstall": "npx prisma generate && npx prisma db push --accept-data-loss",
+    "prisma:deploy": "rm -rf node_modules/.prisma && npx prisma db push --accept-data-loss && npx prisma generate"
   },
   "repository": {
     "type": "git",
@@ -37,7 +36,8 @@
     "prisma": "^6.3.0",
     "swagger-jsdoc": "^6.2.8",
     "swagger-ui-express": "^5.0.1",
-    "uuid": "^11.0.5"
+    "uuid": "^11.0.5",
+    "typescript": "^5.3.2"
   },
   "devDependencies": {
     "@types/cors": "^2.8.17",
@@ -46,7 +46,6 @@
     "@types/multer": "^1.4.11",
     "@types/node": "^20.10.2",
     "nodemon": "^3.0.2",
-    "ts-node": "^10.9.2",
-    "typescript": "^5.3.2"
+    "ts-node": "^10.9.2"
   }
 }
