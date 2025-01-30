@@ -30,32 +30,32 @@ type PropertyCreateData = {
 };
 
 export async function createProperty(landlordId: string, data: PropertyCreateData) {
-    // Validate required fields
-    if (!data.propertyType || !['House', 'Apartment', 'Condo', 'Villa'].includes(data.propertyType)) {
-      throw new Error('Invalid property type');
-    }
+  // Validate required fields
+  if (!data.propertyType || !['House', 'Apartment', 'Condo', 'Villa'].includes(data.propertyType)) {
+    throw new Error('Invalid property type');
+  }
 
-    if (!data.style || !['Detached', 'Bungalow', '2 Storey', '3+ Storey'].includes(data.style)) {
-      throw new Error('Invalid property style');
-    }
+  if (!data.style || !['Detached', 'Bungalow', '2 Storey', '3+ Storey'].includes(data.style)) {
+    throw new Error('Invalid property style');
+  }
 
-    if (!data.heatingAndAC || !['Heating Only', 'AC Only', 'Both', 'None'].includes(data.heatingAndAC)) {
-      throw new Error('Invalid heating and AC type');
-    }
+  if (!data.heatingAndAC || !['Heating Only', 'AC Only', 'Both', 'None'].includes(data.heatingAndAC)) {
+    throw new Error('Invalid heating and AC type');
+  }
 
-    if (!data.laundryType || !['In-Unit', 'Shared', 'None'].includes(data.laundryType)) {
-      throw new Error('Invalid laundry type');
-    }
+  if (!data.laundryType || !['In-Unit', 'Shared', 'None'].includes(data.laundryType)) {
+    throw new Error('Invalid laundry type');
+  }
 
-    // Validate parking spaces if parking is available
-    if (data.hasParking && !data.parkingSpaces) {
-      throw new Error('Number of parking spaces is required when parking is available');
-    }
+  // Validate parking spaces if parking is available
+  if (data.hasParking && !data.parkingSpaces) {
+    throw new Error('Number of parking spaces is required when parking is available');
+  }
 
-    // Validate floor number for apartments and condos
-    if (['Apartment', 'Condo'].includes(data.propertyType) && data.floorNumber === undefined) {
-      throw new Error('Floor number is required for apartments and condos');
-    }
+  // Validate floor number for apartments and condos
+  if (['Apartment', 'Condo'].includes(data.propertyType) && data.floorNumber === undefined) {
+    throw new Error('Floor number is required for apartments and condos');
+  }
 
   return prisma.property.create({
     data: {
