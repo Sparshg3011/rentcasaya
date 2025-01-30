@@ -12,7 +12,7 @@
       "dest": "/app.ts"
     }
   ],
-  "buildCommand": "prisma generate && tsc",
+  "buildCommand": "npx prisma generate && npx prisma db push --accept-data-loss && npm run build",
   "installCommand": "npm install",
   "env": {
     "NODE_ENV": "production"

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Bell, CheckCircle, XCircle, FileText, User, X, Maximize2, Minimize2, Download, UserCheck } from 'lucide-react';
+import { Bell, CheckCircle, XCircle, FileText, User, X, Maximize2, Minimize2, Download, UserCheck, Bed, Bath } from 'lucide-react';
 import ApplicationModal from '@/components/ApplicationModal';
 import LeaseModal from '@/components/LeaseModal';
 import ContractModal from '@/components/ContractModal';
@@ -542,12 +542,6 @@ export default function DashboardPage() {
                     <User className="w-4 h-4" />
                     <span>My Profile</span>
                   </Link>
-                  <Link
-                    href="/properties"
-                    className="px-6 py-2 bg-white text-blue-600 border border-blue-600 rounded-full hover:bg-blue-50 transition-colors"
-                  >
-                    My Properties
-                  </Link>
                   <button
                     onClick={() => router.push('/properties/upload')}
                     className="px-6 py-2 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-colors"
@@ -720,6 +714,101 @@ export default function DashboardPage() {
             )}
           </div>
         </div>
+
+        {/* My Properties Section */}
+        {userMode === 'landlord' && (
+          <div className="bg-white rounded-3xl p-6 shadow-sm mt-8">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-2xl font-semibold">
+                My Properties
+                {landlordProperties.length > 0 && (
+                  <span className="ml-2 text-sm bg-blue-100 text-blue-800 px-2 py-1 rounded-full">
+                    {landlordProperties.length} total
+                  </span>
+                )}
+              </h2>
+              <button
+                onClick={() => router.push('/properties/upload')}
+                className="px-6 py-2 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-colors"
+              >
+                Upload Property
+              </button>
+            </div>
+            
+            {landlordProperties.length === 0 ? (
+              <div className="text-center py-8">
+                <p className="text-gray-500 mb-4">You haven't uploaded any properties yet.</p>
+                <button
+                  onClick={() => router.push('/properties/upload')}
+                  className="px-6 py-2 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-colors"
+                >
+                  Upload Your First Property
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {landlordProperties.map((property) => (
+                  <div 
+                    key={property.id}
+                    className="border border-gray-200 rounded-2xl overflow-hidden hover:border-blue-600 transition-colors"
+                  >
+                    <div className="relative aspect-[16/9] bg-gray-100">
+                      {property.photos && property.photos.length > 0 ? (
+                        <img
+                          src={property.photos[0]}
+                          alt={property.address}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-gray-400">
+                          No photos
+                        </div>
+                      )}
+                      <div className="absolute top-2 right-2">
+                        <span className={`px-3 py-1 rounded-full text-sm ${
+                          property.isLeased 
+                            ? 'bg-gray-100 text-gray-800' 
+                            : 'bg-green-100 text-green-800'
+                        }`}>
+                          {property.isLeased ? 'Leased' : 'Available'}
+                        </span>
+                      </div>
+                    </div>
+                    
+                    <div className="p-4">
+                      <h3 className="text-lg font-semibold text-gray-900 mb-2">{property.address}</h3>
+                      
+                      <div className="flex items-center gap-4 text-gray-600 mb-3">
+                        <div className="flex items-center gap-1">
+                          <Bed className="w-4 h-4" />
+                          <span>{property.bedrooms} bed{property.bedrooms > 1 ? 's' : ''}</span>
+                        </div>
+                        {property.bathrooms && (
+                          <div className="flex items-center gap-1">
+                            <Bath className="w-4 h-4" />
+                            <span>{property.bathrooms.toFixed(1)} bath{property.bathrooms > 1 ? 's' : ''}</span>
+                          </div>
+                        )}
+                      </div>
+                      
+                      <div className="flex items-center justify-between">
+                        <p className="text-xl font-bold text-blue-600">
+                          ${property.price.toLocaleString()}/mo
+                        </p>
+                        <Link
+                          href={`/properties/${property.id}`}
+                          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                        >
+                          View Details
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Active Rentals Section */}
         <div className="bg-white rounded-3xl p-6 shadow-sm mt-8">

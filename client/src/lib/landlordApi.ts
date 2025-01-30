@@ -79,6 +79,18 @@ const landlordApi = {
   // Properties
   getLandlordProperties: () => 
     api.get<GetPropertiesResponse>('/api/landlord/properties'),
+
+  addProperty: (propertyData: Omit<Property, 'id' | 'photos' | 'isLeased' | 'createdAt' | 'updatedAt'>) =>
+    api.post<{ data: Property }>('/api/landlord/property', propertyData),
+
+  uploadPropertyPhotos: (propertyId: string, photos: FormData) => {
+    const config = {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    };
+    return api.post(`/api/landlord/properties/${propertyId}/photos`, photos, config);
+  },
 };
 
 export default landlordApi; 

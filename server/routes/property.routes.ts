@@ -35,7 +35,31 @@ router.get('/:propertyId/public', async (req, res) => {
 
     const property = await prisma.property.findUnique({
       where: { id: propertyId },
-      include: {
+      select: {
+        id: true,
+        address: true,
+        city: true,
+        state: true,
+        postalCode: true,
+        country: true,
+        price: true,
+        propertyType: true,
+        floorNumber: true,
+        availableDate: true,
+        totalSquareFeet: true,
+        bedrooms: true,
+        bathrooms: true,
+        roomDetails: true,
+        hasParking: true,
+        parkingSpaces: true,
+        heatingAndAC: true,
+        laundryType: true,
+        hasMicrowave: true,
+        hasRefrigerator: true,
+        isPetFriendly: true,
+        hasBasement: true,
+        description: true,
+        photos: true,
         landlord: {
           select: {
             firstName: true,
