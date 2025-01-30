@@ -54,14 +54,19 @@ export default function AddPropertyPage() {
 
   const compressImage = async (file: File) => {
     const options = {
-      maxSizeMB: 1,
-      maxWidthOrHeight: 1920,
+      maxSizeMB: 0.3,            // Reduce to 300KB per image
+      maxWidthOrHeight: 1024,    // Further reduce max dimension
       useWebWorker: true,
+      initialQuality: 0.6,       // Start with 60% quality
+      alwaysKeepResolution: false,
+      fileType: 'image/jpeg',    // Convert all images to JPEG for better compression
     };
     
     try {
       const compressedFile = await imageCompression(file, options);
-      return new File([compressedFile], file.name, { type: compressedFile.type });
+      // Use .jpg extension for consistency
+      const fileName = file.name.replace(/\.[^/.]+$/, "") + '.jpg';
+      return new File([compressedFile], fileName, { type: 'image/jpeg' });
     } catch (err) {
       console.error('Error compressing image:', err);
       return file;

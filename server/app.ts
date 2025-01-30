@@ -16,25 +16,24 @@ const app: Express = express();
 
 // CORS configuration
 app.use(cors({
-  origin: process.env.NODE_ENV === 'production' 
-    ? (origin, callback) => {
-        const allowedOrigins = [
-          'https://rentcasaya.vercel.app',
-          'https://rentcasaya-server.vercel.app',
-          'https://rentcasaya-client.vercel.app',
-          /^https:\/\/rentcasaya-client(?:-[a-z0-9-]+)?\.vercel\.app$/,  // Match any client deployment URL
-          /\.vercel\.app$/  // Allow all vercel.app subdomains as fallback
-        ];
-        // Allow localhost in development
-        if (!origin || origin === 'http://localhost:3000' || allowedOrigins.some(allowed => 
-          typeof allowed === 'string' ? origin === allowed : allowed.test(origin)
-        )) {
-          callback(null, true);
-        } else {
-          callback(new Error('Not allowed by CORS'));
-        }
-      }
-    : 'http://localhost:3000',
+  origin: (origin, callback) => {
+    const allowedOrigins = [
+      'http://localhost:3000',
+      'https://rentcasaya.vercel.app',
+      'https://rentcasaya-server.vercel.app',
+      'https://rentcasaya-client.vercel.app',
+      /^https:\/\/rentcasaya-client(?:-[a-z0-9-]+)?\.vercel\.app$/,  // Match any client deployment URL
+      /\.vercel\.app$/  // Allow all vercel.app subdomains as fallback
+    ];
+    
+    if (!origin || allowedOrigins.some(allowed => 
+      typeof allowed === 'string' ? origin === allowed : allowed.test(origin)
+    )) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'x-supabase-id']
