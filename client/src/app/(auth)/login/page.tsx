@@ -63,7 +63,7 @@ export default function LoginPage() {
 
               if (profileResponse.data) {
                 localStorage.setItem('userMode', userType);
-                router.push('/dashboard');
+                router.push(userType === 'tenant' ? '/properties' : '/dashboard');
               } else {
                 localStorage.removeItem('token');
                 localStorage.removeItem('supabaseId');

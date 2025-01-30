@@ -125,11 +125,11 @@ export default function Navbar() {
         <Link href="/properties" className="hover:text-blue-600 transition-colors whitespace-nowrap">Properties</Link>
         <Link href="/process" className="hover:text-blue-600 transition-colors whitespace-nowrap">Process</Link>
         <Link href="/about" className="hover:text-blue-600 transition-colors whitespace-nowrap">About</Link>
-        {isLoggedIn && (
+        {isLoggedIn && userMode === 'landlord' && (
           <div className="relative">
             <Link href="/dashboard" className="hover:text-blue-600 transition-colors whitespace-nowrap">
               Dashboard
-              {userMode === 'landlord' && notificationCount > 0 && (
+              {notificationCount > 0 && (
                 <span className="absolute -top-3 -right-3 bg-red-500 text-white text-xs w-4 h-4 rounded-full flex items-center justify-center">
                   {notificationCount}
                 </span>
@@ -179,11 +179,13 @@ export default function Navbar() {
             </Link>
             {isLoggedIn && (
               <>
-                <Link href="/dashboard" className="px-4 py-2 hover:bg-blue-50 transition-colors text-gray-700
+                {userMode === 'landlord' && (
+                  <Link href="/dashboard" className="px-4 py-2 hover:bg-blue-50 transition-colors text-gray-700
                              hover:text-blue-600 flex items-center whitespace-nowrap"
                       onClick={() => setIsOpen(false)}>
-                  Dashboard
-                </Link>
+                    Dashboard
+                  </Link>
+                )}
                 <Link href="/profile" className="px-4 py-2 hover:bg-blue-50 transition-colors text-gray-700
                              hover:text-blue-600 flex items-center whitespace-nowrap"
                       onClick={() => setIsOpen(false)}>

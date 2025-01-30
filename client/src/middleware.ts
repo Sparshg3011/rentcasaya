@@ -3,6 +3,7 @@ import type { NextRequest } from 'next/server';
 
 export function middleware(request: NextRequest) {
   const token = request.cookies.get('token')?.value;
+  const userMode = request.cookies.get('userMode')?.value;
   const isAuthPage = request.nextUrl.pathname.startsWith('/(auth)');
   const isProtectedPage = request.nextUrl.pathname.startsWith('/(protected)');
 
@@ -11,7 +12,8 @@ export function middleware(request: NextRequest) {
   }
 
   if (token && isAuthPage) {
-    return NextResponse.redirect(new URL('/dashboard', request.url));
+    const redirectUrl = userMode === 'tenant' ? '/properties' : '/dashboard';
+    return NextResponse.redirect(new URL(redirectUrl, request.url));
   }
 
   return NextResponse.next();
