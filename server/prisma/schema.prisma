@@ -19,7 +19,7 @@ model Application {
   hasBankStatement Boolean           @default(false)
   hasForm140       Boolean           @default(false)
   createdAt        DateTime          @default(now())
-  updatedAt        DateTime
+  updatedAt        DateTime          @updatedAt
   Property         Property          @relation(fields: [propertyId], references: [id])
   Tenant           Tenant            @relation(fields: [tenantId], references: [supabaseId])
   ApplicationNote  ApplicationNote[]
@@ -34,7 +34,7 @@ model ApplicationNote {
   creatorType   String
   creatorId     String
   createdAt     DateTime    @default(now())
-  updatedAt     DateTime
+  updatedAt     DateTime    @updatedAt
   Application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
 
   @@schema("public")
@@ -45,7 +45,7 @@ model Favorite {
   tenantId   String
   propertyId String
   createdAt  DateTime @default(now())
-  updatedAt  DateTime
+  updatedAt  DateTime @updatedAt
   Property   Property @relation(fields: [propertyId], references: [id])
   Tenant     Tenant   @relation(fields: [tenantId], references: [supabaseId])
 
@@ -77,7 +77,7 @@ model Landlord {
   bio                    String?
   yearsOfExperience      Int?
   createdAt              DateTime       @default(now())
-  updatedAt              DateTime
+  updatedAt              DateTime       @updatedAt
   Property               Property[]
   TenantReview           TenantReview[]
 
@@ -91,7 +91,7 @@ model PaymentHistory {
   amount     Float
   date       DateTime @default(now())
   createdAt  DateTime @default(now())
-  updatedAt  DateTime
+  updatedAt  DateTime @updatedAt
   Property   Property @relation(fields: [propertyId], references: [id])
   Tenant     Tenant   @relation(fields: [tenantId], references: [supabaseId])
 
@@ -131,7 +131,7 @@ model Property {
   isLeased        Boolean          @default(false)
   landlordId      String?
   createdAt       DateTime         @default(now())
-  updatedAt       DateTime
+  updatedAt       DateTime         @updatedAt
   Application     Application[]
   Favorite        Favorite[]
   PaymentHistory  PaymentHistory[]
@@ -183,7 +183,7 @@ model Tenant {
   verifiedIncome        Float?
   incomeVerifiedAt      DateTime?
   createdAt             DateTime         @default(now())
-  updatedAt             DateTime
+  updatedAt             DateTime         @updatedAt
   Application           Application[]
   Favorite              Favorite[]
   PaymentHistory        PaymentHistory[]
@@ -199,7 +199,7 @@ model TenantReview {
   rating     Int
   content    String
   createdAt  DateTime @default(now())
-  updatedAt  DateTime
+  updatedAt  DateTime @updatedAt
   Landlord   Landlord @relation(fields: [landlordId], references: [supabaseId], onDelete: Cascade)
   Tenant     Tenant   @relation(fields: [tenantId], references: [supabaseId], onDelete: Cascade)
 
