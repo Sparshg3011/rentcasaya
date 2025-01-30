@@ -156,6 +156,14 @@ export default function ApplicationForm({ propertyId, onSuccess, onClose }: Appl
           <label className="block text-sm font-medium text-gray-700 mb-2">
             Form 410
           </label>
+          <a 
+            href="https://crm.agentlocator.ca/UserFiles/6396/files/(Ontario)%20410%20-%20Rental%20Application%20-%20Residential%20(5)%20(2).pdf"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-block mb-4 text-sm text-blue-600 hover:text-blue-800 hover:underline"
+          >
+            Download Form 410 Template
+          </a>
           <div className="flex items-center gap-4">
             <label className="flex-1">
               <div className="relative border-2 border-dashed border-gray-300 rounded-lg p-6 hover:border-blue-500 transition-colors cursor-pointer">
