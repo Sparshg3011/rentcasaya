@@ -617,7 +617,7 @@ export async function uploadPropertyPhotos(
     const uploadPhoto = async (file: Express.Multer.File, index: number) => {
       try {
         const fileExt = file.originalname.split('.').pop()?.toLowerCase();
-        const sanitizedFileName = `${propertyId}/photo-${Date.now()}-${index}.${fileExt}`;
+        const sanitizedFileName = `${supabaseId}/${propertyId}/photo-${Date.now()}-${index}.${fileExt}`;
 
         const { data, error } = await userSupabase.storage
           .from('property-photos')
