@@ -11,6 +11,8 @@ function ResetPasswordContent() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordsMatch, setPasswordsMatch] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -84,6 +86,7 @@ function ResetPasswordContent() {
   // Check password strength as user types
   const validatePassword = (value: string) => {
     setPassword(value);
+    setPasswordsMatch(value === confirmPassword);
     setPasswordValidation({
       hasUpperCase: /[A-Z]/.test(value),
       hasLowerCase: /[a-z]/.test(value),
@@ -91,6 +94,11 @@ function ResetPasswordContent() {
       hasSpecialChar: /[!@#$%^&*(),.?":{}|<>]/.test(value),
       hasMinLength: value.length >= 8,
     });
+  };
+
+  const validateConfirmPassword = (value: string) => {
+    setConfirmPassword(value);
+    setPasswordsMatch(password === value);
   };
 
   // Calculate overall password strength
@@ -114,6 +122,12 @@ function ResetPasswordContent() {
       const isPasswordValid = Object.values(passwordValidation).every(Boolean);
       if (!isPasswordValid) {
         setError('Please ensure your password meets all requirements');
+        setIsLoading(false);
+        return;
+      }
+
+      if (!passwordsMatch) {
+        setError('Passwords do not match');
         setIsLoading(false);
         return;
       }
@@ -176,71 +190,102 @@ function ResetPasswordContent() {
 
         {/* Form */}
         <form onSubmit={handleResetPassword} className="space-y-6">
-          <div>
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
-              New Password
-            </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Lock className="h-5 w-5 text-gray-400" />
+          <div className="space-y-4">
+            <div>
+              <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
+                New Password
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <Lock className="h-5 w-5 text-gray-400" />
+                </div>
+                <input
+                  id="password"
+                  name="password"
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => validatePassword(e.target.value)}
+                  className={`block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent ${
+                    password && getPasswordStrength().strength === 100 ? 'border-green-500' : ''
+                  }`}
+                  placeholder="Enter your new password"
+                />
               </div>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                required
-                value={password}
-                onChange={(e) => validatePassword(e.target.value)}
-                className={`block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent ${
-                  password && getPasswordStrength().strength === 100 ? 'border-green-500' : ''
-                }`}
-                placeholder="Enter your new password"
+            </div>
+
+            <div>
+              <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-1">
+                Confirm Password
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <Lock className="h-5 w-5 text-gray-400" />
+                </div>
+                <input
+                  id="confirmPassword"
+                  name="confirmPassword"
+                  type="password"
+                  required
+                  value={confirmPassword}
+                  onChange={(e) => validateConfirmPassword(e.target.value)}
+                  className={`block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent ${
+                    confirmPassword && passwordsMatch ? 'border-green-500' : confirmPassword ? 'border-red-500' : ''
+                  }`}
+                  placeholder="Confirm your new password"
+                />
+              </div>
+              {confirmPassword && !passwordsMatch && (
+                <p className="mt-1 text-sm text-red-600">Passwords do not match</p>
+              )}
+              {confirmPassword && passwordsMatch && (
+                <p className="mt-1 text-sm text-green-600">Passwords match</p>
+              )}
+            </div>
+          </div>
+
+          {/* Password strength indicator and requirements */}
+          <div className="mt-2 space-y-2">
+            {/* Strength bar */}
+            <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
+              <div 
+                className={`h-full transition-all duration-300 ${getPasswordStrength().color}`}
+                style={{ width: `${getPasswordStrength().strength}%` }}
               />
             </div>
 
-            {/* Password strength indicator and requirements */}
-            <div className="mt-2 space-y-2">
-              {/* Strength bar */}
-              <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
-                <div 
-                  className={`h-full transition-all duration-300 ${getPasswordStrength().color}`}
-                  style={{ width: `${getPasswordStrength().strength}%` }}
-                />
-              </div>
-
-              {/* Requirements list */}
-              <div className="space-y-1 text-sm">
-                <p className={`flex items-center gap-1 ${passwordValidation.hasMinLength ? 'text-green-600' : 'text-gray-500'}`}>
-                  <span className={`text-xs ${passwordValidation.hasMinLength ? 'text-green-600' : 'text-gray-400'}`}>
-                    {passwordValidation.hasMinLength ? '✓' : '○'}
-                  </span>
-                  At least 8 characters
-                </p>
-                <p className={`flex items-center gap-1 ${passwordValidation.hasUpperCase ? 'text-green-600' : 'text-gray-500'}`}>
-                  <span className={`text-xs ${passwordValidation.hasUpperCase ? 'text-green-600' : 'text-gray-400'}`}>
-                    {passwordValidation.hasUpperCase ? '✓' : '○'}
-                  </span>
-                  One uppercase letter
-                </p>
-                <p className={`flex items-center gap-1 ${passwordValidation.hasLowerCase ? 'text-green-600' : 'text-gray-500'}`}>
-                  <span className={`text-xs ${passwordValidation.hasLowerCase ? 'text-green-600' : 'text-gray-400'}`}>
-                    {passwordValidation.hasLowerCase ? '✓' : '○'}
-                  </span>
-                  One lowercase letter
-                </p>
-                <p className={`flex items-center gap-1 ${passwordValidation.hasNumber ? 'text-green-600' : 'text-gray-500'}`}>
-                  <span className={`text-xs ${passwordValidation.hasNumber ? 'text-green-600' : 'text-gray-400'}`}>
-                    {passwordValidation.hasNumber ? '✓' : '○'}
-                  </span>
-                  One number
-                </p>
-                <p className={`flex items-center gap-1 ${passwordValidation.hasSpecialChar ? 'text-green-600' : 'text-gray-500'}`}>
-                  <span className={`text-xs ${passwordValidation.hasSpecialChar ? 'text-green-600' : 'text-gray-400'}`}>
-                    {passwordValidation.hasSpecialChar ? '✓' : '○'}
-                  </span>
-                  One special character
-                </p>
-              </div>
+            {/* Requirements list */}
+            <div className="space-y-1 text-sm">
+              <p className={`flex items-center gap-1 ${passwordValidation.hasMinLength ? 'text-green-600' : 'text-gray-500'}`}>
+                <span className={`text-xs ${passwordValidation.hasMinLength ? 'text-green-600' : 'text-gray-400'}`}>
+                  {passwordValidation.hasMinLength ? '✓' : '○'}
+                </span>
+                At least 8 characters
+              </p>
+              <p className={`flex items-center gap-1 ${passwordValidation.hasUpperCase ? 'text-green-600' : 'text-gray-500'}`}>
+                <span className={`text-xs ${passwordValidation.hasUpperCase ? 'text-green-600' : 'text-gray-400'}`}>
+                  {passwordValidation.hasUpperCase ? '✓' : '○'}
+                </span>
+                One uppercase letter
+              </p>
+              <p className={`flex items-center gap-1 ${passwordValidation.hasLowerCase ? 'text-green-600' : 'text-gray-500'}`}>
+                <span className={`text-xs ${passwordValidation.hasLowerCase ? 'text-green-600' : 'text-gray-400'}`}>
+                  {passwordValidation.hasLowerCase ? '✓' : '○'}
+                </span>
+                One lowercase letter
+              </p>
+              <p className={`flex items-center gap-1 ${passwordValidation.hasNumber ? 'text-green-600' : 'text-gray-500'}`}>
+                <span className={`text-xs ${passwordValidation.hasNumber ? 'text-green-600' : 'text-gray-400'}`}>
+                  {passwordValidation.hasNumber ? '✓' : '○'}
+                </span>
+                One number
+              </p>
+              <p className={`flex items-center gap-1 ${passwordValidation.hasSpecialChar ? 'text-green-600' : 'text-gray-500'}`}>
+                <span className={`text-xs ${passwordValidation.hasSpecialChar ? 'text-green-600' : 'text-gray-400'}`}>
+                  {passwordValidation.hasSpecialChar ? '✓' : '○'}
+                </span>
+                One special character
+              </p>
             </div>
           </div>
 
