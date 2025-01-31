@@ -7,6 +7,7 @@ import { PropertyProvider } from '@/context/PropertyContext';
 import { FavoritesProvider } from '@/context/FavoritesContext';
 import ClientLayout from '@/components/ClientLayout';
 import { Suspense } from 'react';
+import { RecoveryHandler } from '@/components/RecoveryHandler';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -33,6 +34,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={inter.className}>
+        <RecoveryHandler />
         <Suspense fallback={<div>Loading...</div>}>
           <ClientLayout>
             <div className="min-h-screen bg-white">

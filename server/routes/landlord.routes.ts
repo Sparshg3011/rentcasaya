@@ -21,6 +21,7 @@ import {
 } from '../services/landlord.service';
 import { authenticateToken } from '../middleware/auth.middleware';
 import multer from 'multer';
+import { supabase } from '../lib/supabase';
 
 const router = Router();
 
@@ -56,6 +57,25 @@ router.post('/login', async (req, res) => {
     res.status(200).json(result);
   } catch (err: any) {
     res.status(401).json({ error: err.message });
+  }
+});
+
+router.post('/forgot-password', async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) throw new Error('Email is required');
+
+    const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${process.env.NEXT_PUBLIC_CLIENT_URL}/reset-password`,
+    });
+
+    if (error) throw error;
+
+    res.status(200).json({ 
+      message: 'Password reset instructions have been sent to your email' 
+    });
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
   }
 });
 

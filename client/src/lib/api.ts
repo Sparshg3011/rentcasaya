@@ -169,6 +169,8 @@ const auth = {
     const userMode = localStorage.getItem('userMode');
     return api.post(`/api/${userMode}/auth/logout`);
   },
+  forgotPassword: (email: string, userType: 'tenant' | 'landlord') => 
+    publicApi.post(`/api/${userType}/forgot-password`, { email }),
 };
 
 // Tenant endpoints

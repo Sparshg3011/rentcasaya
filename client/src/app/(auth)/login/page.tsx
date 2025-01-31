@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Mail, Lock, Loader, Home, User as UserIcon } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import apiService from '@/lib/api';
 
 interface AuthResponseData {
@@ -15,7 +15,10 @@ export default function LoginPage() {
   const [userType, setUserType] = useState<'tenant' | 'landlord'>('tenant');
   const [error, setError] = useState<string | null>(null);
   const [password, setPassword] = useState('');
+  const [isForgotPassword, setIsForgotPassword] = useState(false);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   // Password validation states
   const [passwordValidation, setPasswordValidation] = useState({
@@ -25,6 +28,20 @@ export default function LoginPage() {
     hasSpecialChar: false,
     hasMinLength: false,
   });
+
+  useEffect(() => {
+    // Handle security errors from recovery flow
+    const errorCode = searchParams.get('error');
+    const errorMessage = searchParams.get('message');
+    
+    if (errorCode && errorMessage) {
+      setError(decodeURIComponent(errorMessage));
+      
+      // Clear error params from URL
+      const newUrl = window.location.pathname;
+      window.history.replaceState(null, '', newUrl);
+    }
+  }, [searchParams]);
 
   // Check password strength as user types
   const validatePassword = (value: string) => {
@@ -47,6 +64,28 @@ export default function LoginPage() {
     if (trueCount === 3) return { strength: 40, color: 'bg-orange-500' };
     if (trueCount === 4) return { strength: 80, color: 'bg-yellow-500' };
     return { strength: 100, color: 'bg-green-500' };
+  };
+
+  const handleForgotPassword = async (formData: FormData) => {
+    setIsLoading(true);
+    setError(null);
+    setSuccessMessage(null);
+    try {
+      const email = formData.get('email') as string;
+      if (!email) {
+        setError('Please enter your email address');
+        return;
+      }
+
+      await apiService.auth.forgotPassword(email, userType);
+      setSuccessMessage('Password reset instructions have been sent to your email');
+      setIsForgotPassword(false);
+    } catch (error: any) {
+      console.error('Forgot password error:', error);
+      setError(error.response?.data?.error || 'Failed to process password reset request');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleAction = async (formData: FormData) => {
@@ -149,6 +188,127 @@ export default function LoginPage() {
     }
   };
 
+  if (isForgotPassword) {
+    return (
+      <div className="min-h-screen flex items-center justify-center px-4 bg-gray-50">
+        <div className="w-full max-w-[400px] bg-white p-8 rounded-3xl shadow-sm">
+          {/* Header */}
+          <div className="text-center mb-8">
+            <h2 className="text-3xl font-semibold">Reset Password</h2>
+            <p className="mt-2 text-gray-600">
+              Enter your email address and we'll send you instructions to reset your password
+            </p>
+          </div>
+
+          {/* Error Message */}
+          {error && (
+            <div className="mb-4 p-4 bg-red-50 border border-red-200 text-red-600 rounded-lg">
+              <p className="font-medium mb-1">Error</p>
+              <p className="text-sm">{error}</p>
+            </div>
+          )}
+
+          {/* Success Message */}
+          {successMessage && (
+            <div className="mb-4 p-4 bg-green-50 border border-green-200 text-green-600 rounded-lg">
+              <p className="font-medium mb-1">Success</p>
+              <p className="text-sm">{successMessage}</p>
+            </div>
+          )}
+
+          {/* Form */}
+          <form onSubmit={(e) => {
+            e.preventDefault();
+            handleForgotPassword(new FormData(e.currentTarget));
+          }} className="space-y-6">
+            {/* User Type Selection */}
+            <div className="mb-6">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                I am a:
+              </label>
+              <div className="grid grid-cols-2 gap-4">
+                <button
+                  type="button"
+                  onClick={() => setUserType('tenant')}
+                  className={`p-4 rounded-lg border flex flex-col items-center gap-2 transition-all ${
+                    userType === 'tenant' 
+                      ? 'border-blue-600 bg-blue-50 shadow-sm' 
+                      : 'border-gray-200 hover:border-blue-600 hover:bg-gray-50'
+                  }`}
+                >
+                  <Home className={`w-6 h-6 ${userType === 'tenant' ? 'text-blue-600' : 'text-gray-400'}`} />
+                  <span className={`font-medium ${userType === 'tenant' ? 'text-blue-600' : 'text-gray-600'}`}>
+                    Tenant
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUserType('landlord')}
+                  className={`p-4 rounded-lg border flex flex-col items-center gap-2 transition-all ${
+                    userType === 'landlord' 
+                      ? 'border-blue-600 bg-blue-50 shadow-sm' 
+                      : 'border-gray-200 hover:border-blue-600 hover:bg-gray-50'
+                  }`}
+                >
+                  <UserIcon className={`w-6 h-6 ${userType === 'landlord' ? 'text-blue-600' : 'text-gray-400'}`} />
+                  <span className={`font-medium ${userType === 'landlord' ? 'text-blue-600' : 'text-gray-600'}`}>
+                    Landlord
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
+                Email
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <Mail className="h-5 w-5 text-gray-400" />
+                </div>
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  required
+                  className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+                  placeholder="Enter your email"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="w-full flex items-center justify-center px-4 py-2 border border-transparent rounded-lg shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isLoading ? (
+                <Loader className="w-5 h-5 animate-spin" />
+              ) : (
+                'Send Reset Instructions'
+              )}
+            </button>
+          </form>
+
+          {/* Footer */}
+          <div className="text-center mt-6">
+            <button
+              type="button"
+              onClick={() => {
+                setIsForgotPassword(false);
+                setError(null);
+                setSuccessMessage(null);
+              }}
+              className="text-blue-600 hover:text-blue-700 transition-colors"
+            >
+              Back to Login
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen flex items-center justify-center px-4 bg-gray-50">
       <div className="w-full max-w-[400px] bg-white p-8 rounded-3xl shadow-sm">
@@ -170,6 +330,14 @@ export default function LoginPage() {
           <div className="mb-4 p-4 bg-red-50 border border-red-200 text-red-600 rounded-lg">
             <p className="font-medium mb-1">Error</p>
             <p className="text-sm">{error}</p>
+          </div>
+        )}
+
+        {/* Success Message */}
+        {successMessage && (
+          <div className="mb-4 p-4 bg-green-50 border border-green-200 text-green-600 rounded-lg">
+            <p className="font-medium mb-1">Success</p>
+            <p className="text-sm">{successMessage}</p>
           </div>
         )}
 
@@ -360,6 +528,22 @@ export default function LoginPage() {
             )}
           </button>
         </form>
+
+        {/* Add Forgot Password link before the footer */}
+        {!isSignUp && (
+          <div className="text-center mt-4">
+            <button
+              type="button"
+              onClick={() => {
+                setIsForgotPassword(true);
+                setError(null);
+              }}
+              className="text-blue-600 hover:text-blue-700 transition-colors text-sm"
+            >
+              Forgot your password?
+            </button>
+          </div>
+        )}
 
         {/* Footer */}
         <div className="text-center mt-6">
