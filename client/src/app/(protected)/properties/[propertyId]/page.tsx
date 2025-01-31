@@ -11,6 +11,7 @@ import PropertyApplicationModal from '@/components/PropertyApplicationModal';
 import useFavorites from '@/hooks/useFavorites';
 import { useLoadScript, Autocomplete } from '@react-google-maps/api';
 import ImageGallery from '@/components/ui/ImageGallery';
+import { getImageUrl } from '@/utils/image';
 
 interface Application {
   id: string;
@@ -660,7 +661,7 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
                   }}
                 >
                   <img 
-                    src={photo}
+                    src={getImageUrl(photo)}
                     alt={`${property.address} - ${index + 1}`}
                     className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
                   />

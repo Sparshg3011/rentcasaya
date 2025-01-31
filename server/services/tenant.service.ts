@@ -25,11 +25,14 @@ import {
 } from './plaid.service';
 import { Tenant } from '@prisma/client';
 import { v4 as uuidv4 } from 'uuid';
+import { validateEmail, validatePassword, validatePhone, validateUrl, sanitizeInput } from '../utils/security';
+import { ensureStorageBuckets } from '../lib/supabase';
 
 // ---------- 1. AUTH ----------
 
 interface SignupPayload {
-  name: string;
+  firstName: string;
+  lastName: string;
   email: string;
   password: string;
 }
@@ -39,20 +42,42 @@ interface LoginPayload {
   password: string;
 }
 
-export async function signupTenant({ name, email, password }: SignupPayload) {
-  // 1. Supabase sign-up
-  const { data, error } = await supabase.auth.signUp({ email, password });
+export async function signupTenant({ firstName, lastName, email, password }: SignupPayload) {
+  // Validate input
+  validateEmail(email);
+  validatePassword(password);
+  const sanitizedFirstName = sanitizeInput(firstName);
+  const sanitizedLastName = sanitizeInput(lastName);
+
+  // Sign up with Supabase (let Supabase handle password hashing)
+  const { data, error } = await supabase.auth.signUp({ 
+    email, 
+    password,
+    options: {
+      data: {
+        firstName: sanitizedFirstName,
+        lastName: sanitizedLastName
+      }
+    }
+  });
   if (error) throw new Error(error.message);
   if (!data.user) throw new Error('No user returned from Supabase');
 
-  // 2. Create Tenant in DB
-  const tenant = await createTenant(data.user.id, name, email);
+  // Create Tenant in DB
+  const tenant = await createTenant(data.user.id, sanitizedFirstName, sanitizedLastName, email, false);
   return tenant;
 }
 
 export async function loginTenant({ email, password }: LoginPayload) {
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) throw new Error(error.message);
+  // Validate input
+  validateEmail(email);
+
+  // Sign in with Supabase (let Supabase handle password verification)
+  const { data, error } = await supabase.auth.signInWithPassword({ 
+    email, 
+    password
+  });
+  if (error) throw new Error('Invalid credentials');
   if (!data.session?.access_token) throw new Error('No access token returned from Supabase');
 
   return {
@@ -163,7 +188,20 @@ export async function updateTenantProfile(supabaseId: string, data: UpdateTenant
   };
 }
 
+const ALLOWED_FILE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'application/pdf'];
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+
+function validateFile(file: Express.Multer.File) {
+  if (!ALLOWED_FILE_TYPES.includes(file.mimetype)) {
+    throw new Error('Invalid file type. Only JPEG, PNG, GIF and PDF files are allowed.');
+  }
+  if (file.size > MAX_FILE_SIZE) {
+    throw new Error('File too large. Maximum size is 5MB.');
+  }
+}
+
 export async function uploadTenantProfileImage(supabaseId: string, file: Express.Multer.File, accessToken: string) {
+  validateFile(file);
   const tenant = await findTenantBySupabaseId(supabaseId);
   if (!tenant) throw new Error('Tenant not found');
 
@@ -180,34 +218,58 @@ export async function uploadTenantProfileImage(supabaseId: string, file: Express
     }
   );
 
-  // Create unique file path
-  const fileExt = file.originalname.split('.').pop();
-  const fileName = `${supabaseId}/profile.${fileExt}`;
+  // Sanitize filename and create unique path - ensure safe characters only
+  const fileExt = file.originalname.split('.').pop()?.toLowerCase();
+  const timestamp = Date.now();
+  const sanitizedFileName = `${supabaseId.replace(/[^a-zA-Z0-9-]/g, '')}/profile-${timestamp}.${fileExt}`;
 
   // Upload to Supabase storage with auth context
   const { data, error } = await userSupabase.storage
     .from('profile-images')
-    .upload(fileName, file.buffer, {
+    .upload(sanitizedFileName, file.buffer, {
       upsert: true,
-      contentType: file.mimetype
+      contentType: file.mimetype,
+      cacheControl: '3600'
     });
 
   if (error) {
     throw error;
   }
 
-  // Get public URL
-  const { data: { publicUrl } } = userSupabase.storage
+  // Get public URL with content security policy
+  const { data: urlData } = userSupabase.storage
     .from('profile-images')
-    .getPublicUrl(fileName);
+    .getPublicUrl(sanitizedFileName);
+
+  // Construct the transformed URL manually to ensure correct format
+  const baseUrl = urlData.publicUrl;
+  const transformedUrl = `${baseUrl}?width=800&height=800&resize=cover`;
+
+  // Delete old profile image if exists
+  if (tenant.profileImage) {
+    try {
+      const oldUrl = new URL(tenant.profileImage);
+      const oldPath = oldUrl.pathname.split('/profile-images/')[1];
+      if (oldPath) {
+        await userSupabase.storage
+          .from('profile-images')
+          .remove([oldPath]);
+      }
+    } catch (error) {
+      console.error('Error deleting old profile image:', error);
+    }
+  }
 
   // Update tenant profile with new image URL
   await prisma.tenant.update({
     where: { supabaseId },
-    data: { profileImage: publicUrl }
+    data: { 
+      profileImage: transformedUrl,
+      updatedAt: new Date()
+    }
   });
 
-  return { publicUrl };
+  return { publicUrl: transformedUrl };
 }
 
 export async function deleteTenantProfileImage(supabaseId: string) {
@@ -458,10 +520,15 @@ export async function uploadApplicationDocuments(
   form410File: Express.Multer.File,
   accessToken: string
 ) {
+  // Validate all files
+  [idFile, bankStatementFile, form410File].forEach(validateFile);
+
   const tenant = await findTenantBySupabaseId(supabaseId);
   if (!tenant) throw new Error('Tenant not found');
 
-  // Create a new Supabase client with the user's token
+  // Ensure storage buckets exist before uploading
+  await ensureStorageBuckets();
+
   const userSupabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -475,42 +542,43 @@ export async function uploadApplicationDocuments(
   );
 
   const uploadDocument = async (file: Express.Multer.File, docType: string) => {
-    const fileExt = file.originalname.split('.').pop();
-    const fileName = `${supabaseId}/${docType}.${fileExt}`;
+    const fileExt = file.originalname.split('.').pop()?.toLowerCase();
+    const sanitizedFileName = `${supabaseId}/${docType}-${Date.now()}.${fileExt}`;
 
-    const { error } = await userSupabase.storage
+    const { data, error } = await userSupabase.storage
       .from('application-documents')
-      .upload(fileName, file.buffer, {
+      .upload(sanitizedFileName, file.buffer, {
         upsert: true,
-        contentType: file.mimetype
+        contentType: file.mimetype,
+        cacheControl: '3600'
       });
 
-    if (error) {
-      throw error;
-    }
+    if (error) throw error;
 
     const { data: { publicUrl } } = userSupabase.storage
       .from('application-documents')
-      .getPublicUrl(fileName);
+      .getPublicUrl(sanitizedFileName);
 
     return publicUrl;
   };
 
-  // Upload all documents in parallel
-  const [idUrl, bankStatementUrl, form410Url] = await Promise.all([
-    uploadDocument(idFile, 'id'),
-    uploadDocument(bankStatementFile, 'bank-statement'),
-    uploadDocument(form410File, 'form-410')
-  ]);
+  try {
+    const [idUrl, bankStatementUrl, form410Url] = await Promise.all([
+      uploadDocument(idFile, 'id'),
+      uploadDocument(bankStatementFile, 'bank-statement'),
+      uploadDocument(form410File, 'form410')
+    ]);
 
-  return {
-    message: 'Documents uploaded successfully',
-    documents: {
-      id: idUrl,
-      bankStatement: bankStatementUrl,
-      form410: form410Url
-    }
-  };
+    return {
+      documents: {
+        id: idUrl,
+        bankStatement: bankStatementUrl,
+        form410: form410Url
+      }
+    };
+  } catch (error) {
+    throw new Error('Failed to upload application documents');
+  }
 }
 
 export async function updateApplicationDocuments(

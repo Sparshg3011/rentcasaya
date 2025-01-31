@@ -23,16 +23,23 @@ import { authenticateToken } from '../middleware/auth.middleware';
 import multer from 'multer';
 
 const router = Router();
-const upload = multer({
+
+const propertyPhotosUpload = multer({
+  storage: multer.memoryStorage(),
   limits: {
-    fileSize: 50 * 1024 * 1024 // 50MB limit per file
+    fileSize: 50 * 1024 * 1024 // 50MB limit for property photos
   }
-});
+}).array('photos', 10);
+const profileImageUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 5 * 1024 * 1024 // 5MB limit for profile images
+  }}).single('image');
 
 router.post('/signup', async (req, res) => {
   try {
-    const { name, email, password } = req.body;
-    const landlord = await signupLandlord({ name, email, password });
+    const { firstName, lastName, email, password } = req.body;
+    const landlord = await signupLandlord({ firstName, lastName, email, password });
     res.status(201).json({ 
       landlordId: landlord.supabaseId, 
       message: 'Signup successful. Please check your email to verify your account.' 
@@ -49,6 +56,19 @@ router.post('/login', async (req, res) => {
     res.status(200).json(result);
   } catch (err: any) {
     res.status(401).json({ error: err.message });
+  }
+});
+
+router.post('/auth/logout', authenticateToken, async (req, res) => {
+  try {
+    // Get the Supabase ID from the request header
+    const supabaseId = req.header('x-supabase-id');
+    if (!supabaseId) throw new Error('Missing Supabase ID');
+
+    // Return success response
+    res.status(200).json({ message: 'Logged out successfully' });
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
   }
 });
 
@@ -259,8 +279,27 @@ router.put('/bank-info', authenticateToken, async (req, res) => {
 });
 
 router.post('/profile-image', 
-  authenticateToken, 
-  upload.single('image'), 
+  authenticateToken,
+  (req, res, next) => {
+    profileImageUpload(req, res, function(err) {
+      if (err instanceof multer.MulterError) {
+        if (err.code === 'LIMIT_FILE_SIZE') {
+          return res.status(400).json({ 
+            error: 'Profile image too large. Maximum size is 5MB. Please try a smaller image.' 
+          });
+        }
+        return res.status(400).json({ 
+          error: `Upload error: ${err.message}` 
+        });
+      }
+      if (err) {
+        return res.status(400).json({ 
+          error: `Unknown upload error: ${err.message}` 
+        });
+      }
+      return next();
+    });
+  }, 
   async (req, res) => {
     try {
       const supabaseId = req.header('x-supabase-id');
@@ -322,7 +361,26 @@ router.get('/properties/:propertyId/applications', authenticateToken, async (req
 
 router.post('/properties/:propertyId/photos',
   authenticateToken,
-  upload.array('photos', 10), // Allow up to 10 photos with field name 'photos'
+  (req, res, next) => {
+    propertyPhotosUpload(req, res, function(err) {
+      if (err instanceof multer.MulterError) {
+        if (err.code === 'LIMIT_FILE_SIZE') {
+          return res.status(400).json({ 
+            error: 'File too large. Maximum size is 50MB per photo.' 
+          });
+        }
+        return res.status(400).json({ 
+          error: `Upload error: ${err.message}` 
+        });
+      }
+      if (err) {
+        return res.status(400).json({ 
+          error: `Unknown upload error: ${err.message}` 
+        });
+      }
+      return next();
+    });
+  },
   async (req, res) => {
     try {
       const supabaseId = req.header('x-supabase-id');

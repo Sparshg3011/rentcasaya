@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { getImageUrl } from '@/utils/image';
 
 interface ImageGalleryProps {
   images: string[];
@@ -35,7 +36,7 @@ export default function ImageGallery({ images, initialIndex = 0 }: ImageGalleryP
             data-image-index="0"
           >
             <img 
-              src={images[0]} 
+              src={getImageUrl(images[0])} 
               alt="Property"
               className="w-full h-full object-cover hover:opacity-95 transition-opacity"
             />
@@ -54,7 +55,7 @@ export default function ImageGallery({ images, initialIndex = 0 }: ImageGalleryP
                 data-image-index={index + 1}
               >
                 <img 
-                  src={image} 
+                  src={getImageUrl(image)} 
                   alt={`Property ${index + 2}`}
                   className="w-full h-full object-cover hover:opacity-95 transition-opacity"
                 />
@@ -111,7 +112,7 @@ export default function ImageGallery({ images, initialIndex = 0 }: ImageGalleryP
               onClick={(e) => e.stopPropagation()}
             >
               <img
-                src={images[currentIndex]}
+                src={getImageUrl(images[currentIndex])}
                 alt={`Property ${currentIndex + 1}`}
                 className="max-w-full max-h-full object-contain"
               />

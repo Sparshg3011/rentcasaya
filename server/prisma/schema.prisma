@@ -74,8 +74,7 @@ model Tenant {
   applications        Application[]
   favorites          Favorite[]
   payments           PaymentHistory[]
-  reviews            TenantReview[]
-
+  
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 
@@ -117,7 +116,6 @@ model Landlord {
   
   // Relations
   properties      Property[]
-  reviews         TenantReview[]
   
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -219,23 +217,6 @@ model ApplicationNote {
 
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
-
-  @@schema("public")
-}
-
-model TenantReview {
-  id          String    @id @default(uuid())
-  tenantId    String
-  landlordId  String
-  rating      Int       // 1-5 rating
-  content     String
-  
-  // Relations
-  tenant      Tenant    @relation(fields: [tenantId], references: [supabaseId], onDelete: Cascade)
-  landlord    Landlord  @relation(fields: [landlordId], references: [supabaseId], onDelete: Cascade)
-
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
 
   @@schema("public")
 }

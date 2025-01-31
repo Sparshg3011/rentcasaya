@@ -37,11 +37,17 @@ import { updateApplicationStatus } from '../models/property.model';
 
 const router = Router();
 const upload = multer();
+const profileImageUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 5 * 1024 * 1024 // 5MB limit for profile images
+  }
+}).single('image');
 
 router.post('/signup', async (req, res) => {
   try {
-    const { name, email, password } = req.body;
-    const tenant = await signupTenant({ name, email, password });
+    const { firstName, lastName, email, password } = req.body;
+    const tenant = await signupTenant({ firstName, lastName, email, password });
     res.status(201).json({ tenantId: tenant.supabaseId, message: 'Signup successful' });
   } catch (err: any) {
     res.status(400).json({ error: err.message });
@@ -55,6 +61,19 @@ router.post('/login', async (req, res) => {
     res.status(200).json(result);
   } catch (err: any) {
     res.status(401).json({ error: err.message });
+  }
+});
+
+router.post('/auth/logout', authenticateToken, async (req, res) => {
+  try {
+    // Get the Supabase ID from the request header
+    const supabaseId = req.header('x-supabase-id');
+    if (!supabaseId) throw new Error('Missing Supabase ID');
+
+    // Return success response
+    res.status(200).json({ message: 'Logged out successfully' });
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
   }
 });
 
@@ -95,8 +114,27 @@ router.put('/payment-info', authenticateToken, async (req, res) => {
 });
 
 router.post('/profile-image', 
-  authenticateToken, 
-  upload.single('image'), 
+  authenticateToken,
+  (req, res, next) => {
+    profileImageUpload(req, res, function(err) {
+      if (err instanceof multer.MulterError) {
+        if (err.code === 'LIMIT_FILE_SIZE') {
+          return res.status(400).json({ 
+            error: 'Profile image too large. Maximum size is 5MB. Please try a smaller image.' 
+          });
+        }
+        return res.status(400).json({ 
+          error: `Upload error: ${err.message}` 
+        });
+      }
+      if (err) {
+        return res.status(400).json({ 
+          error: `Unknown upload error: ${err.message}` 
+        });
+      }
+      return next();
+    });
+  }, 
   async (req, res) => {
     try {
       const supabaseId = req.header('x-supabase-id');

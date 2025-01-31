@@ -1,4 +1,6 @@
-export interface AddPropertyPayload {
+import { Prisma } from '@prisma/client';
+
+export type PropertyCreateData = {
   address: string;
   city: string;
   state: string;
@@ -12,7 +14,7 @@ export interface AddPropertyPayload {
   totalSquareFeet?: number;
   bedrooms: number;
   bathrooms: number;
-  roomDetails?: any;
+  roomDetails?: Prisma.InputJsonValue;
   hasParking: boolean;
   parkingSpaces?: number;
   heatingAndAC: string;
@@ -22,10 +24,10 @@ export interface AddPropertyPayload {
   isPetFriendly: boolean;
   hasBasement?: boolean;
   description?: string;
-  photos?: any;
-  lat?: number;
-  lng?: number;
-}
+  photos?: Prisma.InputJsonValue;
+};
+
+export type AddPropertyPayload = PropertyCreateData;
 
 export interface UpdatePropertyPayload {
   address?: string;

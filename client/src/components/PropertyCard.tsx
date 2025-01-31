@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { Bed, Bath, Home, Heart } from 'lucide-react';
 import Link from 'next/link';
 import { useFavorites } from '@/context/FavoritesContext';
+import { getImageUrl } from '@/utils/image';
 
 interface PropertyCardProps {
   property: {
@@ -13,8 +14,9 @@ interface PropertyCardProps {
     price: number;
     bedrooms: number;
     bathrooms?: number;
-    photos: string[] | null;
+    photos?: string[];
     type?: string;
+    isLeased?: boolean;
   };
 }
 
@@ -39,11 +41,11 @@ export default function PropertyCard({ property }: PropertyCardProps) {
   };
   
   return (
-    <Link href={`/properties/${id}`} className="block">
-      <div className="bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-lg transition-shadow">
-        <div className="relative h-48 w-full">
+    <Link href={`/properties/${id}`} className="block h-full">
+      <div className="bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-lg transition-shadow h-[250px] flex flex-col">
+        <div className="relative h-36 w-full flex-shrink-0">
           <Image
-            src={photos?.[0] || '/sample-house.jpg'}
+            src={photos && photos[0] ? getImageUrl(photos[0]) : '/sample-house.jpg'}
             alt={address}
             fill
             className="object-cover"
@@ -52,50 +54,32 @@ export default function PropertyCard({ property }: PropertyCardProps) {
             <button
               onClick={handleFavoriteClick}
               disabled={loading}
-              className={`absolute top-4 right-4 p-2 rounded-full ${
+              className={`absolute top-2 right-2 p-2 rounded-full ${
                 isPropertyFavorited(id)
                   ? 'bg-red-500 text-white'
                   : 'bg-white text-gray-600 hover:bg-gray-100'
               } transition-colors`}
             >
               <Heart
-                className={`w-5 h-5 ${isPropertyFavorited(id) ? 'fill-current' : ''}`}
+                className={`w-4 h-4 ${isPropertyFavorited(id) ? 'fill-current' : ''}`}
               />
             </button>
           )}
         </div>
-        
-        <div className="p-4">
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">{address}</h3>
-          
-          <div className="flex items-center gap-4 text-gray-600 mb-3">
+        <div className="p-3 flex-1 flex flex-col">
+          <h3 className="font-semibold text-base mb-1 line-clamp-1">{address}</h3>
+          <div className="flex items-center gap-4 text-gray-600 mb-1">
             <div className="flex items-center gap-1">
               <Bed className="w-4 h-4" />
-              <span>{bedrooms} bed{bedrooms > 1 ? 's' : ''}</span>
+              <span className="text-sm">{bedrooms}</span>
             </div>
-            
-            {bathrooms && (
-              <div className="flex items-center gap-1">
-                <Bath className="w-4 h-4" />
-                <span>{bathrooms.toFixed(1)} bath{bathrooms > 1 ? 's' : ''}</span>
-              </div>
-            )}
-            
-            {type && (
-              <div className="flex items-center gap-1">
-                <Home className="w-4 h-4" />
-                <span>{type}</span>
-              </div>
-            )}
+            <div className="flex items-center gap-1">
+              <Bath className="w-4 h-4" />
+              <span className="text-sm">{bathrooms?.toFixed(1) || 'N/A'}</span>
+            </div>
           </div>
-          
-          <div className="flex items-center justify-between">
-            <p className="text-xl font-bold text-blue-600">
-              ${price.toLocaleString()}/mo
-            </p>
-            <span className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
-              View Details
-            </span>
+          <div className="mt-auto">
+            <span className="font-bold text-lg text-blue-600">${price.toLocaleString()}/mo</span>
           </div>
         </div>
       </div>

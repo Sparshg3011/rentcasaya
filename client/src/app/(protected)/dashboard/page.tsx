@@ -12,6 +12,8 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import landlordApi, { Application as LandlordApplication, Property } from '@/lib/landlordApi';
 import tenantApi, { TenantApplication } from '@/lib/tenantApi';
+import { getImageUrl } from '@/utils/image';
+import PropertyCard from '@/components/PropertyCard';
 
 type Application = {
   id: string;
@@ -747,64 +749,11 @@ export default function DashboardPage() {
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {landlordProperties.map((property) => (
-                  <div 
-                    key={property.id}
-                    className="border border-gray-200 rounded-2xl overflow-hidden hover:border-blue-600 transition-colors"
-                  >
-                    <div className="relative aspect-[16/9] bg-gray-100">
-                      {property.photos && property.photos.length > 0 ? (
-                        <img
-                          src={property.photos[0]}
-                          alt={property.address}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-gray-400">
-                          No photos
-                        </div>
-                      )}
-                      <div className="absolute top-2 right-2">
-                        <span className={`px-3 py-1 rounded-full text-sm ${
-                          property.isLeased 
-                            ? 'bg-gray-100 text-gray-800' 
-                            : 'bg-green-100 text-green-800'
-                        }`}>
-                          {property.isLeased ? 'Leased' : 'Available'}
-                        </span>
-                      </div>
-                    </div>
-                    
-                    <div className="p-4">
-                      <h3 className="text-lg font-semibold text-gray-900 mb-2">{property.address}</h3>
-                      
-                      <div className="flex items-center gap-4 text-gray-600 mb-3">
-                        <div className="flex items-center gap-1">
-                          <Bed className="w-4 h-4" />
-                          <span>{property.bedrooms} bed{property.bedrooms > 1 ? 's' : ''}</span>
-                        </div>
-                        {property.bathrooms && (
-                          <div className="flex items-center gap-1">
-                            <Bath className="w-4 h-4" />
-                            <span>{property.bathrooms.toFixed(1)} bath{property.bathrooms > 1 ? 's' : ''}</span>
-                          </div>
-                        )}
-                      </div>
-                      
-                      <div className="flex items-center justify-between">
-                        <p className="text-xl font-bold text-blue-600">
-                          ${property.price.toLocaleString()}/mo
-                        </p>
-                        <Link
-                          href={`/properties/${property.id}`}
-                          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-                        >
-                          View Details
-                        </Link>
-                      </div>
-                    </div>
-                  </div>
-                ))}
+                {landlordProperties
+                  .filter(property => !property.isLeased)
+                  .map((property) => (
+                    <PropertyCard key={property.id} property={property} />
+                  ))}
               </div>
             )}
           </div>

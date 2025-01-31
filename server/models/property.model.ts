@@ -1,6 +1,7 @@
 // server/models/property.model.ts
 import { prisma } from './prisma';
 import { Prisma } from '@prisma/client';
+import { sanitizePropertyData } from '../utils/sanitization';
 
 type PropertyCreateData = {
   address: string;
@@ -29,37 +30,62 @@ type PropertyCreateData = {
   photos?: Prisma.InputJsonValue;
 };
 
+// Define what landlord data is safe to expose
+const safeLandlordSelect = {
+  firstName: true,
+  lastName: true,
+  email: true,
+  phone: true,
+  profileImage: true,
+  companyName: true,
+  websiteUrl: true,
+};
+
+// Define what tenant data is safe to expose
+const safeTenantSelect = {
+  firstName: true,
+  lastName: true,
+  email: true,
+  phone: true,
+  verified: true,
+  profileImage: true,
+  backgroundCheckStatus: true,
+} as const;
+
 export async function createProperty(landlordId: string, data: PropertyCreateData) {
+  // Sanitize input data
+  const sanitizedData = sanitizePropertyData(data);
+
   // Validate required fields
-  if (!data.propertyType || !['House', 'Apartment', 'Condo', 'Villa'].includes(data.propertyType)) {
+  if (!sanitizedData.propertyType || !['House', 'Apartment', 'Condo', 'Villa'].includes(sanitizedData.propertyType)) {
     throw new Error('Invalid property type');
   }
 
-  if (!data.style || !['Detached', 'Bungalow', '2 Storey', '3+ Storey'].includes(data.style)) {
+  if (!sanitizedData.style || !['Detached', 'Bungalow', '2 Storey', '3+ Storey'].includes(sanitizedData.style)) {
     throw new Error('Invalid property style');
   }
 
-  if (!data.heatingAndAC || !['Heating Only', 'AC Only', 'Both', 'None'].includes(data.heatingAndAC)) {
+  if (!sanitizedData.heatingAndAC || !['Heating Only', 'AC Only', 'Both', 'None'].includes(sanitizedData.heatingAndAC)) {
     throw new Error('Invalid heating and AC type');
   }
 
-  if (!data.laundryType || !['In-Unit', 'Shared', 'None'].includes(data.laundryType)) {
+  if (!sanitizedData.laundryType || !['In-Unit', 'Shared', 'None'].includes(sanitizedData.laundryType)) {
     throw new Error('Invalid laundry type');
   }
 
   // Validate parking spaces if parking is available
-  if (data.hasParking && !data.parkingSpaces) {
+  if (sanitizedData.hasParking && !sanitizedData.parkingSpaces) {
     throw new Error('Number of parking spaces is required when parking is available');
   }
 
   // Validate floor number for apartments and condos
-  if (['Apartment', 'Condo'].includes(data.propertyType) && data.floorNumber === undefined) {
+  if (['Apartment', 'Condo'].includes(sanitizedData.propertyType) && sanitizedData.floorNumber === undefined) {
     throw new Error('Floor number is required for apartments and condos');
   }
 
   return prisma.property.create({
     data: {
-      ...data,
+      ...sanitizedData,
       landlord: {
         connect: { supabaseId: landlordId }
       }
@@ -68,14 +94,12 @@ export async function createProperty(landlordId: string, data: PropertyCreateDat
       applications: {
         include: {
           tenant: {
-            select: {
-              firstName: true,
-              lastName: true,
-              email: true,
-              backgroundCheckStatus: true
-            }
+            select: safeTenantSelect
           }
         }
+      },
+      landlord: {
+        select: safeLandlordSelect
       }
     }
   });
@@ -194,15 +218,12 @@ export async function findPropertyByIdAndLandlord(propertyId: string, landlordId
       applications: {
         include: {
           tenant: {
-            select: {
-              firstName: true,
-              lastName: true,
-              email: true,
-              phone: true,
-              backgroundCheckStatus: true,
-            }
+            select: safeTenantSelect
           }
         }
+      },
+      landlord: {
+        select: safeLandlordSelect
       }
     }
   });
@@ -212,28 +233,18 @@ export async function findAllProperties() {
   return prisma.property.findMany({
     include: {
       landlord: {
-        select: {
-          firstName: true,
-          lastName: true,
-          email: true,
-          phone: true,
-        }
+        select: safeLandlordSelect
       }
     }
   });
 }
 
-export async function findPropertiesByFilter(whereClause: any) {
+export async function findPropertiesByFilter(whereClause: Prisma.PropertyWhereInput) {
   return prisma.property.findMany({
     where: whereClause,
     include: {
       landlord: {
-        select: {
-          firstName: true,
-          lastName: true,
-          email: true,
-          phone: true,
-        }
+        select: safeLandlordSelect
       }
     }
   });

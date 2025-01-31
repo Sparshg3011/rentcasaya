@@ -4,17 +4,16 @@ import type { AddPropertyPayload, UpdatePropertyPayload } from '../types/propert
 
 export async function createLandlord(
   supabaseId: string,
-  name: string,
+  firstName: string,
+  lastName: string,
   email: string,
   verified = false
 ) {
-  const [firstName, lastName] = name.split(' ');
-  
   return prisma.landlord.create({
     data: {
       supabaseId,
-      firstName: firstName || name,
-      lastName: lastName || '',
+      firstName,
+      lastName,
       email,
       verified,
       // Set default values

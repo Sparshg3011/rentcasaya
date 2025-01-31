@@ -19,6 +19,7 @@ export default function ProfilePage() {
   const [verificationStatus, setVerificationStatus] = useState<string | undefined>();
   const { userMode, isLoading } = useUserMode();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (userMode) {
@@ -67,6 +68,16 @@ export default function ProfilePage() {
     const file = event.target.files?.[0];
     if (!file) return;
 
+    // Reset error state
+    setError(null);
+
+    // Check file size before uploading
+    const MAX_SIZE = 5 * 1024 * 1024; // 5MB
+    if (file.size > MAX_SIZE) {
+      setError('Profile image too large. Maximum size is 5MB. Please try a smaller image.');
+      return;
+    }
+
     try {
       setUploadingImage(true);
       const formData = new FormData();
@@ -79,8 +90,9 @@ export default function ProfilePage() {
       }
       
       await fetchProfile();
-    } catch (error) {
-      console.error('Error uploading image:', error);
+    } catch (err: any) {
+      console.error('Error uploading image:', err);
+      setError(err.response?.data?.error || 'Failed to upload image. Please try again.');
     } finally {
       setUploadingImage(false);
     }
@@ -249,6 +261,13 @@ export default function ProfilePage() {
             Edit Profile
           </button>
         </div>
+
+        {/* Error Message */}
+        {error && (
+          <div className="mb-6 p-4 bg-red-50 border-l-4 border-red-500 text-red-700">
+            <p>{error}</p>
+          </div>
+        )}
 
         {/* Profile Content */}
         <div className="bg-white rounded-2xl shadow-sm overflow-hidden">

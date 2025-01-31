@@ -7,14 +7,18 @@ export async function findTenantBySupabaseId(supabaseId: string) {
   });
 }
 
-export async function createTenant(supabaseId: string, name: string, email: string, verified = false) {
-  const [firstName, lastName] = name.split(' ');
-  
+export async function createTenant(
+  supabaseId: string,
+  firstName: string,
+  lastName: string,
+  email: string,
+  verified = false
+) {
   return prisma.tenant.create({
     data: {
       supabaseId,
-      firstName: firstName || name, // fallback if no space in name
-      lastName: lastName || '',
+      firstName,
+      lastName,
       email,
       verified,
       // Set default values for required fields

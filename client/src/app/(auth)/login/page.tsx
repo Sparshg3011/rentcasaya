@@ -7,7 +7,6 @@ import apiService from '@/lib/api';
 
 interface AuthResponseData {
   token: string;
-  supabaseId?: string;
 }
 
 export default function LoginPage() {
@@ -15,7 +14,40 @@ export default function LoginPage() {
   const [isSignUp, setIsSignUp] = useState(false);
   const [userType, setUserType] = useState<'tenant' | 'landlord'>('tenant');
   const [error, setError] = useState<string | null>(null);
+  const [password, setPassword] = useState('');
   const router = useRouter();
+
+  // Password validation states
+  const [passwordValidation, setPasswordValidation] = useState({
+    hasUpperCase: false,
+    hasLowerCase: false,
+    hasNumber: false,
+    hasSpecialChar: false,
+    hasMinLength: false,
+  });
+
+  // Check password strength as user types
+  const validatePassword = (value: string) => {
+    setPassword(value);
+    setPasswordValidation({
+      hasUpperCase: /[A-Z]/.test(value),
+      hasLowerCase: /[a-z]/.test(value),
+      hasNumber: /[0-9]/.test(value),
+      hasSpecialChar: /[!@#$%^&*(),.?":{}|<>]/.test(value),
+      hasMinLength: value.length >= 8,
+    });
+  };
+
+  // Calculate overall password strength
+  const getPasswordStrength = () => {
+    const validations = Object.values(passwordValidation);
+    const trueCount = validations.filter(Boolean).length;
+    if (trueCount === 0) return { strength: 0, color: 'bg-gray-200' };
+    if (trueCount <= 2) return { strength: 20, color: 'bg-red-500' };
+    if (trueCount === 3) return { strength: 40, color: 'bg-orange-500' };
+    if (trueCount === 4) return { strength: 80, color: 'bg-yellow-500' };
+    return { strength: 100, color: 'bg-green-500' };
+  };
 
   const handleAction = async (formData: FormData) => {
     setIsLoading(true);
@@ -23,68 +55,95 @@ export default function LoginPage() {
     try {
       const email = formData.get('email') as string;
       const password = formData.get('password') as string;
-      const name = formData.get('name') as string;
+      const firstName = formData.get('firstName') as string;
+      const lastName = formData.get('lastName') as string;
 
       if (isSignUp) {
-        const response = userType === 'tenant' 
-          ? await apiService.auth.tenantSignup({ email, password, name })
-          : await apiService.auth.landlordSignup({ email, password, name });
+        // Validate password requirements before submitting
+        const isPasswordValid = Object.values(passwordValidation).every(Boolean);
+        if (!isPasswordValid) {
+          setError('Please ensure your password meets all requirements');
+          setIsLoading(false);
+          return;
+        }
 
-        console.log('Signup response:', response);
+        const signupData = {
+          email,
+          password,
+          firstName,
+          lastName,
+          userType: userType
+        };
 
-        if (response.status === 201 || (response.data && response.data.token)) {
-          if (response.data?.token) {
-            localStorage.setItem('token', response.data.token);
-            if (response.data.supabaseId) {
-              localStorage.setItem('supabaseId', response.data.supabaseId);
+        try {
+          const response = userType === 'tenant' 
+            ? await apiService.auth.tenantSignup(signupData)
+            : await apiService.auth.landlordSignup(signupData);
+
+          // If signup is successful (201 status)
+          if (response.status === 201) {
+            // Try to login automatically after successful signup
+            try {
+              const loginResponse = await (userType === 'tenant' 
+                ? apiService.auth.tenantLogin(email, password)
+                : apiService.auth.landlordLogin(email, password));
+
+              if (loginResponse.data?.token) {
+                localStorage.setItem('token', loginResponse.data.token);
+                localStorage.setItem('userMode', userType);
+                router.push('/dashboard');
+              } else {
+                setError('Account created successfully. Please log in.');
+                setIsSignUp(false); // Switch to login form
+              }
+            } catch (loginError) {
+              setError('Account created successfully. Please log in.');
+              setIsSignUp(false); // Switch to login form
             }
+          } else {
+            setError('Signup failed. Please try again.');
           }
-          localStorage.setItem('userMode', userType);
-          router.push('/dashboard');
-        } else {
-          setError('Invalid response from server');
+        } catch (error: any) {
+          console.error('Signup error:', error.response?.data);
+          
+          // Handle specific error cases
+          if (error.response?.data?.error?.includes('Unique constraint failed on the fields: (`email`)')) {
+            setError('An account with this email already exists. Please try logging in instead.');
+            // Optionally switch to login form
+            setIsSignUp(false);
+          } else {
+            setError(error.response?.data?.error || error.response?.data?.message || 'Failed to create account');
+          }
         }
       } else {
         try {
-          const response = userType === 'tenant'
-            ? await apiService.auth.tenantLogin(email, password)
-            : await apiService.auth.landlordLogin(email, password);
+          const response = await (userType === 'tenant' 
+            ? apiService.auth.tenantLogin(email, password)
+            : apiService.auth.landlordLogin(email, password));
 
-          if (response.data?.token) {
+          if (response.data.token) {
             localStorage.setItem('token', response.data.token);
-            if (response.data.supabaseId) {
-              localStorage.setItem('supabaseId', response.data.supabaseId);
-            }
-
-            try {
-              const profileResponse = userType === 'tenant'
-                ? await apiService.profiles.getTenantProfile()
-                : await apiService.profiles.getLandlordProfile();
-
-              if (profileResponse.data) {
-                localStorage.setItem('userMode', userType);
-                router.push(userType === 'tenant' ? '/properties' : '/dashboard');
-              } else {
-                localStorage.removeItem('token');
-                localStorage.removeItem('supabaseId');
-                setError(`This account is not registered as a ${userType}`);
-              }
-            } catch (profileError) {
-              localStorage.removeItem('token');
-              localStorage.removeItem('supabaseId');
-              setError(`This account is not registered as a ${userType}`);
-            }
+            localStorage.setItem('userMode', userType);
+            router.push('/dashboard');
           } else {
             setError('Invalid credentials');
           }
-        } catch (error) {
-          console.error('Login error:', error);
-          setError('Invalid credentials');
+        } catch (error: any) {
+          console.error('Login error details:', error.response?.data);
+          localStorage.removeItem('token');
+          setError(error.response?.data?.error || 'Invalid credentials');
         }
       }
     } catch (error: any) {
       console.error('Authentication error:', error);
-      setError(error.response?.data?.message || 'An error occurred during authentication');
+      console.error('Error response:', error.response?.data);
+      
+      // Show the specific error message from the server
+      const errorMessage = error.response?.data?.error || 
+                         error.response?.data?.message || 
+                         'An error occurred during authentication';
+      
+      setError(errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -108,8 +167,9 @@ export default function LoginPage() {
 
         {/* Error Message */}
         {error && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-600 rounded-lg text-sm">
-            {error}
+          <div className="mb-4 p-4 bg-red-50 border border-red-200 text-red-600 rounded-lg">
+            <p className="font-medium mb-1">Error</p>
+            <p className="text-sm">{error}</p>
           </div>
         )}
 
@@ -155,24 +215,44 @@ export default function LoginPage() {
             </div>
           </div>
 
-          {/* Name Field - Only show during signup */}
+          {/* Name Fields - Only show during signup */}
           {isSignUp && (
-            <div>
-              <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
-                Full Name
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <UserIcon className="h-5 w-5 text-gray-400" />
+            <div className="space-y-4">
+              <div>
+                <label htmlFor="firstName" className="block text-sm font-medium text-gray-700 mb-1">
+                  First Name
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <UserIcon className="h-5 w-5 text-gray-400" />
+                  </div>
+                  <input
+                    id="firstName"
+                    name="firstName"
+                    type="text"
+                    required
+                    className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+                    placeholder="Enter your first name"
+                  />
                 </div>
-                <input
-                  id="name"
-                  name="name"
-                  type="text"
-                  required
-                  className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
-                  placeholder="Enter your full name"
-                />
+              </div>
+              <div>
+                <label htmlFor="lastName" className="block text-sm font-medium text-gray-700 mb-1">
+                  Last Name
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <UserIcon className="h-5 w-5 text-gray-400" />
+                  </div>
+                  <input
+                    id="lastName"
+                    name="lastName"
+                    type="text"
+                    required
+                    className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+                    placeholder="Enter your last name"
+                  />
+                </div>
               </div>
             </div>
           )}
@@ -210,10 +290,61 @@ export default function LoginPage() {
                   name="password"
                   type="password"
                   required
-                  className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+                  value={password}
+                  onChange={(e) => validatePassword(e.target.value)}
+                  className={`block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent ${
+                    isSignUp && password && getPasswordStrength().strength === 100 ? 'border-green-500' : ''
+                  }`}
                   placeholder="Enter your password"
                 />
               </div>
+
+              {/* Password strength indicator and requirements - Only show during signup */}
+              {isSignUp && (
+                <div className="mt-2 space-y-2">
+                  {/* Strength bar */}
+                  <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
+                    <div 
+                      className={`h-full transition-all duration-300 ${getPasswordStrength().color}`}
+                      style={{ width: `${getPasswordStrength().strength}%` }}
+                    />
+                  </div>
+
+                  {/* Requirements list */}
+                  <div className="space-y-1 text-sm">
+                    <p className={`flex items-center gap-1 ${passwordValidation.hasMinLength ? 'text-green-600' : 'text-gray-500'}`}>
+                      <span className={`text-xs ${passwordValidation.hasMinLength ? 'text-green-600' : 'text-gray-400'}`}>
+                        {passwordValidation.hasMinLength ? '✓' : '○'}
+                      </span>
+                      At least 8 characters
+                    </p>
+                    <p className={`flex items-center gap-1 ${passwordValidation.hasUpperCase ? 'text-green-600' : 'text-gray-500'}`}>
+                      <span className={`text-xs ${passwordValidation.hasUpperCase ? 'text-green-600' : 'text-gray-400'}`}>
+                        {passwordValidation.hasUpperCase ? '✓' : '○'}
+                      </span>
+                      One uppercase letter
+                    </p>
+                    <p className={`flex items-center gap-1 ${passwordValidation.hasLowerCase ? 'text-green-600' : 'text-gray-500'}`}>
+                      <span className={`text-xs ${passwordValidation.hasLowerCase ? 'text-green-600' : 'text-gray-400'}`}>
+                        {passwordValidation.hasLowerCase ? '✓' : '○'}
+                      </span>
+                      One lowercase letter
+                    </p>
+                    <p className={`flex items-center gap-1 ${passwordValidation.hasNumber ? 'text-green-600' : 'text-gray-500'}`}>
+                      <span className={`text-xs ${passwordValidation.hasNumber ? 'text-green-600' : 'text-gray-400'}`}>
+                        {passwordValidation.hasNumber ? '✓' : '○'}
+                      </span>
+                      One number
+                    </p>
+                    <p className={`flex items-center gap-1 ${passwordValidation.hasSpecialChar ? 'text-green-600' : 'text-gray-500'}`}>
+                      <span className={`text-xs ${passwordValidation.hasSpecialChar ? 'text-green-600' : 'text-gray-400'}`}>
+                        {passwordValidation.hasSpecialChar ? '✓' : '○'}
+                      </span>
+                      One special character
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 

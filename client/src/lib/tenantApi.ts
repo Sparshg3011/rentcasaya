@@ -8,21 +8,13 @@ const api = axios.create({
   }
 });
 
-// Add request interceptor to include auth token and supabase ID
+// Add request interceptor to include auth token
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
-  const supabaseId = localStorage.getItem('supabaseId');
-  
   config.headers = config.headers || {};
-  
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
-  
-  if (supabaseId) {
-    config.headers['x-supabase-id'] = supabaseId;
-  }
-  
   return config;
 }, (error) => {
   return Promise.reject(error);

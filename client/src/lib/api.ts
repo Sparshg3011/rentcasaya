@@ -3,14 +3,14 @@ import type { TenantProfile } from '@/types/tenant';
 
 interface AuthResponseData {
   token: string;
-  supabaseId?: string;
 }
 
 interface UserData {
   email: string;
   password: string;
-  name?: string;
-  userType?: 'tenant' | 'landlord';
+  firstName: string;
+  lastName: string;
+  userType: 'tenant' | 'landlord';
 }
 
 export interface PropertyData {
@@ -118,20 +118,15 @@ const api = axios.create({
   }
 });
 
-// Add request interceptor to include auth token and supabase ID
+// Add request interceptor to include auth token
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
-  const supabaseId = localStorage.getItem('supabaseId');
   
   // Ensure headers object exists
-  config.headers = config.headers || {};
+    config.headers = config.headers || {};
   
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
-  }
-  
-  if (supabaseId) {
-    config.headers['x-supabase-id'] = supabaseId;
   }
   
   return config;
@@ -145,7 +140,6 @@ api.interceptors.response.use(
   error => {
     if (error.response?.status === 401) {
       localStorage.removeItem('token');
-      localStorage.removeItem('supabaseId');
       window.location.href = '/login';
     }
     return Promise.reject(error);
@@ -164,16 +158,16 @@ const publicApi = axios.create({
 // Auth endpoints
 const auth = {
   tenantLogin: (email: string, password: string) => 
-    api.post<AuthResponseData>('/api/tenant/login', { email, password }),
-  tenantSignup: (userData: UserData) => 
-    api.post<AuthResponseData>('/api/tenant/signup', { ...userData, userType: 'tenant' }),
+    publicApi.post<AuthResponseData>('/api/tenant/login', { email, password }),
+  tenantSignup: (userData: Omit<UserData, 'userType'>) => 
+    publicApi.post<AuthResponseData>('/api/tenant/signup', { ...userData, userType: 'tenant' }),
   landlordLogin: (email: string, password: string) => 
-    api.post<AuthResponseData>('/api/landlord/login', { email, password }),
-  landlordSignup: (userData: UserData) => 
-    api.post<AuthResponseData>('/api/landlord/signup', { ...userData, userType: 'landlord' }),
+    publicApi.post<AuthResponseData>('/api/landlord/login', { email, password }),
+  landlordSignup: (userData: Omit<UserData, 'userType'>) => 
+    publicApi.post<AuthResponseData>('/api/landlord/signup', { ...userData, userType: 'landlord' }),
   logout: () => {
     const userMode = localStorage.getItem('userMode');
-    return api.post(`/api/${userMode}/logout`);
+    return api.post(`/api/${userMode}/auth/logout`);
   },
 };
 
@@ -340,8 +334,8 @@ const landlords = {
 
 // Scoring endpoints
 const scoring = {
-  calculateScore: (supabaseId: string, propertyId: string) => 
-    api.post('/api/scoring/calculate-score', { supabaseId, propertyId }),
+  calculateScore: (propertyId: string) => 
+    api.post('/api/scoring/calculate-score', { propertyId }),
   checkCreditScore: () => 
     api.post('/api/scoring/check-credit-score'),
   checkCompatibility: (tenantId: string, propertyId: string) => 
