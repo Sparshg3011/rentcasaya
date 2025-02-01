@@ -47,11 +47,63 @@ const profileImageUpload = multer({
 
 router.post('/signup', async (req, res) => {
   try {
-    const { firstName, lastName, email, password } = req.body;
-    const tenant = await signupTenant({ firstName, lastName, email, password });
-    res.status(201).json({ tenantId: tenant.supabaseId, message: 'Signup successful' });
+    console.log('Received signup request with body:', {
+      ...req.body,
+      password: req.body.password ? '[REDACTED]' : undefined
+    });
+    
+    const { firstName, lastName, email, password, isOAuth } = req.body;
+    
+    // Validate required fields
+    if (!firstName || !lastName || !email) {
+      const missingFields = [];
+      if (!firstName) missingFields.push('firstName');
+      if (!lastName) missingFields.push('lastName');
+      if (!email) missingFields.push('email');
+      
+      console.error('Missing required fields:', missingFields);
+      return res.status(400).json({ 
+        error: `Missing required fields: ${missingFields.join(', ')}` 
+      });
+    }
+
+    // Only validate password for non-OAuth signups
+    if (!isOAuth && !password) {
+      console.error('Password required for non-OAuth signup');
+      return res.status(400).json({ 
+        error: 'Password is required for non-OAuth signup' 
+      });
+    }
+
+    // Get access token from Authorization header for OAuth signups
+    let accessToken;
+    if (isOAuth) {
+      const authHeader = req.header('Authorization');
+      if (!authHeader) {
+        console.error('No Authorization header for OAuth signup');
+        return res.status(400).json({ 
+          error: 'Authorization header is required for OAuth signup' 
+        });
+      }
+      accessToken = authHeader.replace('Bearer ', '');
+    }
+
+    console.log('Creating tenant with:', { 
+      firstName, 
+      lastName, 
+      email, 
+      hasPassword: !!password,
+      isOAuth,
+      hasAccessToken: !!accessToken
+    });
+    
+    const tenant = await signupTenant({ firstName, lastName, email, password, isOAuth }, accessToken);
+    console.log('Tenant created successfully:', tenant);
+    
+    return res.status(201).json({ tenantId: tenant.supabaseId, message: 'Signup successful' });
   } catch (err: any) {
-    res.status(400).json({ error: err.message });
+    console.error('Signup error:', err);
+    return res.status(400).json({ error: err.message });
   }
 });
 
@@ -59,9 +111,9 @@ router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
     const result = await loginTenant({ email, password });
-    res.status(200).json(result);
+    return res.status(200).json(result);
   } catch (err: any) {
-    res.status(401).json({ error: err.message });
+    return res.status(401).json({ error: err.message });
   }
 });
 
@@ -76,24 +128,22 @@ router.post('/forgot-password', async (req, res) => {
 
     if (error) throw error;
 
-    res.status(200).json({ 
+    return res.status(200).json({ 
       message: 'Password reset instructions have been sent to your email' 
     });
   } catch (err: any) {
-    res.status(400).json({ error: err.message });
+    return res.status(400).json({ error: err.message });
   }
 });
 
 router.post('/auth/logout', authenticateToken, async (req, res) => {
   try {
-    // Get the Supabase ID from the request header
     const supabaseId = req.header('x-supabase-id');
     if (!supabaseId) throw new Error('Missing Supabase ID');
 
-    // Return success response
-    res.status(200).json({ message: 'Logged out successfully' });
+    return res.status(200).json({ message: 'Logged out successfully' });
   } catch (err: any) {
-    res.status(400).json({ error: err.message });
+    return res.status(400).json({ error: err.message });
   }
 });
 
@@ -103,9 +153,9 @@ router.get('/profile', authenticateToken, async (req, res) => {
     if (!supabaseId) throw new Error('Missing Supabase ID');
 
     const profile = await getTenantProfile(supabaseId);
-    res.status(200).json(profile);
+    return res.status(200).json(profile);
   } catch (err: any) {
-    res.status(400).json({ error: err.message });
+    return res.status(400).json({ error: err.message });
   }
 });
 
@@ -115,9 +165,9 @@ router.put('/profile', authenticateToken, async (req, res) => {
     if (!supabaseId) throw new Error('Missing Supabase ID');
 
     const result = await updateTenantProfile(supabaseId, req.body);
-    res.status(200).json(result);
+    return res.status(200).json(result);
   } catch (err: any) {
-    res.status(400).json({ error: err.message });
+    return res.status(400).json({ error: err.message });
   }
 });
 
@@ -127,9 +177,9 @@ router.put('/payment-info', authenticateToken, async (req, res) => {
     if (!supabaseId) throw new Error('Missing Supabase ID');
 
     const result = await updateTenantPaymentInfo(supabaseId, req.body);
-    res.status(200).json(result);
+    return res.status(200).json(result);
   } catch (err: any) {
-    res.status(400).json({ error: err.message });
+    return res.status(400).json({ error: err.message });
   }
 });
 
@@ -166,9 +216,9 @@ router.post('/profile-image',
       if (!accessToken) throw new Error('No access token provided');
 
       const result = await uploadTenantProfileImage(supabaseId, req.file, accessToken);
-      res.status(200).json(result);
+      return res.status(200).json(result);
     } catch (err: any) {
-      res.status(400).json({ error: err.message });
+      return res.status(400).json({ error: err.message });
     }
 });
 
@@ -180,9 +230,9 @@ router.delete('/profile-image',
       if (!supabaseId) throw new Error('Missing Supabase ID');
 
       const result = await deleteTenantProfileImage(supabaseId);
-      res.status(200).json(result);
+      return res.status(200).json(result);
     } catch (err: any) {
-      res.status(400).json({ error: err.message });
+      return res.status(400).json({ error: err.message });
     }
 });
 
@@ -195,9 +245,9 @@ router.post('/favorites', authenticateToken, async (req, res) => {
     if (!propertyId) throw new Error('Missing propertyId');
 
     const result = await addToFavorites(supabaseId, propertyId);
-    res.status(200).json(result);
+    return res.status(200).json(result);
   } catch (err: any) {
-    res.status(400).json({ error: err.message });
+    return res.status(400).json({ error: err.message });
   }
 });
 

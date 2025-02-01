@@ -34,7 +34,8 @@ interface SignupPayload {
   firstName: string;
   lastName: string;
   email: string;
-  password: string;
+  password?: string;  // Make password optional
+  isOAuth?: boolean;  // Add isOAuth flag
 }
 
 interface LoginPayload {
@@ -42,30 +43,97 @@ interface LoginPayload {
   password: string;
 }
 
-export async function signupTenant({ firstName, lastName, email, password }: SignupPayload) {
-  // Validate input
-  validateEmail(email);
-  validatePassword(password);
-  const sanitizedFirstName = sanitizeInput(firstName);
-  const sanitizedLastName = sanitizeInput(lastName);
-
-  // Sign up with Supabase (let Supabase handle password hashing)
-  const { data, error } = await supabase.auth.signUp({ 
+export async function signupTenant({ firstName, lastName, email, password, isOAuth }: SignupPayload, accessToken?: string) {
+  console.log('Starting tenant signup with data:', { 
+    firstName, 
+    lastName, 
     email, 
-    password,
-    options: {
-      data: {
-        firstName: sanitizedFirstName,
-        lastName: sanitizedLastName
-      }
-    }
+    hasPassword: !!password, 
+    isOAuth,
+    hasAccessToken: !!accessToken
   });
-  if (error) throw new Error(error.message);
-  if (!data.user) throw new Error('No user returned from Supabase');
+  
+  try {
+    // Validate input
+    validateEmail(email);
+    
+    const sanitizedFirstName = sanitizeInput(firstName);
+    const sanitizedLastName = sanitizeInput(lastName);
 
-  // Create Tenant in DB
-  const tenant = await createTenant(data.user.id, sanitizedFirstName, sanitizedLastName, email, false);
-  return tenant;
+    let userData;
+    
+    try {
+      if (!isOAuth && password) {
+        console.log('Performing regular email/password signup');
+        const { data, error } = await supabase.auth.signUp({ 
+          email, 
+          password,
+          options: {
+            data: {
+              firstName: sanitizedFirstName,
+              lastName: sanitizedLastName
+            }
+          }
+        });
+        if (error) {
+          console.error('Supabase signUp error:', error);
+          throw error;
+        }
+        if (!data.user) {
+          console.error('No user returned from Supabase signUp');
+          throw new Error('No user returned from Supabase');
+        }
+        userData = data.user;
+      } else {
+        console.log('Performing OAuth signup, using provided access token');
+        if (!accessToken) {
+          console.error('No access token provided for OAuth signup');
+          throw new Error('Access token is required for OAuth signup');
+        }
+
+        // Get user data using the provided access token
+        const { data: { user }, error: userError } = await supabase.auth.getUser(accessToken);
+        if (userError) {
+          console.error('Error getting user with token:', userError);
+          throw userError;
+        }
+        if (!user) {
+          console.error('No user found with provided token');
+          throw new Error('No authenticated user found');
+        }
+        userData = user;
+        console.log('Found OAuth user:', { 
+          id: user.id, 
+          email: user.email,
+          metadata: user.user_metadata 
+        });
+      }
+
+      try {
+        // Check if tenant already exists
+        const existingTenant = await findTenantBySupabaseId(userData.id);
+        if (existingTenant) {
+          console.log('Tenant already exists:', existingTenant);
+          return existingTenant;
+        }
+
+        // Create new tenant
+        console.log('Creating new tenant record for user:', userData.id);
+        const tenant = await createTenant(userData.id, sanitizedFirstName, sanitizedLastName, email, false);
+        console.log('Tenant created successfully:', tenant);
+        return tenant;
+      } catch (error: any) {
+        console.error('Error in tenant database operation:', error);
+        throw error;
+      }
+    } catch (error: any) {
+      console.error('Error in Supabase auth flow:', error);
+      throw error;
+    }
+  } catch (error: any) {
+    console.error('Error in signupTenant:', error);
+    throw error;
+  }
 }
 
 export async function loginTenant({ email, password }: LoginPayload) {
@@ -79,6 +147,12 @@ export async function loginTenant({ email, password }: LoginPayload) {
   });
   if (error) throw new Error('Invalid credentials');
   if (!data.session?.access_token) throw new Error('No access token returned from Supabase');
+
+  // Verify user exists in tenant table
+  const tenant = await findTenantBySupabaseId(data.user.id);
+  if (!tenant) {
+    throw new Error('Account not found. Please sign up as a tenant first.');
+  }
 
   return {
     token: data.session.access_token,
@@ -599,7 +673,7 @@ export async function updateApplicationDocuments(
   });
 
   if (!application) throw new Error('Application not found');
-  if (application.tenantId !== tenant.supabaseId) throw new Error('Application does not belong to this tenant');
+  if (application.tenantId !== supabaseId) throw new Error('Application does not belong to this tenant');
   if (application.status !== 'Pending') throw new Error('Can only update documents for pending applications');
 
   // Create a new Supabase client with the user's token

@@ -24,30 +24,97 @@ import { sanitizeLandlordProfileData, sanitizeLandlordBankData } from '../utils/
 
 // ---------- 1. AUTH ----------
 
-export async function signupLandlord({ firstName, lastName, email, password }: LandlordAuthPayload) {
-  // Validate input
-  validateEmail(email);
-  validatePassword(password);
-  const sanitizedFirstName = sanitizeInput(firstName);
-  const sanitizedLastName = sanitizeInput(lastName);
-
-  // Sign up with Supabase (let Supabase handle password hashing)
-  const { data, error } = await supabase.auth.signUp({ 
+export async function signupLandlord({ firstName, lastName, email, password, isOAuth }: LandlordAuthPayload, accessToken?: string) {
+  console.log('Starting landlord signup with data:', { 
+    firstName, 
+    lastName, 
     email, 
-    password,
-    options: {
-      data: {
-        firstName: sanitizedFirstName,
-        lastName: sanitizedLastName
-      }
-    }
+    hasPassword: !!password, 
+    isOAuth,
+    hasAccessToken: !!accessToken
   });
-  if (error) throw new Error(error.message);
-  if (!data.user) throw new Error('No user returned from Supabase');
+  
+  try {
+    // Validate input
+    validateEmail(email);
+    
+    const sanitizedFirstName = sanitizeInput(firstName);
+    const sanitizedLastName = sanitizeInput(lastName);
 
-  // Create Landlord in DB
-  const landlord = await createLandlord(data.user.id, sanitizedFirstName, sanitizedLastName, email);
-  return landlord;
+    let userData;
+    
+    try {
+      if (!isOAuth && password) {
+        console.log('Performing regular email/password signup');
+        const { data, error } = await supabase.auth.signUp({ 
+          email, 
+          password,
+          options: {
+            data: {
+              firstName: sanitizedFirstName,
+              lastName: sanitizedLastName
+            }
+          }
+        });
+        if (error) {
+          console.error('Supabase signUp error:', error);
+          throw error;
+        }
+        if (!data.user) {
+          console.error('No user returned from Supabase signUp');
+          throw new Error('No user returned from Supabase');
+        }
+        userData = data.user;
+      } else {
+        console.log('Performing OAuth signup, using provided access token');
+        if (!accessToken) {
+          console.error('No access token provided for OAuth signup');
+          throw new Error('Access token is required for OAuth signup');
+        }
+
+        // Get user data using the provided access token
+        const { data: { user }, error: userError } = await supabase.auth.getUser(accessToken);
+        if (userError) {
+          console.error('Error getting user with token:', userError);
+          throw userError;
+        }
+        if (!user) {
+          console.error('No user found with provided token');
+          throw new Error('No authenticated user found');
+        }
+        userData = user;
+        console.log('Found OAuth user:', { 
+          id: user.id, 
+          email: user.email,
+          metadata: user.user_metadata 
+        });
+      }
+
+      try {
+        // Check if landlord already exists
+        const existingLandlord = await findLandlordBySupabaseId(userData.id);
+        if (existingLandlord) {
+          console.log('Landlord already exists:', existingLandlord);
+          return existingLandlord;
+        }
+
+        // Create new landlord
+        console.log('Creating new landlord record for user:', userData.id);
+        const landlord = await createLandlord(userData.id, sanitizedFirstName, sanitizedLastName, email, false);
+        console.log('Landlord created successfully:', landlord);
+        return landlord;
+      } catch (error: any) {
+        console.error('Error in landlord database operation:', error);
+        throw error;
+      }
+    } catch (error: any) {
+      console.error('Error in Supabase auth flow:', error);
+      throw error;
+    }
+  } catch (error: any) {
+    console.error('Error in signupLandlord:', error);
+    throw error;
+  }
 }
 
 interface LoginPayload {
@@ -66,6 +133,12 @@ export async function loginLandlord({ email, password }: LoginPayload) {
   });
   if (error) throw new Error('Invalid credentials');
   if (!data.session?.access_token) throw new Error('No access token returned from Supabase');
+
+  // Verify user exists in landlord table
+  const landlord = await findLandlordBySupabaseId(data.user.id);
+  if (!landlord) {
+    throw new Error('Account not found. Please sign up as a landlord first.');
+  }
 
   return {
     token: data.session.access_token,

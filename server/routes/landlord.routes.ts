@@ -39,14 +39,81 @@ const profileImageUpload = multer({
 
 router.post('/signup', async (req, res) => {
   try {
-    const { firstName, lastName, email, password } = req.body;
-    const landlord = await signupLandlord({ firstName, lastName, email, password });
-    res.status(201).json({ 
+    console.log('Received landlord signup request with:', {
+      body: {
+        ...req.body,
+        password: req.body.password ? '[REDACTED]' : undefined
+      },
+      headers: {
+        authorization: req.header('Authorization') ? 'Bearer [REDACTED]' : undefined,
+        'content-type': req.header('Content-Type'),
+      }
+    });
+    
+    const { firstName, lastName, email, password, isOAuth } = req.body;
+    
+    // Validate required fields
+    if (!firstName || !lastName || !email) {
+      const missingFields = [];
+      if (!firstName) missingFields.push('firstName');
+      if (!lastName) missingFields.push('lastName');
+      if (!email) missingFields.push('email');
+      
+      console.error('Missing required fields:', missingFields);
+      return res.status(400).json({ 
+        error: `Missing required fields: ${missingFields.join(', ')}` 
+      });
+    }
+
+    // Only validate password for non-OAuth signups
+    if (!isOAuth && !password) {
+      console.error('Password required for non-OAuth signup');
+      return res.status(400).json({ 
+        error: 'Password is required for non-OAuth signup' 
+      });
+    }
+
+    // Get access token from Authorization header for OAuth signups
+    let accessToken;
+    if (isOAuth) {
+      const authHeader = req.header('Authorization');
+      if (!authHeader) {
+        console.error('No Authorization header for OAuth signup');
+        return res.status(400).json({ 
+          error: 'Authorization header is required for OAuth signup' 
+        });
+      }
+      accessToken = authHeader.replace('Bearer ', '');
+      console.log('Got access token for OAuth signup');
+    }
+
+    console.log('Creating landlord with:', { 
+      firstName, 
+      lastName, 
+      email, 
+      hasPassword: !!password,
+      isOAuth,
+      hasAccessToken: !!accessToken
+    });
+    
+    const landlord = await signupLandlord({ firstName, lastName, email, password, isOAuth }, accessToken);
+    console.log('Landlord created successfully:', {
+      supabaseId: landlord.supabaseId,
+      email: landlord.email
+    });
+    
+    return res.status(201).json({ 
       landlordId: landlord.supabaseId, 
-      message: 'Signup successful. Please check your email to verify your account.' 
+      message: 'Signup successful',
+      token: accessToken // Return the token for OAuth signups
     });
   } catch (err: any) {
-    res.status(400).json({ error: err.message });
+    console.error('Landlord signup error:', {
+      message: err.message,
+      stack: err.stack,
+      details: err.details || err.error || err
+    });
+    return res.status(400).json({ error: err.message });
   }
 });
 

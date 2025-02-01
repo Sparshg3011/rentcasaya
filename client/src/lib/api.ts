@@ -5,12 +5,13 @@ interface AuthResponseData {
   token: string;
 }
 
-interface UserData {
+export interface UserData {
   email: string;
-  password: string;
+  password?: string;
   firstName: string;
   lastName: string;
   userType: 'tenant' | 'landlord';
+  isOAuth?: boolean;
 }
 
 export interface PropertyData {
@@ -159,12 +160,50 @@ const publicApi = axios.create({
 const auth = {
   tenantLogin: (email: string, password: string) => 
     publicApi.post<AuthResponseData>('/api/tenant/login', { email, password }),
-  tenantSignup: (userData: Omit<UserData, 'userType'>) => 
-    publicApi.post<AuthResponseData>('/api/tenant/signup', { ...userData, userType: 'tenant' }),
+  tenantSignup: (userData: UserData) => {
+    const accessToken = localStorage.getItem('sb-manyzxfbauebqzjmfkti-auth-token');
+    const token = accessToken ? JSON.parse(accessToken).access_token : null;
+    
+    // Ensure userType and isOAuth are included
+    const signupData = {
+      ...userData,
+      userType: 'tenant',
+      isOAuth: !userData.password
+    };
+    
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json'
+    };
+
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    
+    return publicApi.post<AuthResponseData>('/api/tenant/signup', signupData, { headers });
+  },
   landlordLogin: (email: string, password: string) => 
     publicApi.post<AuthResponseData>('/api/landlord/login', { email, password }),
-  landlordSignup: (userData: Omit<UserData, 'userType'>) => 
-    publicApi.post<AuthResponseData>('/api/landlord/signup', { ...userData, userType: 'landlord' }),
+  landlordSignup: (userData: UserData) => {
+    const accessToken = localStorage.getItem('sb-manyzxfbauebqzjmfkti-auth-token');
+    const token = accessToken ? JSON.parse(accessToken).access_token : null;
+    
+    // Ensure userType and isOAuth are included
+    const signupData = {
+      ...userData,
+      userType: 'landlord',
+      isOAuth: !userData.password
+    };
+    
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json'
+    };
+
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    
+    return publicApi.post<AuthResponseData>('/api/landlord/signup', signupData, { headers });
+  },
   logout: () => {
     const userMode = localStorage.getItem('userMode');
     return api.post(`/api/${userMode}/auth/logout`);
