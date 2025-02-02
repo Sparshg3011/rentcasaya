@@ -4,27 +4,28 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Bucket } from '@supabase/storage-js';
 
-export function createSupabaseClient() {
+export function createSupabaseClient(useServiceRole: boolean = false) {
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    useServiceRole ? process.env.SUPABASE_SERVICE_ROLE_KEY! : process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   );
 }
 
-// Export a default instance for general use
+// Export a default instance for general use (with anon key)
 export const supabase = createSupabaseClient();
 
 export async function ensureStorageBuckets() {
   try {
-    const supabase = createSupabaseClient();
+    // Use service role for admin operations
+    const adminSupabase = createSupabaseClient(true);
     
     // Check if profile-images bucket exists
-    const { data: buckets } = await supabase.storage.listBuckets();
+    const { data: buckets } = await adminSupabase.storage.listBuckets();
     
     // Create profile-images bucket if it doesn't exist
     const profileImagesBucket = buckets?.find((b: Bucket) => b.name === 'profile-images'); 
     if (!profileImagesBucket) {
-      const { error } = await supabase.storage.createBucket('profile-images', {
+      const { error } = await adminSupabase.storage.createBucket('profile-images', {
         public: true,
         allowedMimeTypes: ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
         fileSizeLimit: 5 * 1024 * 1024 // 5MB
@@ -40,7 +41,7 @@ export async function ensureStorageBuckets() {
     // Create property-photos bucket if it doesn't exist
     const propertyPhotosBucket = buckets?.find((b: Bucket) => b.name === 'property-photos');
     if (!propertyPhotosBucket) {
-      const { error } = await supabase.storage.createBucket('property-photos', {
+      const { error } = await adminSupabase.storage.createBucket('property-photos', {
         public: true,
         allowedMimeTypes: ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
         fileSizeLimit: 50 * 1024 * 1024 // 50MB
@@ -56,7 +57,7 @@ export async function ensureStorageBuckets() {
     // Create application-documents bucket if it doesn't exist
     const applicationDocsBucket = buckets?.find((b: Bucket) => b.name === 'application-documents');
     if (!applicationDocsBucket) {
-      const { error } = await supabase.storage.createBucket('application-documents', {
+      const { error } = await adminSupabase.storage.createBucket('application-documents', {
         public: true,
         allowedMimeTypes: [
           'application/pdf',

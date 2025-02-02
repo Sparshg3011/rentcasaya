@@ -641,12 +641,13 @@ export async function uploadApplicationDocuments(
   );
 
   const uploadDocument = async (file: Express.Multer.File, docType: string) => {
-    const fileExt = file.originalname.split('.').pop()?.toLowerCase();
-    const sanitizedFileName = `${supabaseId}/${docType}-${Date.now()}.${fileExt}`;
+    const fileExt = file.originalname.split('.').pop()?.toLowerCase() || '';
+    // Ensure clean path structure matching RLS policy
+    const fileName = `${supabaseId}/${docType}-${Date.now()}.${fileExt}`.replace(/[^a-zA-Z0-9-_./]/g, '');
 
     const { data, error } = await userSupabase.storage
       .from('application-documents')
-      .upload(sanitizedFileName, file.buffer, {
+      .upload(fileName, file.buffer, {
         upsert: true,
         contentType: file.mimetype,
         cacheControl: '3600'
@@ -656,7 +657,7 @@ export async function uploadApplicationDocuments(
 
     const { data: { publicUrl } } = userSupabase.storage
       .from('application-documents')
-      .getPublicUrl(sanitizedFileName);
+      .getPublicUrl(fileName);
 
     return publicUrl;
   };
