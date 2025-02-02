@@ -171,6 +171,10 @@ export async function getTenantProfile(supabaseId: string) {
   const rejected = await countApplications(supabaseId, 'Rejected');
   const completed = await countApplications(supabaseId, 'Approved');
 
+  // Get primary bank account from bankAccounts JSON array if it exists
+  const bankAccounts = (tenant as any).bankAccounts as any[] | null;
+  const primaryAccount = bankAccounts?.find(acc => acc.subtype === 'checking') || bankAccounts?.[0];
+
   return {
     tenantId: supabaseId,
     firstName: tenant.firstName,
@@ -202,12 +206,33 @@ export async function getTenantProfile(supabaseId: string) {
       preferredMoveInDate: tenant.preferredMoveInDate,
       bio: tenant.bio,
     },
+    // Bank account details
+    bankName: primaryAccount?.name || null,
+    bankAccountType: primaryAccount?.subtype || null,
+    bankAccountBalance: primaryAccount?.balances?.current || null,
+    bankAccountMask: primaryAccount?.mask || null,
+    plaidInstitutionName: (tenant as any).plaidInstitutionName,
+    
+    // Verification statuses and details
     verifications: {
       identity: tenant.identityVerified,
       income: Boolean(tenant.verifiedIncome),
       bankAccount: tenant.bankAccountVerified,
       lastVerified: tenant.plaidVerifiedAt?.toISOString(),
     },
+    
+    // Verified information
+    verifiedFirstName: tenant.verifiedFirstName,
+    verifiedLastName: tenant.verifiedLastName,
+    verifiedEmail: tenant.verifiedEmail,
+    verifiedPhone: tenant.verifiedPhone,
+    verifiedIncome: tenant.verifiedIncome,
+    incomeVerifiedAt: tenant.incomeVerifiedAt?.toISOString(),
+    identityVerifiedAt: tenant.identityVerifiedAt?.toISOString(),
+    bankAccountVerifiedAt: tenant.bankAccountVerifiedAt?.toISOString(),
+    plaidVerifiedAt: tenant.plaidVerifiedAt?.toISOString(),
+    
+    // Application counts
     applications: {
       ongoing,
       rejected,
@@ -868,51 +893,67 @@ export async function getVerificationStatus(supabaseId: string) {
   const tenant = await findTenantBySupabaseId(supabaseId);
   if (!tenant) throw new Error('Tenant not found');
 
-  const result = await prisma.tenant.findUnique({
-    where: { supabaseId },
-    select: {
-      plaidVerified: true,
-      plaidVerifiedAt: true,
-      identityVerified: true,
-      identityVerifiedAt: true,
-      bankAccountVerified: true,
-      bankAccountVerifiedAt: true,
-      verifiedIncome: true,
-      incomeVerifiedAt: true,
-      verifiedFirstName: true,
-      verifiedLastName: true,
-      verifiedEmail: true,
-      verifiedPhone: true,
-      bankName: true,
-      bankAccountType: true,
-      bankAccountBalance: true,
-      bankAccountMask: true,
-    }
-  });
+  // Use raw query to get all verification fields including JSON
+  const result = await prisma.$queryRaw`
+    SELECT 
+      "plaidVerified",
+      "plaidVerifiedAt",
+      "identityVerified",
+      "identityVerifiedAt",
+      "bankAccountVerified",
+      "bankAccountVerifiedAt",
+      "verifiedIncome",
+      "incomeVerifiedAt",
+      "verifiedFirstName",
+      "verifiedLastName",
+      "verifiedEmail",
+      "verifiedPhone",
+      "bankAccounts",
+      "plaidItemId",
+      "plaidInstitutionId",
+      "plaidInstitutionName"
+    FROM "Tenant"
+    WHERE "supabaseId" = ${supabaseId}
+  ` as any;
 
-  if (!result) throw new Error('Failed to fetch verification status');
+  if (!result?.[0]) throw new Error('Failed to fetch verification status');
+
+  const data = result[0];
+  
+  // Get primary bank account from bankAccounts JSON array
+  const bankAccounts = (data.bankAccounts as any[] | null) || [];
+  const primaryAccount = bankAccounts.find(acc => acc.subtype === 'checking') || bankAccounts[0];
 
   return {
-    plaidVerified: Boolean(result.plaidVerified),
-    plaidVerifiedAt: result.plaidVerifiedAt,
-    identityVerified: Boolean(result.identityVerified),
-    identityVerifiedAt: result.identityVerifiedAt,
-    bankAccountVerified: Boolean(result.bankAccountVerified),
-    bankAccountVerifiedAt: result.bankAccountVerifiedAt,
-    verifiedIncome: result.verifiedIncome,
-    incomeVerifiedAt: result.incomeVerifiedAt,
+    plaidVerified: Boolean(data.plaidVerified),
+    plaidVerifiedAt: data.plaidVerifiedAt,
+    identityVerified: Boolean(data.identityVerified),
+    identityVerifiedAt: data.identityVerifiedAt,
+    bankAccountVerified: Boolean(data.bankAccountVerified),
+    bankAccountVerifiedAt: data.bankAccountVerifiedAt,
+    verifiedIncome: data.verifiedIncome,
+    incomeVerifiedAt: data.incomeVerifiedAt,
     identity: {
-      firstName: result.verifiedFirstName,
-      lastName: result.verifiedLastName,
-      email: result.verifiedEmail,
-      phone: result.verifiedPhone,
+      firstName: data.verifiedFirstName,
+      lastName: data.verifiedLastName,
+      email: data.verifiedEmail,
+      phone: data.verifiedPhone,
     },
-    bankAccount: {
-      bankName: result.bankName,
-      accountType: result.bankAccountType,
-      balance: result.bankAccountBalance,
-      accountMask: result.bankAccountMask,
-    }
+    bankAccount: primaryAccount ? {
+      bankName: primaryAccount.name,
+      accountType: primaryAccount.subtype,
+      balance: primaryAccount.balances?.current,
+      accountMask: primaryAccount.mask,
+      ownerName: primaryAccount.ownerName,
+      routingNumber: primaryAccount.routing_number,
+      accountNumberMask: primaryAccount.account_number_mask,
+    } : null,
+    plaidInfo: {
+      itemId: data.plaidItemId,
+      institutionId: data.plaidInstitutionId,
+      institutionName: data.plaidInstitutionName,
+    },
+    allBankAccounts: bankAccounts
   };
 }
 

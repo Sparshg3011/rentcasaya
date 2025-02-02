@@ -51,6 +51,7 @@ export interface PropertyResponse extends PropertyData {
 }
 
 export interface LandlordProfile {
+  type: 'landlord';
   landlordId: string;
   firstName: string;
   lastName: string;

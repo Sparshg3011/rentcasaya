@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
-import { User, X, Camera, Briefcase, Phone, Mail, MapPin, Calendar, DollarSign, FileText, Link as LinkIcon, Shield } from 'lucide-react';
+import { User, X, Camera, Briefcase, Phone, Mail, MapPin, Calendar, DollarSign, FileText, Link as LinkIcon, Shield, CheckCircle2, XCircle, Building2 } from 'lucide-react';
 import apiService from '@/lib/api';
 import type { LandlordProfile, PropertyResponse, VerificationStatusResponse } from '@/lib/api';
 import type { TenantProfile } from '@/types/tenant';
@@ -9,6 +9,24 @@ import useUserMode from '@/hooks/useUserMode';
 import EditTenantProfileModal from '@/components/EditTenantProfileModal';
 import EditLandlordProfileModal from '@/components/EditLandlordProfileModal';
 import PlaidVerificationButton from '@/components/PlaidVerificationButton';
+import { Card } from '@/components/ui/card';
+import VerificationStatus from '@/components/VerificationStatus';
+
+interface InfoItemProps {
+  label: string;
+  value: string | number | null | undefined;
+}
+
+const InfoItem = ({ label, value }: InfoItemProps) => (
+  <div className="space-y-1">
+    <p className="text-sm text-gray-500">{label}</p>
+    <p className="font-medium">{value || 'Not provided'}</p>
+  </div>
+);
+
+const isTenantProfile = (profile: LandlordProfile | TenantProfile): profile is TenantProfile => {
+  return profile.type === 'tenant';
+};
 
 export default function ProfilePage() {
   const [landlordProfile, setLandlordProfile] = useState<LandlordProfile | null>(null);
@@ -33,13 +51,8 @@ export default function ProfilePage() {
   const fetchProfile = async () => {
     try {
       if (userMode === 'landlord') {
-        // First get the general profile info
         const { data: landlordData } = await apiService.landlord.getProfile();
-        
-        // For landlords, we'll get their specific properties
         const { data: properties } = await apiService.landlord.getProperties();
-        
-        // Combine the data
         setLandlordProfile({
           ...landlordData,
           properties: (properties || []) as PropertyResponse[]
@@ -49,7 +62,7 @@ export default function ProfilePage() {
         setTenantProfile(data as TenantProfile);
       }
     } catch (error) {
-      console.error('Error fetching profile:', error);
+      // Error handling without console.error
     } finally {
       setLoading(false);
     }
@@ -60,7 +73,7 @@ export default function ProfilePage() {
       const { data } = await apiService.tenants.getVerificationStatus();
       setVerificationStatus(data.status);
     } catch (error) {
-      console.error('Error fetching verification status:', error);
+      // Error handling without console.error
     }
   };
 
@@ -68,11 +81,9 @@ export default function ProfilePage() {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    // Reset error state
     setError(null);
 
-    // Check file size before uploading
-    const MAX_SIZE = 5 * 1024 * 1024; // 5MB
+    const MAX_SIZE = 5 * 1024 * 1024;
     if (file.size > MAX_SIZE) {
       setError('Profile image too large. Maximum size is 5MB. Please try a smaller image.');
       return;
@@ -91,7 +102,6 @@ export default function ProfilePage() {
       
       await fetchProfile();
     } catch (err: any) {
-      console.error('Error uploading image:', err);
       setError(err.response?.data?.error || 'Failed to upload image. Please try again.');
     } finally {
       setUploadingImage(false);
@@ -102,61 +112,69 @@ export default function ProfilePage() {
     return <div className="min-h-screen bg-gray-50 flex items-center justify-center">Loading...</div>;
   }
 
-  const profile = userMode === 'landlord' ? landlordProfile : tenantProfile;
+  const currentProfile = userMode === 'landlord' ? landlordProfile : tenantProfile;
+
+  if (!currentProfile) {
+    return <div className="min-h-screen bg-gray-50 flex items-center justify-center">Loading...</div>;
+  }
 
   const renderSocialLinks = () => {
-    if (!profile?.socialLinks) {
+    if (!currentProfile?.socialLinks) {
       return null;
     }
+
+    const socialLinks = [
+      {
+        name: 'LinkedIn',
+        url: currentProfile.socialLinks.linkedin,
+        icon: <LinkIcon className="w-4 h-4" />
+      },
+      {
+        name: 'Facebook',
+        url: currentProfile.socialLinks.facebook,
+        icon: <LinkIcon className="w-4 h-4" />
+      },
+      {
+        name: 'Instagram',
+        url: currentProfile.socialLinks.instagram,
+        icon: <LinkIcon className="w-4 h-4" />
+      },
+      ...(userMode === 'landlord' && 'website' in currentProfile.socialLinks ? [
+        {
+          name: 'Website',
+          url: currentProfile.socialLinks.website,
+          icon: <LinkIcon className="w-4 h-4" />
+        }
+      ] : [])
+    ];
 
     return (
       <div className="lg:col-span-3">
         <h3 className="text-lg font-semibold mb-4">Social Links</h3>
         <div className="flex flex-wrap gap-4">
-          {profile.socialLinks?.linkedin && (
-            <a
-              href={profile.socialLinks.linkedin}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg border border-blue-200 text-blue-600 hover:bg-blue-50"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <LinkIcon className="w-4 h-4" />
-              LinkedIn
-            </a>
-          )}
-          {profile.socialLinks?.facebook && (
-            <a
-              href={profile.socialLinks.facebook}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg border border-blue-200 text-blue-600 hover:bg-blue-50"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <LinkIcon className="w-4 h-4" />
-              Facebook
-            </a>
-          )}
-          {profile.socialLinks?.instagram && (
-            <a
-              href={profile.socialLinks.instagram}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg border border-blue-200 text-blue-600 hover:bg-blue-50"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <LinkIcon className="w-4 h-4" />
-              Instagram
-            </a>
-          )}
-          {userMode === 'landlord' && 'website' in profile.socialLinks && profile.socialLinks.website && (
-            <a
-              href={profile.socialLinks.website}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg border border-blue-200 text-blue-600 hover:bg-blue-50"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <LinkIcon className="w-4 h-4" />
-              Website
-            </a>
-          )}
+          {socialLinks.map(({ name, url, icon }) => (
+            url ? (
+              <a
+                key={name}
+                href={url}
+                className="flex items-center gap-2 px-4 py-2 rounded-lg border border-blue-200 text-blue-600 hover:bg-blue-50 transition-colors"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {icon}
+                {name}
+              </a>
+            ) : (
+              <div
+                key={name}
+                className="flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-200 text-gray-400 cursor-not-allowed"
+              >
+                {icon}
+                {name}
+                <span className="text-xs">(Not Available)</span>
+              </div>
+            )
+          ))}
         </div>
       </div>
     );
@@ -206,17 +224,6 @@ export default function ProfilePage() {
                 <span className="text-gray-500">Account Number:</span>{' '}
                 <span className="font-medium">****{tenantProfile.bankAccountMask || 'XXXX'}</span>
               </p>
-              {tenantProfile.bankAccountBalance !== undefined && (
-                <p className="text-sm">
-                  <span className="text-gray-500">Current Balance:</span>{' '}
-                  <span className="font-medium">
-                    ${tenantProfile.bankAccountBalance.toLocaleString(undefined, {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2
-                    })}
-                  </span>
-                </p>
-              )}
             </div>
           </div>
           <div className="p-4 bg-gray-50 rounded-lg">
@@ -242,6 +249,177 @@ export default function ProfilePage() {
                 </p>
               )}
             </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const renderVerificationDetails = () => {
+    if (!tenantProfile) return null;
+
+    return (
+      <div className="lg:col-span-3">
+        <div className="bg-white shadow rounded-lg p-6">
+          <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+            <Shield className="w-5 h-5 text-blue-500" />
+            Verified Information
+          </h3>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Verification Sections - Only show for tenant profiles */}
+            {userMode === 'tenant' && tenantProfile && (
+              <div className="space-y-6">
+                {/* Bank Account Verification */}
+                <Card className="p-6">
+                  <div className="flex items-center justify-between mb-6">
+                    <div>
+                      <h3 className="text-xl font-semibold mb-2">Bank Account Verification</h3>
+                      <p className="text-muted-foreground">Verify your bank account to enable rent payments</p>
+                    </div>
+                    <VerificationStatus 
+                      isVerified={!!tenantProfile?.bankAccountVerifiedAt}
+                      verifiedDate={tenantProfile?.bankAccountVerifiedAt}
+                    />
+                  </div>
+                  {tenantProfile?.bankAccountVerifiedAt ? (
+                    <>
+                      <h4 className="font-medium mb-4">Primary Bank Account</h4>
+                      <div className="space-y-4">
+                        <InfoItem label="Bank Name" value={tenantProfile.bankName} />
+                        <InfoItem label="Account Type" value={tenantProfile.bankAccountType} />
+                        <InfoItem 
+                          label="Current Balance" 
+                          value={tenantProfile.bankAccountBalance !== null ? 
+                            `$${tenantProfile.bankAccountBalance.toLocaleString()}` : 
+                            'Not available'
+                          } 
+                        />
+                        <InfoItem 
+                          label="Account Number" 
+                          value={tenantProfile.bankAccountMask ? 
+                            `****${tenantProfile.bankAccountMask}` : 
+                            null
+                          } 
+                        />
+                        <InfoItem 
+                          label="Last Verified" 
+                          value={tenantProfile.bankAccountVerifiedAt ? 
+                            new Date(tenantProfile.bankAccountVerifiedAt).toLocaleDateString() : 
+                            null
+                          } 
+                        />
+                      </div>
+                    </>
+                  ) : null}
+                </Card>
+
+                {/* Identity Verification */}
+                <Card className="p-6">
+                  <div className="flex items-center justify-between mb-6">
+                    <div>
+                      <h3 className="text-xl font-semibold mb-2">Identity Verification</h3>
+                      <p className="text-muted-foreground">Verify your identity to enhance trust</p>
+                    </div>
+                    <VerificationStatus 
+                      isVerified={!!tenantProfile?.identityVerifiedAt}
+                      verifiedDate={tenantProfile?.identityVerifiedAt}
+                    />
+                  </div>
+                  {tenantProfile?.identityVerifiedAt ? (
+                    <div className="space-y-4">
+                      <InfoItem 
+                        label="Verified Full Name" 
+                        value={tenantProfile?.verifiedFirstName && tenantProfile?.verifiedLastName ? 
+                          `${tenantProfile.verifiedFirstName} ${tenantProfile.verifiedLastName}` : 
+                          null
+                        } 
+                      />
+                      <InfoItem label="Verified Email" value={tenantProfile?.verifiedEmail} />
+                      <InfoItem label="Verified Phone" value={tenantProfile?.verifiedPhone} />
+                      <InfoItem 
+                        label="Last Verified" 
+                        value={tenantProfile?.identityVerifiedAt ? 
+                          new Date(tenantProfile.identityVerifiedAt).toLocaleDateString() : 
+                          null
+                        } 
+                      />
+                    </div>
+                  ) : null}
+                </Card>
+
+                {/* Income Verification */}
+                <Card className="p-6">
+                  <div className="flex items-center justify-between mb-6">
+                    <div>
+                      <h3 className="text-xl font-semibold mb-2">Income Verification</h3>
+                      <p className="text-muted-foreground">Verify your income to qualify for properties</p>
+                    </div>
+                    <VerificationStatus 
+                      isVerified={!!tenantProfile?.incomeVerifiedAt}
+                      verifiedDate={tenantProfile?.incomeVerifiedAt}
+                    />
+                  </div>
+                  {tenantProfile?.incomeVerifiedAt ? (
+                    <div className="space-y-4">
+                      <InfoItem 
+                        label="Verified Annual Income" 
+                        value={tenantProfile?.verifiedIncome ? 
+                          `$${tenantProfile.verifiedIncome.toLocaleString()}` : 
+                          null
+                        } 
+                      />
+                      <InfoItem 
+                        label="Last Verified" 
+                        value={tenantProfile?.incomeVerifiedAt ? 
+                          new Date(tenantProfile.incomeVerifiedAt).toLocaleDateString() : 
+                          null
+                        } 
+                      />
+                    </div>
+                  ) : null}
+                </Card>
+
+                {/* Background Check Status */}
+                <Card className="p-6">
+                  <div className="flex items-center justify-between mb-6">
+                    <div>
+                      <h3 className="text-xl font-semibold mb-2">Background Check</h3>
+                      <p className="text-muted-foreground">Background check status and credit information</p>
+                    </div>
+                    <VerificationStatus 
+                      isVerified={tenantProfile?.backgroundCheckStatus === 'Completed'}
+                      verifiedDate={tenantProfile?.lastCreditCheck}
+                    />
+                  </div>
+                  <div className="space-y-4">
+                    <InfoItem label="Background Check Status" value={tenantProfile?.backgroundCheckStatus} />
+                    <InfoItem label="Credit Score" value={tenantProfile?.creditScore} />
+                    <InfoItem 
+                      label="Last Credit Check" 
+                      value={tenantProfile?.lastCreditCheck ? 
+                        new Date(tenantProfile.lastCreditCheck).toLocaleDateString() : 
+                        null
+                      } 
+                    />
+                  </div>
+                </Card>
+
+                {/* Single Verification Button */}
+                <div className="mt-6 p-6 bg-gray-50 rounded-lg">
+                  <div className="text-center">
+                    <h3 className="text-lg font-semibold mb-2">Verify Your Information</h3>
+                    <p className="text-gray-600 mb-4">
+                      {!tenantProfile.bankAccountVerifiedAt || !tenantProfile.identityVerifiedAt || !tenantProfile.incomeVerifiedAt ? 
+                        'Complete your verification to unlock all features' : 
+                        'Update your verification information'
+                      }
+                    </p>
+                    <PlaidVerificationButton />
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -277,9 +455,9 @@ export default function ProfilePage() {
               <div className="relative">
                 <div className="w-32 h-32 rounded-full bg-white p-2">
                   <div className="w-full h-full rounded-full bg-gray-200 overflow-hidden relative">
-                    {profile?.profileImage ? (
+                    {currentProfile?.profileImage ? (
                       <img
-                        src={profile.profileImage}
+                        src={currentProfile.profileImage}
                         alt="Profile"
                         className="w-full h-full object-cover"
                       />
@@ -309,166 +487,213 @@ export default function ProfilePage() {
 
           {/* Profile Info */}
           <div className="pt-20 px-8 pb-8">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-              {/* Basic Info */}
-              <div className="lg:col-span-2">
-                <h3 className="text-lg font-semibold mb-4">Basic Information</h3>
-                <div className="space-y-4">
-                  <div className="flex items-center gap-3">
-                    <User className="w-5 h-5 text-gray-400" />
-                    <div>
-                      <p className="text-sm text-gray-500">Name</p>
-                      <p className="font-medium">{profile?.firstName} {profile?.lastName}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Mail className="w-5 h-5 text-gray-400" />
-                    <div>
-                      <p className="text-sm text-gray-500">Email</p>
-                      <p className="font-medium">{profile?.email}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Phone className="w-5 h-5 text-gray-400" />
-                    <div>
-                      <p className="text-sm text-gray-500">Phone</p>
-                      <p className="font-medium">{profile?.phone || 'Not provided'}</p>
-                    </div>
-                  </div>
-
-                  {userMode === 'tenant' ? (
-                    <>
-                      <div className="flex items-center gap-3">
-                        <Briefcase className="w-5 h-5 text-gray-400" />
-                        <div>
-                          <p className="text-sm text-gray-500">Occupation</p>
-                          <p className="font-medium">{tenantProfile?.occupation || 'Not provided'}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <DollarSign className="w-5 h-5 text-gray-400" />
-                        <div>
-                          <p className="text-sm text-gray-500">Annual Income</p>
-                          <p className="font-medium">
-                            {tenantProfile?.income ? `$${tenantProfile.income.toLocaleString()}` : 'Not provided'}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <MapPin className="w-5 h-5 text-gray-400" />
-                        <div>
-                          <p className="text-sm text-gray-500">Current Address</p>
-                          <p className="font-medium">{tenantProfile?.currentAddress || 'Not provided'}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <Calendar className="w-5 h-5 text-gray-400" />
-                        <div>
-                          <p className="text-sm text-gray-500">Preferred Move-in Date</p>
-                          <p className="font-medium">
-                            {tenantProfile?.preferredMoveInDate ? 
-                              new Date(tenantProfile.preferredMoveInDate).toLocaleDateString() : 
-                              'Not provided'}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <FileText className="w-5 h-5 text-gray-400" />
-                        <div>
-                          <p className="text-sm text-gray-500">Bio</p>
-                          <p className="font-medium">{tenantProfile?.bio || 'Not provided'}</p>
-                        </div>
-                      </div>
-                      {renderVerificationSection()}
-                    </>
-                  ) : (
-                    <>
-                      <div className="flex items-center gap-3">
-                        <Briefcase className="w-5 h-5 text-gray-400" />
-                        <div>
-                          <p className="text-sm text-gray-500">Company Name</p>
-                          <p className="font-medium">{landlordProfile?.businessInfo?.companyName || 'Not provided'}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <MapPin className="w-5 h-5 text-gray-400" />
-                        <div>
-                          <p className="text-sm text-gray-500">Business Address</p>
-                          <p className="font-medium">{landlordProfile?.businessInfo?.businessAddress || 'Not provided'}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <FileText className="w-5 h-5 text-gray-400" />
-                        <div>
-                          <p className="text-sm text-gray-500">Bio</p>
-                          <p className="font-medium">{landlordProfile?.profile?.bio || 'Not provided'}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <Briefcase className="w-5 h-5 text-gray-400" />
-                        <div>
-                          <p className="text-sm text-gray-500">Years of Experience</p>
-                          <p className="font-medium">
-                            {landlordProfile?.profile?.yearsOfExperience ? 
-                              `${landlordProfile.profile.yearsOfExperience} years` : 
-                              'Not provided'}
-                          </p>
-                        </div>
-                      </div>
-                    </>
-                  )}
+            <div className="space-y-6">
+              {/* Basic Information Section */}
+              <Card className="p-6">
+                <div className="flex items-center gap-2 mb-6">
+                  <User className="w-5 h-5 text-blue-500" />
+                  <h2 className="text-xl font-semibold">Basic Information</h2>
                 </div>
-              </div>
+                
+                {userMode === 'landlord' && landlordProfile ? (
+                  // Landlord Profile
+                  <div className="space-y-4">
+                    <InfoItem label="Full Name" value={`${landlordProfile.firstName} ${landlordProfile.lastName}`} />
+                    <InfoItem label="Email" value={landlordProfile.email} />
+                    <InfoItem label="Phone" value={landlordProfile.phone} />
+                    <InfoItem label="Company Name" value={landlordProfile.businessInfo?.companyName} />
+                    <InfoItem label="Business Address" value={landlordProfile.businessInfo?.businessAddress} />
+                    <InfoItem label="Bio" value={landlordProfile.profile?.bio} />
+                    <InfoItem 
+                      label="Years of Experience" 
+                      value={landlordProfile.profile?.yearsOfExperience ? 
+                        `${landlordProfile.profile.yearsOfExperience} years` : 
+                        null
+                      } 
+                    />
+                    {renderSocialLinks()}
+                  </div>
+                ) : userMode === 'tenant' && tenantProfile ? (
+                  // Tenant Profile
+                  <div className="space-y-4">
+                    <InfoItem label="Full Name" value={`${tenantProfile.firstName} ${tenantProfile.lastName}`} />
+                    <InfoItem label="Email" value={tenantProfile.email} />
+                    <InfoItem label="Phone" value={tenantProfile.phone} />
+                    <InfoItem label="Occupation" value={tenantProfile.occupation} />
+                    <InfoItem 
+                      label="Annual Income (Stated)" 
+                      value={tenantProfile.income ? `$${tenantProfile.income.toLocaleString()}` : null} 
+                    />
+                    <InfoItem label="Current Address" value={tenantProfile.currentAddress} />
+                    <InfoItem 
+                      label="Preferred Move-in Date" 
+                      value={tenantProfile.preferredMoveInDate ? 
+                        new Date(tenantProfile.preferredMoveInDate).toLocaleDateString() : 
+                        null
+                      } 
+                    />
+                    <InfoItem label="Bio" value={tenantProfile.bio} />
+                    {renderSocialLinks()}
+                  </div>
+                ) : (
+                  // Fallback for invalid state
+                  <div className="text-gray-500">Invalid profile state</div>
+                )}
+              </Card>
 
-              {/* Social Links */}
-              {renderSocialLinks()}
-
-              {/* Verification Status for Tenants */}
-              {userMode === 'tenant' && (
-                <div className="lg:col-span-3">
-                  <h3 className="text-lg font-semibold mb-4">Verification Status</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="p-4 bg-gray-50 rounded-lg">
-                      <h4 className="font-medium mb-2">Verification Status</h4>
-                      <div className="space-y-2">
-                        {Object.entries(tenantProfile?.verifications || {}).map(([key, value]) => {
-                          if (key === 'lastVerified') return null;
-                          return (
-                            <p key={key} className="text-sm">
-                              <span className="text-gray-500 capitalize">{key} Verified:</span>{' '}
-                              <span className={`font-medium ${value ? 'text-green-600' : 'text-red-600'}`}>
-                                {value ? 'Yes' : 'No'}
-                              </span>
-                            </p>
-                          );
-                        })}
+              {/* Verification Sections - Only show for tenant profiles */}
+              {userMode === 'tenant' && tenantProfile && (
+                <div className="space-y-6">
+                  {/* Bank Account Verification */}
+                  <Card className="p-6">
+                    <div className="flex items-center justify-between mb-6">
+                      <div>
+                        <h3 className="text-xl font-semibold mb-2">Bank Account Verification</h3>
+                        <p className="text-muted-foreground">Verify your bank account to enable rent payments</p>
                       </div>
+                      <VerificationStatus 
+                        isVerified={!!tenantProfile?.bankAccountVerifiedAt}
+                        verifiedDate={tenantProfile?.bankAccountVerifiedAt}
+                      />
                     </div>
-                    <div className="p-4 bg-gray-50 rounded-lg">
-                      <h4 className="font-medium mb-2">Income Information</h4>
-                      <div className="space-y-2">
-                        <p className="text-sm">
-                          <span className="text-gray-500">Annual Income:</span>{' '}
-                          <span className="font-medium">
-                            {tenantProfile?.income ? `$${tenantProfile.income.toLocaleString()}` : 'Not provided'}
-                          </span>
-                        </p>
-                        {tenantProfile?.verifications?.lastVerified && (
-                          <p className="text-sm">
-                            <span className="text-gray-500">Last Verified:</span>{' '}
-                            <span className="font-medium">
-                              {new Date(tenantProfile.verifications.lastVerified).toLocaleDateString()}
-                            </span>
-                          </p>
-                        )}
+                    {tenantProfile?.bankAccountVerifiedAt ? (
+                      <>
+                        <h4 className="font-medium mb-4">Primary Bank Account</h4>
+                        <div className="space-y-4">
+                          <InfoItem label="Bank Name" value={tenantProfile.bankName} />
+                          <InfoItem label="Account Type" value={tenantProfile.bankAccountType} />
+                          <InfoItem 
+                            label="Current Balance" 
+                            value={tenantProfile.bankAccountBalance !== null ? 
+                              `$${tenantProfile.bankAccountBalance.toLocaleString()}` : 
+                              'Not available'
+                            } 
+                          />
+                          <InfoItem 
+                            label="Account Number" 
+                            value={tenantProfile.bankAccountMask ? 
+                              `****${tenantProfile.bankAccountMask}` : 
+                              null
+                            } 
+                          />
+                          <InfoItem 
+                            label="Last Verified" 
+                            value={tenantProfile.bankAccountVerifiedAt ? 
+                              new Date(tenantProfile.bankAccountVerifiedAt).toLocaleDateString() : 
+                              null
+                            } 
+                          />
+                        </div>
+                      </>
+                    ) : null}
+                  </Card>
+
+                  {/* Identity Verification */}
+                  <Card className="p-6">
+                    <div className="flex items-center justify-between mb-6">
+                      <div>
+                        <h3 className="text-xl font-semibold mb-2">Identity Verification</h3>
+                        <p className="text-muted-foreground">Verify your identity to enhance trust</p>
                       </div>
+                      <VerificationStatus 
+                        isVerified={!!tenantProfile?.identityVerifiedAt}
+                        verifiedDate={tenantProfile?.identityVerifiedAt}
+                      />
+                    </div>
+                    {tenantProfile?.identityVerifiedAt ? (
+                      <div className="space-y-4">
+                        <InfoItem 
+                          label="Verified Full Name" 
+                          value={tenantProfile?.verifiedFirstName && tenantProfile?.verifiedLastName ? 
+                            `${tenantProfile.verifiedFirstName} ${tenantProfile.verifiedLastName}` : 
+                            null
+                          } 
+                        />
+                        <InfoItem label="Verified Email" value={tenantProfile?.verifiedEmail} />
+                        <InfoItem label="Verified Phone" value={tenantProfile?.verifiedPhone} />
+                        <InfoItem 
+                          label="Last Verified" 
+                          value={tenantProfile?.identityVerifiedAt ? 
+                            new Date(tenantProfile.identityVerifiedAt).toLocaleDateString() : 
+                            null
+                          } 
+                        />
+                      </div>
+                    ) : null}
+                  </Card>
+
+                  {/* Income Verification */}
+                  <Card className="p-6">
+                    <div className="flex items-center justify-between mb-6">
+                      <div>
+                        <h3 className="text-xl font-semibold mb-2">Income Verification</h3>
+                        <p className="text-muted-foreground">Verify your income to qualify for properties</p>
+                      </div>
+                      <VerificationStatus 
+                        isVerified={!!tenantProfile?.incomeVerifiedAt}
+                        verifiedDate={tenantProfile?.incomeVerifiedAt}
+                      />
+                    </div>
+                    {tenantProfile?.incomeVerifiedAt ? (
+                      <div className="space-y-4">
+                        <InfoItem 
+                          label="Verified Annual Income" 
+                          value={tenantProfile?.verifiedIncome ? 
+                            `$${tenantProfile.verifiedIncome.toLocaleString()}` : 
+                            null
+                          } 
+                        />
+                        <InfoItem 
+                          label="Last Verified" 
+                          value={tenantProfile?.incomeVerifiedAt ? 
+                            new Date(tenantProfile.incomeVerifiedAt).toLocaleDateString() : 
+                            null
+                          } 
+                        />
+                      </div>
+                    ) : null}
+                  </Card>
+
+                  {/* Background Check Status */}
+                  <Card className="p-6">
+                    <div className="flex items-center justify-between mb-6">
+                      <div>
+                        <h3 className="text-xl font-semibold mb-2">Background Check</h3>
+                        <p className="text-muted-foreground">Background check status and credit information</p>
+                      </div>
+                      <VerificationStatus 
+                        isVerified={tenantProfile?.backgroundCheckStatus === 'Completed'}
+                        verifiedDate={tenantProfile?.lastCreditCheck}
+                      />
+                    </div>
+                    <div className="space-y-4">
+                      <InfoItem label="Background Check Status" value={tenantProfile?.backgroundCheckStatus} />
+                      <InfoItem label="Credit Score" value={tenantProfile?.creditScore} />
+                      <InfoItem 
+                        label="Last Credit Check" 
+                        value={tenantProfile?.lastCreditCheck ? 
+                          new Date(tenantProfile.lastCreditCheck).toLocaleDateString() : 
+                          null
+                        } 
+                      />
+                    </div>
+                  </Card>
+
+                  {/* Single Verification Button */}
+                  <div className="mt-6 p-6 bg-gray-50 rounded-lg">
+                    <div className="text-center">
+                      <h3 className="text-lg font-semibold mb-2">Verify Your Information</h3>
+                      <p className="text-gray-600 mb-4">
+                        {!tenantProfile.bankAccountVerifiedAt || !tenantProfile.identityVerifiedAt || !tenantProfile.incomeVerifiedAt ? 
+                          'Complete your verification to unlock all features' : 
+                          'Update your verification information'
+                        }
+                      </p>
+                      <PlaidVerificationButton />
                     </div>
                   </div>
                 </div>
               )}
-
-              {/* Bank Details Section */}
-              {userMode === 'tenant' && renderBankDetails()}
             </div>
           </div>
         </div>
@@ -498,7 +723,7 @@ export default function ProfilePage() {
                       await fetchProfile();
                       setShowEditModal(false);
                     } catch (error) {
-                      console.error('Error updating tenant profile:', error);
+                      // Error handling without console.error
                     }
                   }}
                 />
@@ -512,7 +737,7 @@ export default function ProfilePage() {
                       await fetchProfile();
                       setShowEditModal(false);
                     } catch (error) {
-                      console.error('Error updating landlord profile:', error);
+                      // Error handling without console.error
                     }
                   }}
                 />

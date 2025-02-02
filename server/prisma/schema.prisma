@@ -47,6 +47,9 @@ model Tenant {
   
   // Plaid Verification Fields
   plaidAccessToken      String?   @db.Text
+  plaidItemId          String?   @db.Text
+  plaidInstitutionId   String?   @db.Text
+  plaidInstitutionName String?   @db.Text
   plaidVerified        Boolean   @default(false)
   plaidVerifiedAt      DateTime?
   
@@ -61,10 +64,7 @@ model Tenant {
   // Bank Account Verification
   bankAccountVerified  Boolean   @default(false)
   bankAccountVerifiedAt DateTime?
-  bankName            String?
-  bankAccountType     String?
-  bankAccountBalance  Float?
-  bankAccountMask     String?
+  bankAccounts         Json?     // JSON array of account objects
   
   // Income Verification
   verifiedIncome      Float?

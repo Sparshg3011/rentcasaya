@@ -487,4 +487,29 @@ router.get('/applications/check/:propertyId', authenticateToken, async (req, res
   }
 });
 
+// Get tenant profile by ID (for landlords)
+router.get('/:id', authenticateToken, async (req, res) => {
+  try {
+    const tenantId = req.params.id;
+    if (!tenantId) throw new Error('Missing tenant ID');
+
+    // Verify that the requester is a landlord
+    const requesterId = req.header('x-supabase-id');
+    if (!requesterId) throw new Error('Missing requester ID');
+
+    const requester = await prisma.landlord.findUnique({
+      where: { supabaseId: requesterId }
+    });
+
+    if (!requester) {
+      return res.status(403).json({ error: 'Only landlords can view tenant profiles' });
+    }
+
+    const profile = await getTenantProfile(tenantId);
+    return res.status(200).json(profile);
+  } catch (err: any) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
 export default router;
