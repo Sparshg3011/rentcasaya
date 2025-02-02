@@ -10,11 +10,13 @@ import LeaseSigningModal from '@/components/LeaseSigningModal';
 import useUserMode from '@/hooks/useUserMode';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import landlordApi, { Application as LandlordApplication, Property } from '@/lib/landlordApi';
+import landlordApi, { Application as ImportedApplication, Property } from '@/lib/landlordApi';
 import tenantApi, { TenantApplication } from '@/lib/tenantApi';
 import { getImageUrl } from '@/utils/image';
 import PropertyCard from '@/components/PropertyCard';
 import { Card } from '@/components/ui/card';
+
+type ApplicationStatus = 'Pending' | 'PENDING' | 'Approved' | 'APPROVED' | 'Rejected' | 'REJECTED';
 
 type TenantDashboardApplication = {
   id: string;
@@ -33,11 +35,29 @@ type TenantDashboardApplication = {
   };
 };
 
+type LandlordApplication = {
+  id: string;
+  propertyId: string;
+  status: ApplicationStatus;
+  createdAt: string;
+  tenant: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string;
+    backgroundCheckStatus: string;
+    plaidVerified: boolean;
+    identityVerified: boolean;
+    bankAccountVerified: boolean;
+    verifiedIncome: number;
+  };
+};
+
 type LandlordDashboardApplication = {
   id: string;
+  propertyId: string;
   name: string;
   property: string;
-  propertyId: string;
   date: string;
   status: string;
   creditScore?: number;
@@ -151,85 +171,55 @@ export default function DashboardPage() {
       
       for (const property of properties) {
         try {
-          // Fetch pending applications
-          const pendingResponse = await landlordApi.getPropertyApplications(property.id, 'Pending');
-          const pendingApps = pendingResponse.data.applications.map((app: LandlordApplication) => ({
-            id: app.id,
-            propertyId: property.id,
-            name: `${app.tenant.firstName} ${app.tenant.lastName}`,
-            property: property.address,
-            date: new Date(app.createdAt).toLocaleDateString(),
-            status: app.status.toLowerCase(),
-            creditScore: app.tenant.backgroundCheckStatus === 'completed' ? 720 : undefined,
-            backgroundCheck: app.tenant.backgroundCheckStatus,
-            income: app.tenant.verifiedIncome ? `$${app.tenant.verifiedIncome.toLocaleString()}` : 'Not verified',
-            occupation: 'Not provided',
-            currentAddress: 'Not provided',
-            tenant: {
-              firstName: app.tenant.firstName,
-              lastName: app.tenant.lastName,
-              email: app.tenant.email,
-              phone: app.tenant.phone,
-              backgroundCheckStatus: app.tenant.backgroundCheckStatus,
-              plaidVerified: app.tenant.plaidVerified,
-              identityVerified: app.tenant.identityVerified,
-              bankAccountVerified: app.tenant.bankAccountVerified,
-              verifiedIncome: app.tenant.verifiedIncome
-            }
-          }));
-          pending.push(...pendingApps);
+          // Get all applications for the property
+          const applicationsResponse = await landlordApi.getPropertyApplications(property.id);
+          const applications = applicationsResponse.data.applications;
 
-          // Fetch accepted applications
-          const acceptedResponse = await landlordApi.getPropertyApplications(property.id, 'Approved');
-          const acceptedApps = acceptedResponse.data.applications.map((app: LandlordApplication) => ({
-            id: app.id,
-            propertyId: property.id,
-            name: `${app.tenant.firstName} ${app.tenant.lastName}`,
-            property: property.address,
-            date: new Date(app.createdAt).toLocaleDateString(),
-            status: 'accepted',
-            creditScore: app.tenant.backgroundCheckStatus === 'completed' ? 720 : undefined,
-            backgroundCheck: app.tenant.backgroundCheckStatus,
-            income: app.tenant.verifiedIncome ? `$${app.tenant.verifiedIncome.toLocaleString()}` : 'Not verified',
-            tenant: {
-              firstName: app.tenant.firstName,
-              lastName: app.tenant.lastName,
-              email: app.tenant.email,
-              phone: app.tenant.phone,
-              backgroundCheckStatus: app.tenant.backgroundCheckStatus,
-              plaidVerified: app.tenant.plaidVerified,
-              identityVerified: app.tenant.identityVerified,
-              bankAccountVerified: app.tenant.bankAccountVerified,
-              verifiedIncome: app.tenant.verifiedIncome
-            }
-          }));
-          accepted.push(...acceptedApps);
+          // Map and filter applications based on their status
+          applications.forEach((app: LandlordApplication) => {
+            const mappedApp = {
+              id: app.id,
+              propertyId: property.id,
+              name: `${app.tenant.firstName} ${app.tenant.lastName}`,
+              property: property.address,
+              date: new Date(app.createdAt).toLocaleDateString(),
+              status: app.status,
+              creditScore: app.tenant.backgroundCheckStatus === 'completed' ? 720 : undefined,
+              backgroundCheck: app.tenant.backgroundCheckStatus,
+              income: app.tenant.verifiedIncome ? `$${app.tenant.verifiedIncome.toLocaleString()}` : 'Not verified',
+              occupation: 'Not provided',
+              currentAddress: 'Not provided',
+              tenant: {
+                firstName: app.tenant.firstName,
+                lastName: app.tenant.lastName,
+                email: app.tenant.email,
+                phone: app.tenant.phone,
+                backgroundCheckStatus: app.tenant.backgroundCheckStatus,
+                plaidVerified: app.tenant.plaidVerified,
+                identityVerified: app.tenant.identityVerified,
+                bankAccountVerified: app.tenant.bankAccountVerified,
+                verifiedIncome: app.tenant.verifiedIncome
+              }
+            };
 
-          // Fetch rejected applications
-          const rejectedResponse = await landlordApi.getPropertyApplications(property.id, 'Rejected');
-          const rejectedApps = rejectedResponse.data.applications.map((app: LandlordApplication) => ({
-            id: app.id,
-            propertyId: property.id,
-            name: `${app.tenant.firstName} ${app.tenant.lastName}`,
-            property: property.address,
-            date: new Date(app.createdAt).toLocaleDateString(),
-            status: 'rejected',
-            creditScore: app.tenant.backgroundCheckStatus === 'completed' ? 720 : undefined,
-            backgroundCheck: app.tenant.backgroundCheckStatus,
-            income: app.tenant.verifiedIncome ? `$${app.tenant.verifiedIncome.toLocaleString()}` : 'Not verified',
-            tenant: {
-              firstName: app.tenant.firstName,
-              lastName: app.tenant.lastName,
-              email: app.tenant.email,
-              phone: app.tenant.phone,
-              backgroundCheckStatus: app.tenant.backgroundCheckStatus,
-              plaidVerified: app.tenant.plaidVerified,
-              identityVerified: app.tenant.identityVerified,
-              bankAccountVerified: app.tenant.bankAccountVerified,
-              verifiedIncome: app.tenant.verifiedIncome
+            // Add to appropriate array based on exact status match
+            switch (app.status) {
+              case 'PENDING':
+              case 'Pending':
+                pending.push(mappedApp);
+                break;
+              case 'APPROVED':
+              case 'Approved':
+                accepted.push(mappedApp);
+                break;
+              case 'REJECTED':
+              case 'Rejected':
+                past.push(mappedApp);
+                break;
+              default:
+                console.warn(`Unknown application status: ${app.status}`);
             }
-          }));
-          past.push(...rejectedApps);
+          });
         } catch (error) {
           console.error(`Error fetching applications for property ${property.id}:`, error);
         }
