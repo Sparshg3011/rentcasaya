@@ -79,6 +79,10 @@ export interface Application {
   };
 }
 
+export interface GetPropertyApplicationsResponse {
+  applications: Application[];
+}
+
 export interface Property {
   id: string;
   address: string;
@@ -128,7 +132,7 @@ const landlordApi = {
   uploadPropertyPhotos: (propertyId: string, formData: FormData) => api.post(`/api/landlord/properties/${propertyId}/photos`, formData),
   
   // Applications
-  getPropertyApplications: (propertyId: string, status?: string) => api.get(`/api/landlord/properties/${propertyId}/applications${status ? `?status=${status}` : ''}`),
+  getPropertyApplications: (propertyId: string, status?: string) => api.get<GetPropertyApplicationsResponse>(`/api/landlord/properties/${propertyId}/applications${status ? `?status=${status}` : ''}`),
   updateApplicationStatus: (propertyId: string, applicationId: string, status: string) => api.put(`/api/landlord/properties/${propertyId}/applications/${applicationId}/status`, { status }),
   
   // Lease
