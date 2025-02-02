@@ -90,9 +90,20 @@ export interface Property {
   isLeased: boolean;
   createdAt: string;
   updatedAt: string;
+  applications: {
+    id: string;
+    status: 'Pending' | 'Approved' | 'Rejected';
+    tenant: {
+      firstName: string;
+      lastName: string;
+      email: string;
+      phone: string;
+      backgroundCheckStatus: string;
+    };
+  }[];
 }
 
-export interface GetPropertiesResponse {
+export interface GetLandlordPropertiesResponse {
   properties: Property[];
 }
 
@@ -112,7 +123,7 @@ const landlordApi = {
   addProperty: (data: PropertyData) => api.post('/api/landlord/properties', data),
   updateProperty: (propertyId: string, data: PropertyData) => api.put(`/api/landlord/properties/${propertyId}`, data),
   deleteProperty: (propertyId: string) => api.delete(`/api/landlord/properties/${propertyId}`),
-  getLandlordProperties: () => api.get('/api/landlord/properties'),
+  getLandlordProperties: () => api.get<GetLandlordPropertiesResponse>('/api/landlord/properties'),
   getLandlordProperty: (propertyId: string) => api.get(`/api/landlord/properties/${propertyId}`),
   uploadPropertyPhotos: (propertyId: string, formData: FormData) => api.post(`/api/landlord/properties/${propertyId}/photos`, formData),
   
