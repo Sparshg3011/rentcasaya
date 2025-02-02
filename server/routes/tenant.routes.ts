@@ -37,7 +37,12 @@ import { updateApplicationStatus } from '../models/property.model';
 import { supabase } from '../lib/supabase';
 
 const router = Router();
-const upload = multer();
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 10 * 1024 * 1024 // 10MB limit per file
+  }
+});
 const profileImageUpload = multer({
   storage: multer.memoryStorage(),
   limits: {
@@ -447,22 +452,21 @@ router.post('/applications/documents',
   async (req, res) => {
     try {
       const supabaseId = req.header('x-supabase-id');
-      if (!supabaseId) throw new Error('Missing Supabase ID');
+      if (!supabaseId) {
+        throw new Error('Missing Supabase ID');
+      }
 
       const files = req.files as { [fieldname: string]: Express.Multer.File[] };
+
       if (!files.idFile?.[0] || !files.bankStatementFile?.[0] || !files.form410File?.[0]) {
         throw new Error('All required files must be provided');
       }
-
-      const accessToken = req.header('Authorization')?.replace('Bearer ', '');
-      if (!accessToken) throw new Error('No access token provided');
 
       const result = await uploadApplicationDocuments(
         supabaseId,
         files.idFile[0],
         files.bankStatementFile[0],
-        files.form410File[0],
-        accessToken
+        files.form410File[0]
       );
 
       res.status(200).json(result);

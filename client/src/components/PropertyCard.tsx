@@ -48,6 +48,7 @@ export default function PropertyCard({ property }: PropertyCardProps) {
             src={photos && photos[0] ? getImageUrl(photos[0]) : '/sample-house.jpg'}
             alt={address}
             fill
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
             className="object-cover"
           />
           {userMode === 'tenant' && (

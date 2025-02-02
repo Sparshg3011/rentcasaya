@@ -13,12 +13,53 @@ api.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
   config.headers = config.headers || {};
   if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+    config.headers['Authorization'] = `Bearer ${token}`;
   }
   return config;
 }, (error) => {
   return Promise.reject(error);
 });
+
+interface LandlordSignupData {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  phone: string;
+}
+
+interface LandlordLoginData {
+  email: string;
+  password: string;
+}
+
+interface LandlordProfileData {
+  firstName: string;
+  lastName: string;
+  phone: string;
+  email: string;
+}
+
+interface LandlordBankInfoData {
+  accountNumber: string;
+  routingNumber: string;
+  bankName: string;
+}
+
+interface PropertyData {
+  address: string;
+  description: string;
+  rent: number;
+  bedrooms: number;
+  bathrooms: number;
+  squareFeet: number;
+  amenities: string[];
+  availableDate: string;
+  leaseLength: number;
+  petPolicy: string;
+  parkingDetails: string;
+  utilityDetails: string;
+}
 
 export interface Application {
   id: string;
@@ -56,33 +97,31 @@ export interface GetPropertiesResponse {
 }
 
 const landlordApi = {
-  // Applications
-  getPropertyApplications: (propertyId: string, status?: 'Pending' | 'Approved' | 'Rejected') => 
-    api.get<{ applications: Application[] }>(`/api/landlord/properties/${propertyId}/applications`, { 
-      params: { status } 
-    }),
-
-  updateApplicationStatus: (propertyId: string, applicationId: string, status: 'Approved' | 'Rejected') => 
-    api.put(`/api/landlord/properties/${propertyId}/applications/${applicationId}`, { status }),
-
-  getApplicationDocuments: (applicationId: string) => 
-    api.get(`/api/landlord/applications/${applicationId}/documents`),
-
+  // Auth
+  signup: (data: LandlordSignupData) => api.post('/api/landlord/signup', data),
+  login: (data: LandlordLoginData) => api.post('/api/landlord/login', data),
+  
+  // Profile
+  getProfile: () => api.get('/api/landlord/profile'),
+  updateProfile: (data: LandlordProfileData) => api.put('/api/landlord/profile', data),
+  updateBankInfo: (data: LandlordBankInfoData) => api.put('/api/landlord/bank-info', data),
+  uploadProfileImage: (formData: FormData) => api.post('/api/landlord/profile-image', formData),
+  deleteProfileImage: () => api.delete('/api/landlord/profile-image'),
+  
   // Properties
-  getLandlordProperties: () => 
-    api.get<GetPropertiesResponse>('/api/landlord/properties'),
-
-  addProperty: (propertyData: Omit<Property, 'id' | 'photos' | 'isLeased' | 'createdAt' | 'updatedAt'>) =>
-    api.post<{ data: Property }>('/api/landlord/property', propertyData),
-
-  uploadPropertyPhotos: (propertyId: string, photos: FormData) => {
-    const config = {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    };
-    return api.post(`/api/landlord/properties/${propertyId}/photos`, photos, config);
-  },
+  addProperty: (data: PropertyData) => api.post('/api/landlord/properties', data),
+  updateProperty: (propertyId: string, data: PropertyData) => api.put(`/api/landlord/properties/${propertyId}`, data),
+  deleteProperty: (propertyId: string) => api.delete(`/api/landlord/properties/${propertyId}`),
+  getLandlordProperties: () => api.get('/api/landlord/properties'),
+  getLandlordProperty: (propertyId: string) => api.get(`/api/landlord/properties/${propertyId}`),
+  uploadPropertyPhotos: (propertyId: string, formData: FormData) => api.post(`/api/landlord/properties/${propertyId}/photos`, formData),
+  
+  // Applications
+  getPropertyApplications: (propertyId: string, status?: string) => api.get(`/api/landlord/properties/${propertyId}/applications${status ? `?status=${status}` : ''}`),
+  updateApplicationStatus: (propertyId: string, applicationId: string, status: string) => api.put(`/api/landlord/properties/${propertyId}/applications/${applicationId}/status`, { status }),
+  
+  // Lease
+  updatePropertyLeaseStatus: (propertyId: string, isLeased: boolean) => api.put(`/api/landlord/properties/${propertyId}/lease-status`, { isLeased }),
 };
 
 export default landlordApi; 

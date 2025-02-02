@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Bell, CheckCircle, XCircle, FileText, User, X, Maximize2, Minimize2, Download, UserCheck, Bed, Bath } from 'lucide-react';
+import { Bell, CheckCircle, XCircle, FileText, User, X, Maximize2, Minimize2, Download, UserCheck, Bed, Bath, Building, DollarSign, Calendar, Wallet } from 'lucide-react';
 import ApplicationModal from '@/components/ApplicationModal';
 import LeaseModal from '@/components/LeaseModal';
 import ContractModal from '@/components/ContractModal';
@@ -14,12 +14,13 @@ import landlordApi, { Application as LandlordApplication, Property } from '@/lib
 import tenantApi, { TenantApplication } from '@/lib/tenantApi';
 import { getImageUrl } from '@/utils/image';
 import PropertyCard from '@/components/PropertyCard';
+import { Card } from '@/components/ui/card';
 
-type Application = {
+type TenantDashboardApplication = {
   id: string;
+  propertyId: string;
   name: string;
   property: string;
-  propertyId: string;
   date: string;
   status: string;
   landlordName?: string;
@@ -30,6 +31,15 @@ type Application = {
     moveInDate: string;
     leaseLength: string;
   };
+};
+
+type LandlordDashboardApplication = {
+  id: string;
+  name: string;
+  property: string;
+  propertyId: string;
+  date: string;
+  status: string;
   creditScore?: number;
   backgroundCheck?: string;
   income?: string;
@@ -60,6 +70,22 @@ type Rental = {
   leaseEnd: string;
 };
 
+// Add this type definition for tenant profile modal
+type TenantProfile = {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  backgroundCheckStatus: string;
+  plaidVerified: boolean;
+  identityVerified: boolean;
+  bankAccountVerified: boolean;
+  verifiedIncome: number;
+  creditScore?: number;
+  occupation?: string;
+  currentAddress?: string;
+};
+
 export default function DashboardPage() {
   const { userMode, isLoading } = useUserMode();
   const [isClient, setIsClient] = useState(false);
@@ -67,18 +93,32 @@ export default function DashboardPage() {
   const [showLeaseModal, setShowLeaseModal] = useState(false);
   const [showContractModal, setShowContractModal] = useState(false);
   const [showPdfPreview, setShowPdfPreview] = useState(false);
-  const [selectedApplication, setSelectedApplication] = useState<Application | null>(null);
+  const [selectedApplication, setSelectedApplication] = useState<any>(null);
   const [contractGenerated, setContractGenerated] = useState(false);
   const [currentStep, setCurrentStep] = useState<'upload' | 'preview'>('upload');
   const [notificationCount, setNotificationCount] = useState(0);
   const [showLeaseSigningModal, setShowLeaseSigningModal] = useState(false);
   const [landlordProperties, setLandlordProperties] = useState<Property[]>([]);
   
-  const [isLoadingApplications, setIsLoadingApplications] = useState(false);
-  const [pendingApplications, setPendingApplications] = useState<Application[]>([]);
-  const [acceptedApplications, setAcceptedApplications] = useState<Application[]>([]);
-  const [pastApplications, setPastApplications] = useState<Application[]>([]);
+  const [isLoadingApplications, setIsLoadingApplications] = useState(true);
+  const [selectedProperty, setSelectedProperty] = useState<string>('all');
+  const [properties, setProperties] = useState<Property[]>([]);
   const [activeRentals, setActiveRentals] = useState<Rental[]>([]);
+  const [landlordApplications, setLandlordApplications] = useState<LandlordDashboardApplication[]>([]);
+  const [acceptedApplications, setAcceptedApplications] = useState<LandlordDashboardApplication[]>([]);
+  const [pastApplications, setPastApplications] = useState<LandlordDashboardApplication[]>([]);
+  const [tenantApplications, setTenantApplications] = useState<{
+    pending: TenantDashboardApplication[];
+    accepted: TenantDashboardApplication[];
+    past: TenantDashboardApplication[];
+  }>({
+    pending: [],
+    accepted: [],
+    past: []
+  });
+
+  const [showTenantProfile, setShowTenantProfile] = useState(false);
+  const [selectedTenant, setSelectedTenant] = useState<TenantProfile | null>(null);
   
   const router = useRouter();
 
@@ -89,12 +129,10 @@ export default function DashboardPage() {
   useEffect(() => {
     if (userMode === 'landlord') {
       fetchLandlordData();
-      // Set up polling for real-time updates every 30 seconds
       const interval = setInterval(fetchLandlordData, 30000);
       return () => clearInterval(interval);
     } else if (userMode === 'tenant') {
       fetchTenantData();
-      // Set up polling for tenant data
       const interval = setInterval(fetchTenantData, 30000);
       return () => clearInterval(interval);
     }
@@ -105,12 +143,11 @@ export default function DashboardPage() {
       setIsLoadingApplications(true);
       const propertiesResponse = await landlordApi.getLandlordProperties();
       const properties = propertiesResponse.data.properties;
-      setLandlordProperties(properties);
+      setProperties(properties);
 
-      const pending: Application[] = [];
-      const accepted: Application[] = [];
-      const past: Application[] = [];
-      const active: Rental[] = [];
+      const pending: LandlordDashboardApplication[] = [];
+      const accepted: LandlordDashboardApplication[] = [];
+      const past: LandlordDashboardApplication[] = [];
       
       for (const property of properties) {
         try {
@@ -142,7 +179,7 @@ export default function DashboardPage() {
           }));
           pending.push(...pendingApps);
 
-          // Fetch accepted applications (waiting for lease signing)
+          // Fetch accepted applications
           const acceptedResponse = await landlordApi.getPropertyApplications(property.id, 'Approved');
           const acceptedApps = acceptedResponse.data.applications.map((app: LandlordApplication) => ({
             id: app.id,
@@ -193,20 +230,15 @@ export default function DashboardPage() {
             }
           }));
           past.push(...rejectedApps);
-
         } catch (error) {
           console.error(`Error fetching applications for property ${property.id}:`, error);
         }
       }
 
-      setPendingApplications(pending);
+      setLandlordApplications(pending);
       setAcceptedApplications(accepted);
       setPastApplications(past);
-      setActiveRentals(active);
-      
-      // Update notification count based on new applications
       setNotificationCount(pending.length);
-
     } catch (error) {
       console.error('Error fetching landlord data:', error);
     } finally {
@@ -217,13 +249,11 @@ export default function DashboardPage() {
   const fetchTenantData = async () => {
     try {
       setIsLoadingApplications(true);
-      
-      // Fetch all applications at once
       const response = await tenantApi.getApplications();
       const allApplications = response.data.applications;
 
-      // Filter applications by status
-      const pendingApps = allApplications
+      const applications = {
+        pending: allApplications
         .filter(app => app.status === 'Pending')
         .map((app: TenantApplication) => ({
           id: app.id,
@@ -239,11 +269,9 @@ export default function DashboardPage() {
             rent: `$${app.property.price}/month`,
             moveInDate: 'Flexible',
             leaseLength: '12 months'
-          },
-          tenant: undefined
-        }));
-
-      const acceptedApps = allApplications
+            }
+          })),
+        accepted: allApplications
         .filter(app => app.status === 'Approved')
         .map((app: TenantApplication) => ({
           id: app.id,
@@ -258,11 +286,9 @@ export default function DashboardPage() {
             rent: `$${app.property.price}/month`,
             moveInDate: 'Flexible',
             leaseLength: '12 months'
-          },
-          tenant: undefined
-        }));
-
-      const rejectedApps = allApplications
+            }
+          })),
+        past: allApplications
         .filter(app => app.status === 'Rejected')
         .map((app: TenantApplication) => ({
           id: app.id,
@@ -271,14 +297,11 @@ export default function DashboardPage() {
           property: app.property.address,
           date: new Date(app.createdAt).toLocaleDateString(),
           status: 'rejected',
-          landlordName: `${app.property.landlord.firstName} ${app.property.landlord.lastName}`,
-          tenant: undefined
-        }));
+            landlordName: `${app.property.landlord.firstName} ${app.property.landlord.lastName}`
+          }))
+      };
 
-      setPendingApplications(pendingApps);
-      setAcceptedApplications(acceptedApps);
-      setPastApplications(rejectedApps);
-
+      setTenantApplications(applications);
     } catch (error) {
       console.error('Error fetching tenant data:', error);
     } finally {
@@ -289,10 +312,6 @@ export default function DashboardPage() {
   const handleAcceptTenant = async (applicationId: string, propertyId: string) => {
     try {
       await landlordApi.updateApplicationStatus(propertyId, applicationId, 'Approved');
-      setShowContractModal(true);
-      setNotificationCount(prev => Math.max(0, prev - 1));
-      clearNotification();
-      // Refresh applications after approval
       fetchLandlordData();
     } catch (error) {
       console.error('Error accepting tenant:', error);
@@ -302,8 +321,6 @@ export default function DashboardPage() {
   const handleRejectTenant = async (applicationId: string, propertyId: string) => {
     try {
       await landlordApi.updateApplicationStatus(propertyId, applicationId, 'Rejected');
-      setNotificationCount(prev => Math.max(0, prev - 1));
-      // Refresh applications after rejection
       fetchLandlordData();
     } catch (error) {
       console.error('Error rejecting tenant:', error);
@@ -329,7 +346,7 @@ export default function DashboardPage() {
 
   const handleAcceptInModal = () => {
     if (selectedApplication) {
-      setAcceptedApplications(prev => [...prev, selectedApplication]);
+      setLandlordApplications(prev => [...prev, selectedApplication]);
     }
   };
 
@@ -340,7 +357,7 @@ export default function DashboardPage() {
   };
 
   const handlePaymentSuccess = (applicationId: string) => {
-    const application = pendingApplications.find(app => app.id === applicationId);
+    const application = tenantApplications.pending.find(app => app.id === applicationId);
     if (!application) return;
 
     const newRental = {
@@ -355,175 +372,34 @@ export default function DashboardPage() {
       leaseEnd: new Date(new Date().setFullYear(new Date().getFullYear() + 1)).toISOString().split('T')[0]
     };
 
-    setActiveRentals(prev => [...prev, newRental]);
-    setPendingApplications(prev => prev.filter(app => app.id !== applicationId));
+    setTenantApplications(prev => ({
+      ...prev,
+      pending: prev.pending.filter(app => app.id !== applicationId)
+    }));
   };
 
   const handleRevokeApplication = async (applicationId: string) => {
     try {
       await tenantApi.revokeApplication(applicationId);
-      // Refresh applications after revocation
       fetchTenantData();
     } catch (error) {
       console.error('Error revoking application:', error);
     }
   };
 
+  // Add this function to handle viewing tenant profile
+  const handleViewProfile = (tenant: TenantProfile) => {
+    setSelectedTenant(tenant);
+    setShowTenantProfile(true);
+  };
+
   if (isLoading || isLoadingApplications) {
     return <div className="min-h-screen bg-gray-50 flex items-center justify-center">Loading...</div>;
   }
 
-  const renderApplicationCard = (application: Application, section: 'pending' | 'accepted' | 'past') => {
-    if (userMode === 'tenant') {
-      return (
-        <div 
-          key={application.id}
-          className="border border-gray-200 rounded-2xl p-6 hover:border-blue-600 transition-colors"
-        >
-          <div className="flex justify-between items-start mb-4">
-            <div>
-              <h3 className="text-xl font-semibold">{application.name}</h3>
-              <p className="text-gray-600">Landlord: {application.landlordName}</p>
-            </div>
-            {section === 'pending' && (
-              <span className="inline-block px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-sm">
-                Under Review
-              </span>
-            )}
-            {section === 'accepted' && (
-              <span className="inline-flex items-center gap-2 px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">
-                <CheckCircle className="w-4 h-4" />
-                Ready for Lease
-              </span>
-            )}
-            {section === 'past' && (
-              <span className="inline-flex items-center gap-2 px-3 py-1 bg-red-100 text-red-800 rounded-full text-sm">
-                <XCircle className="w-4 h-4" />
-                Not Selected
-              </span>
-            )}
-          </div>
-
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-            {section !== 'past' && (
-              <>
-                <div>
-                  <p className="text-gray-600 text-sm">Monthly Rent</p>
-                  <p className="font-semibold">{application.propertyDetails?.rent}</p>
-                </div>
-                <div>
-                  <p className="text-gray-600 text-sm">Move-in Date</p>
-                  <p className="font-semibold">{application.propertyDetails?.moveInDate}</p>
-                </div>
-                <div>
-                  <p className="text-gray-600 text-sm">Lease Length</p>
-                  <p className="font-semibold">{application.propertyDetails?.leaseLength}</p>
-                </div>
-              </>
-            )}
-            <div>
-              <p className="text-gray-600 text-sm">Application Date</p>
-              <p className="font-semibold">{application.date}</p>
-            </div>
-          </div>
-
-          <div className="flex gap-4">
-            {section === 'pending' && (
-              <button
-                onClick={() => handleRevokeApplication(application.id)}
-                className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-full hover:bg-red-700 transition-colors"
-              >
-                <XCircle className="w-4 h-4" />
-                Revoke Application
-              </button>
-            )}
-            {section === 'accepted' && (
-              <div className="flex gap-4">
-                <button
-                  onClick={() => handleRevokeApplication(application.id)}
-                  className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-full hover:bg-red-700 transition-colors"
-                >
-                  <XCircle className="w-4 h-4" />
-                  Revoke Application
-                </button>
-                <button
-                  onClick={() => setShowLeaseSigningModal(true)}
-                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-colors"
-                >
-                  <FileText className="w-4 h-4" />
-                  Sign Lease
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      );
-    }
-
-    // Return existing landlord card rendering
-    return (
-      <div 
-        key={application.id}
-        className="border border-gray-200 rounded-2xl p-6 hover:border-blue-600 transition-colors"
-      >
-        <div className="flex justify-between items-start mb-4">
-          <div>
-            <h3 className="text-xl font-semibold">{application.name}</h3>
-            <p className="text-gray-600">{application.property}</p>
-          </div>
-          <span className="inline-block px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-sm">
-            Pending Review
-          </span>
-        </div>
-
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-          <div>
-            <p className="text-gray-600 text-sm">Credit Score</p>
-            <p className="font-semibold">{application.creditScore || 'Not available'}</p>
-          </div>
-          <div>
-            <p className="text-gray-600 text-sm">Background Check</p>
-            <p className="font-semibold text-green-600">{application.backgroundCheck}</p>
-          </div>
-          <div>
-            <p className="text-gray-600 text-sm">Annual Income</p>
-            <p className="font-semibold">{application.income}</p>
-          </div>
-          <div>
-            <p className="text-gray-600 text-sm">Application Date</p>
-            <p className="font-semibold">{application.date}</p>
-          </div>
-        </div>
-
-        <div className="flex gap-4">
-          <button
-            onClick={() => {
-              setSelectedApplication(application);
-              setShowApplicationModal(true);
-            }}
-            className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-full hover:border-blue-600 hover:text-blue-600 transition-colors"
-          >
-            <FileText className="w-4 h-4" />
-            Review Details
-          </button>
-          <button
-            onClick={() => handleAcceptTenant(application.id, application.propertyId)}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-colors"
-          >
-            <CheckCircle className="w-4 h-4" />
-            Accept
-          </button>
-          <button
-            onClick={() => handleRejectTenant(application.id, application.propertyId)}
-            className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-full hover:bg-red-700 transition-colors"
-          >
-            <XCircle className="w-4 h-4" />
-            Reject
-          </button>
-        </div>
-      </div>
-    );
-  };
+  const filteredLandlordApplications = selectedProperty === 'all'
+    ? landlordApplications
+    : landlordApplications.filter(app => app.propertyId === selectedProperty);
 
   return (
     <div className="min-h-screen bg-gray-50 py-8">
@@ -574,32 +450,152 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Pending Applications Section */}
+        {userMode === 'landlord' ? (
+          <>
+            {/* Property Filter */}
+            <div className="mb-6">
+              <select
+                value={selectedProperty}
+                onChange={(e) => setSelectedProperty(e.target.value)}
+                className="w-full md:w-64 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="all">All Properties</option>
+                {properties.map((property) => (
+                  <option key={property.id} value={property.id}>
+                    {property.address}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Landlord Applications Sections */}
+            <div className="space-y-8">
+              {/* Pending Applications */}
         <div className="bg-white rounded-3xl p-6 shadow-sm">
           <h2 className="text-2xl font-semibold mb-6">
-            {userMode === 'tenant' ? 'My Applications' : 'Pending Applications'}
-            {pendingApplications.length > 0 && (
+                  Pending Applications
+                  {filteredLandlordApplications.length > 0 && (
               <span className="ml-2 text-sm bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full">
-                {pendingApplications.length} {userMode === 'tenant' ? 'in review' : 'pending'}
+                      {filteredLandlordApplications.length} pending
               </span>
             )}
           </h2>
           
           <div className="space-y-4">
-            {pendingApplications.length === 0 ? (
-              <p className="text-gray-500 text-center py-8">
-                {userMode === 'tenant' 
-                  ? 'No active applications at the moment.' 
-                  : 'No pending applications at the moment.'}
-              </p>
-            ) : (
-              pendingApplications.map(application => renderApplicationCard(application, 'pending'))
-            )}
+                  {filteredLandlordApplications.length === 0 ? (
+                    <div className="text-center py-12">
+                      <Building className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                      <h3 className="text-lg font-medium text-gray-900">No Applications</h3>
+                      <p className="text-gray-500">There are no pending applications at this time.</p>
+                    </div>
+                  ) : (
+                    filteredLandlordApplications.map((application) => (
+                      <Card key={application.id} className="p-6 hover:border-blue-500 transition-colors">
+                        {/* First Row - Name, Property, and Date */}
+                        <div className="flex items-center justify-between mb-6">
+                          <div className="flex items-center gap-4">
+                            <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center flex-shrink-0">
+                              <User className="w-6 h-6 text-gray-600" />
+                            </div>
+                            <div>
+                              <h3 className="text-xl font-semibold">{application.name}</h3>
+                              <p className="text-gray-600 text-sm">{application.property}</p>
+                            </div>
+                          </div>
+                          <div className="flex flex-col items-end gap-2">
+                            <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-yellow-100 text-yellow-800">
+                              <span className="w-2 h-2 bg-yellow-500 rounded-full mr-2"></span>
+                              Pending Review
+                            </span>
+                            <div className="flex items-center gap-2 text-sm text-gray-500">
+                              <Calendar className="w-4 h-4" />
+                              {application.date}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Second Row - Summary Information */}
+                        <div className="grid grid-cols-4 gap-6 mb-6 p-4 bg-gray-50 rounded-xl">
+                          <div>
+                            <div className="flex items-center gap-2 mb-1">
+                              <FileText className="w-4 h-4 text-gray-500" />
+                              <p className="text-sm text-gray-500">Background Check</p>
+                            </div>
+                            <p className="font-medium ml-6">
+                              {application.tenant?.backgroundCheckStatus === 'completed' ? (
+                                <span className="text-green-600">Completed</span>
+                              ) : (
+                                <span className="text-yellow-600">Not Started</span>
+                              )}
+                            </p>
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-2 mb-1">
+                              <CheckCircle className="w-4 h-4 text-gray-500" />
+                              <p className="text-sm text-gray-500">Credit Score</p>
+                            </div>
+                            <p className="font-medium ml-6">
+                              {application.creditScore ? (
+                                <span className="text-green-600">{application.creditScore}</span>
+                              ) : (
+                                'Not Available'
+                              )}
+                            </p>
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-2 mb-1">
+                              <DollarSign className="w-4 h-4 text-gray-500" />
+                              <p className="text-sm text-gray-500">Annual Income</p>
+                            </div>
+                            <p className="font-medium ml-6">{application.income}</p>
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-2 mb-1">
+                              <Wallet className="w-4 h-4 text-gray-500" />
+                              <p className="text-sm text-gray-500">Bank Balance</p>
+                            </div>
+                            <p className="font-medium ml-6">
+                              {application.tenant?.bankAccountVerified ? (
+                                <span className="text-green-600">Verified</span>
+                              ) : (
+                                'Not Verified'
+                              )}
+                            </p>
           </div>
         </div>
 
-        {/* Accepted Applications Section */}
-        <div className="bg-white rounded-3xl p-6 shadow-sm mt-8">
+                        {/* Third Row - Action Buttons */}
+                        <div className="flex gap-3">
+                          <button
+                            onClick={() => handleAcceptTenant(application.id, application.propertyId)}
+                            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-green-600 text-white rounded-xl hover:bg-green-700 transition-colors"
+                          >
+                            <CheckCircle className="w-4 h-4" />
+                            Approve
+                          </button>
+                          <button
+                            onClick={() => handleRejectTenant(application.id, application.propertyId)}
+                            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-red-600 text-white rounded-xl hover:bg-red-700 transition-colors"
+                          >
+                            <XCircle className="w-4 h-4" />
+                            Reject
+                          </button>
+                          <button
+                            onClick={() => handleViewProfile(application.tenant as TenantProfile)}
+                            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors"
+                          >
+                            <User className="w-4 h-4" />
+                            View Profile
+                          </button>
+                        </div>
+                      </Card>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              {/* Accepted Applications */}
+              <div className="bg-white rounded-3xl p-6 shadow-sm">
           <h2 className="text-2xl font-semibold mb-6">
             Accepted Applications
             {acceptedApplications.length > 0 && (
@@ -609,16 +605,17 @@ export default function DashboardPage() {
             )}
           </h2>
           
-          <div className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {acceptedApplications.length === 0 ? (
-              <p className="text-gray-500 text-center py-8">No accepted applications waiting for lease signing.</p>
+                    <div className="col-span-full text-center py-12">
+                      <Building className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                      <h3 className="text-lg font-medium text-gray-900">No Accepted Applications</h3>
+                      <p className="text-gray-500">There are no accepted applications waiting for lease signing.</p>
+                    </div>
             ) : (
               acceptedApplications.map((application) => (
-                <div 
-                  key={application.id}
-                  className="border border-gray-200 rounded-2xl p-6"
-                >
-                  <div className="flex justify-between items-start mb-4">
+                      <Card key={application.id} className="p-6 hover:border-blue-500 transition-colors">
+                        <div className="flex items-start justify-between mb-4">
                     <div>
                       <h3 className="text-xl font-semibold">{application.name}</h3>
                       <p className="text-gray-600">{application.property}</p>
@@ -629,45 +626,54 @@ export default function DashboardPage() {
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                        <div className="space-y-4 mb-6">
+                          <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <p className="text-gray-600 text-sm">Credit Score</p>
-                      <p className="font-semibold">{application.creditScore || 'Not available'}</p>
+                              <p className="text-sm text-gray-500">Background Check</p>
+                              <p className="font-medium text-green-600">{application.tenant?.backgroundCheckStatus}</p>
                     </div>
                     <div>
-                      <p className="text-gray-600 text-sm">Background Check</p>
-                      <p className="font-semibold text-green-600">{application.backgroundCheck}</p>
+                              <p className="text-sm text-gray-500">Credit Score</p>
+                              <p className="font-medium">{application.creditScore || 'Not Available'}</p>
+                            </div>
                     </div>
                     <div>
-                      <p className="text-gray-600 text-sm">Annual Income</p>
-                      <p className="font-semibold">{application.income}</p>
+                            <p className="text-sm text-gray-500">Annual Income</p>
+                            <p className="font-medium">{application.income}</p>
                     </div>
                     <div>
-                      <p className="text-gray-600 text-sm">Accepted Date</p>
+                            <p className="text-sm text-gray-500">Accepted Date</p>
                       <p className="font-semibold">{application.date}</p>
                     </div>
                   </div>
 
-                  <div className="flex gap-4">
+                        <div className="flex gap-3">
                     <button
                       onClick={() => {
                         setSelectedApplication(application);
                         setShowApplicationModal(true);
                       }}
-                      className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-full hover:border-blue-600 hover:text-blue-600 transition-colors"
+                            className="flex-1 flex items-center justify-center gap-2 px-4 py-2 border border-gray-300 rounded-full hover:border-blue-600 hover:text-blue-600 transition-colors"
                     >
                       <FileText className="w-4 h-4" />
                       View Details
                     </button>
+                          <button
+                            onClick={() => setShowLeaseSigningModal(true)}
+                            className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-colors"
+                          >
+                            <FileText className="w-4 h-4" />
+                            Sign Lease
+                    </button>
                   </div>
-                </div>
+                      </Card>
               ))
             )}
           </div>
         </div>
 
-        {/* Past Applications Section */}
-        <div className="bg-white rounded-3xl p-6 shadow-sm mt-8">
+              {/* Past Applications */}
+              <div className="bg-white rounded-3xl p-6 shadow-sm">
           <h2 className="text-2xl font-semibold mb-6">
             Past Applications
             {pastApplications.length > 0 && (
@@ -677,16 +683,17 @@ export default function DashboardPage() {
             )}
           </h2>
           
-          <div className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {pastApplications.length === 0 ? (
-              <p className="text-gray-500 text-center py-8">No past applications to show.</p>
+                    <div className="col-span-full text-center py-12">
+                      <Building className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                      <h3 className="text-lg font-medium text-gray-900">No Past Applications</h3>
+                      <p className="text-gray-500">There are no past applications to show.</p>
+                    </div>
             ) : (
               pastApplications.map((application) => (
-                <div 
-                  key={application.id}
-                  className="border border-gray-200 rounded-2xl p-6"
-                >
-                  <div className="flex justify-between items-start mb-4">
+                      <Card key={application.id} className="p-6">
+                        <div className="flex items-start justify-between mb-4">
                     <div>
                       <h3 className="text-xl font-semibold">{application.name}</h3>
                       <p className="text-gray-600">{application.property}</p>
@@ -697,7 +704,7 @@ export default function DashboardPage() {
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div className="grid grid-cols-2 gap-4">
                     <div>
                       <p className="text-gray-600 text-sm">Application Date</p>
                       <p className="font-semibold">{application.date}</p>
@@ -711,21 +718,20 @@ export default function DashboardPage() {
                       <p className="font-semibold">{application.income}</p>
                     </div>
                   </div>
-                </div>
+                      </Card>
               ))
             )}
           </div>
         </div>
 
         {/* My Properties Section */}
-        {userMode === 'landlord' && (
           <div className="bg-white rounded-3xl p-6 shadow-sm mt-8">
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-2xl font-semibold">
                 My Properties
-                {landlordProperties.length > 0 && (
+                    {properties.length > 0 && (
                   <span className="ml-2 text-sm bg-blue-100 text-blue-800 px-2 py-1 rounded-full">
-                    {landlordProperties.length} total
+                        {properties.length} total
                   </span>
                 )}
               </h2>
@@ -737,7 +743,7 @@ export default function DashboardPage() {
               </button>
             </div>
             
-            {landlordProperties.length === 0 ? (
+                {properties.length === 0 ? (
               <div className="text-center py-8">
                 <p className="text-gray-500 mb-4">You haven't uploaded any properties yet.</p>
                 <button
@@ -749,7 +755,7 @@ export default function DashboardPage() {
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {landlordProperties
+                    {properties
                   .filter(property => !property.isLeased)
                   .map((property) => (
                     <PropertyCard key={property.id} property={property} />
@@ -757,7 +763,6 @@ export default function DashboardPage() {
               </div>
             )}
           </div>
-        )}
 
         {/* Active Rentals Section */}
         <div className="bg-white rounded-3xl p-6 shadow-sm mt-8">
@@ -771,57 +776,345 @@ export default function DashboardPage() {
           </h2>
           
           <div className="space-y-4">
-            <p className="text-gray-500 text-center py-8">Active rentals section will be implemented soon.</p>
+                  {activeRentals.length === 0 ? (
+                    <p className="text-gray-500 text-center py-8">No active rentals at the moment.</p>
+                  ) : (
+                    activeRentals.map((rental) => (
+                      <div 
+                        key={rental.id}
+                        className="border border-gray-200 rounded-2xl p-6 hover:border-blue-600 transition-colors"
+                      >
+                        <div className="flex justify-between items-start mb-4">
+                          <div>
+                            <h3 className="text-xl font-semibold">{rental.property}</h3>
+                            <p className="text-gray-600">Tenant: {rental.tenantName}</p>
           </div>
+                          <span className="inline-flex items-center gap-2 px-3 py-1 bg-green-100 text-green-800 rounded-full text-sm">
+                            <CheckCircle className="w-4 h-4" />
+                            Active Lease
+                          </span>
         </div>
+
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                          <div>
+                            <p className="text-gray-600 text-sm">Rent Due</p>
+                            <p className="font-semibold">{rental.rentDue}</p>
+      </div>
+                          <div>
+                            <p className="text-gray-600 text-sm">Next Payment</p>
+                            <p className="font-semibold">{rental.nextPayment}</p>
+                          </div>
+                          <div>
+                            <p className="text-gray-600 text-sm">Lease Start</p>
+                            <p className="font-semibold">{rental.date}</p>
+                          </div>
+                          <div>
+                            <p className="text-gray-600 text-sm">Lease End</p>
+                            <p className="font-semibold">{rental.leaseEnd}</p>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            {/* Tenant Applications Sections */}
+            <div className="space-y-8">
+              {/* Pending Applications */}
+              <div className="bg-white rounded-3xl p-6 shadow-sm">
+                <h2 className="text-2xl font-semibold mb-6">
+                  My Applications
+                  {tenantApplications.pending.length > 0 && (
+                    <span className="ml-2 text-sm bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full">
+                      {tenantApplications.pending.length} in review
+                    </span>
+                  )}
+                </h2>
+                
+                <div className="space-y-4">
+                  {tenantApplications.pending.length === 0 ? (
+                    <p className="text-gray-500 text-center py-8">
+                      No active applications at the moment.
+                    </p>
+                  ) : (
+                    tenantApplications.pending.map(application => (
+                      <div 
+                        key={application.id}
+                        className="border border-gray-200 rounded-2xl p-6 hover:border-blue-600 transition-colors"
+                      >
+                        <div className="flex justify-between items-start mb-4">
+                          <div>
+                            <h3 className="text-xl font-semibold">{application.name}</h3>
+                            <p className="text-gray-600">Landlord: {application.landlordName}</p>
+                          </div>
+                          <span className="inline-block px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-sm">
+                            Under Review
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                          <div>
+                            <p className="text-gray-600 text-sm">Monthly Rent</p>
+                            <p className="font-semibold">{application.propertyDetails?.rent}</p>
+                          </div>
+                          <div>
+                            <p className="text-gray-600 text-sm">Move-in Date</p>
+                            <p className="font-semibold">{application.propertyDetails?.moveInDate}</p>
+                          </div>
+                          <div>
+                            <p className="text-gray-600 text-sm">Lease Length</p>
+                            <p className="font-semibold">{application.propertyDetails?.leaseLength}</p>
+                          </div>
+                          <div>
+                            <p className="text-gray-600 text-sm">Application Date</p>
+                            <p className="font-semibold">{application.date}</p>
+                          </div>
+                        </div>
+
+                        <div className="flex gap-4">
+                          <button
+                            onClick={() => handleRevokeApplication(application.id)}
+                            className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-full hover:bg-red-700 transition-colors"
+                          >
+                            <XCircle className="w-4 h-4" />
+                            Revoke Application
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              {/* Accepted Applications */}
+              <div className="bg-white rounded-3xl p-6 shadow-sm">
+                <h2 className="text-2xl font-semibold mb-6">
+                  Accepted Applications
+                  {tenantApplications.accepted.length > 0 && (
+                    <span className="ml-2 text-sm bg-blue-100 text-blue-800 px-2 py-1 rounded-full">
+                      {tenantApplications.accepted.length} accepted
+                    </span>
+                  )}
+                </h2>
+                
+                <div className="space-y-4">
+                  {tenantApplications.accepted.length === 0 ? (
+                    <p className="text-gray-500 text-center py-8">No accepted applications at the moment.</p>
+                  ) : (
+                    tenantApplications.accepted.map(application => (
+                      <div 
+                        key={application.id}
+                        className="border border-gray-200 rounded-2xl p-6 hover:border-blue-600 transition-colors"
+                      >
+                        <div className="flex justify-between items-start mb-4">
+                          <div>
+                            <h3 className="text-xl font-semibold">{application.name}</h3>
+                            <p className="text-gray-600">Landlord: {application.landlordName}</p>
+                          </div>
+                          <span className="inline-flex items-center gap-2 px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">
+                            <CheckCircle className="w-4 h-4" />
+                            Ready for Lease
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                          <div>
+                            <p className="text-gray-600 text-sm">Monthly Rent</p>
+                            <p className="font-semibold">{application.propertyDetails?.rent}</p>
+                          </div>
+                          <div>
+                            <p className="text-gray-600 text-sm">Move-in Date</p>
+                            <p className="font-semibold">{application.propertyDetails?.moveInDate}</p>
+                          </div>
+                          <div>
+                            <p className="text-gray-600 text-sm">Lease Length</p>
+                            <p className="font-semibold">{application.propertyDetails?.leaseLength}</p>
+                          </div>
+                          <div>
+                            <p className="text-gray-600 text-sm">Accepted Date</p>
+                            <p className="font-semibold">{application.date}</p>
+                          </div>
+                        </div>
+
+                        <div className="flex gap-4">
+                          <button
+                            onClick={() => handleRevokeApplication(application.id)}
+                            className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-full hover:bg-red-700 transition-colors"
+                          >
+                            <XCircle className="w-4 h-4" />
+                            Revoke Application
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              {/* Past Applications */}
+              <div className="bg-white rounded-3xl p-6 shadow-sm">
+                <h2 className="text-2xl font-semibold mb-6">
+                  Past Applications
+                  {tenantApplications.past.length > 0 && (
+                    <span className="ml-2 text-sm bg-gray-100 text-gray-800 px-2 py-1 rounded-full">
+                      {tenantApplications.past.length} total
+                    </span>
+                  )}
+                </h2>
+                
+                <div className="space-y-4">
+                  {tenantApplications.past.length === 0 ? (
+                    <p className="text-gray-500 text-center py-8">No past applications to show.</p>
+                  ) : (
+                    tenantApplications.past.map(application => (
+                      <div 
+                        key={application.id}
+                        className="border border-gray-200 rounded-2xl p-6"
+                      >
+                        <div className="flex justify-between items-start mb-4">
+                          <div>
+                            <h3 className="text-xl font-semibold">{application.name}</h3>
+                            <p className="text-gray-600">Landlord: {application.landlordName}</p>
+                          </div>
+                          <span className="inline-flex items-center gap-2 px-3 py-1 bg-red-100 text-red-800 rounded-full text-sm">
+                            <XCircle className="w-4 h-4" />
+                            Not Selected
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <p className="text-gray-600 text-sm">Application Date</p>
+                            <p className="font-semibold">{application.date}</p>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+          </>
+        )}
       </div>
 
-      {/* Modals */}
+      {/* Application Modal */}
       <ApplicationModal
         isOpen={showApplicationModal}
         onClose={() => setShowApplicationModal(false)}
         application={selectedApplication}
       />
 
-      <LeaseModal
-        isOpen={showLeaseModal}
-        onClose={() => setShowLeaseModal(false)}
-        tenantDetails={selectedApplication}
-      />
+      {/* Tenant Profile Modal */}
+      {showTenantProfile && selectedTenant && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl p-8 max-w-2xl w-full">
+            <div className="flex justify-between items-start mb-6">
+              <h2 className="text-2xl font-semibold">Tenant Profile</h2>
+              <button 
+                onClick={() => setShowTenantProfile(false)}
+                className="text-gray-400 hover:text-gray-600"
+              >
+                <X className="w-6 h-6" />
+              </button>
+            </div>
 
-      <ContractModal
-        isOpen={showContractModal}
-        onClose={() => setShowContractModal(false)}
-        propertyDetails={{
-          title: selectedApplication?.property || '',
-          location: selectedApplication?.property || '',
-          price: parseInt(selectedApplication?.income?.replace(/[^0-9]/g, '') || '0')
-        }}
-        onContractGenerated={handleContractGenerated}
-        initialStep={currentStep}
-        preUploadedDocs={true}
-        source="dashboard"
-      />
+            <div className="space-y-6">
+              {/* Basic Information */}
+              <div>
+                <h3 className="text-lg font-semibold mb-4">Basic Information</h3>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-sm text-gray-500">Full Name</p>
+                    <p className="font-medium">{selectedTenant.firstName} {selectedTenant.lastName}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-500">Email</p>
+                    <p className="font-medium">{selectedTenant.email}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-500">Phone</p>
+                    <p className="font-medium">{selectedTenant.phone}</p>
+                  </div>
+                </div>
+              </div>
 
-      <PdfPreviewModal
-        isOpen={showPdfPreview}
-        onClose={() => setShowPdfPreview(false)}
-        onAccept={handleAcceptInModal}
-      />
+              {/* Verification Status */}
+              <div>
+                <h3 className="text-lg font-semibold mb-4">Verification Status</h3>
+                <div className="grid grid-cols-3 gap-4">
+                  <div className="p-4 bg-gray-50 rounded-xl">
+                    <div className="flex items-center gap-2 mb-2">
+                      <FileText className="w-5 h-5 text-gray-500" />
+                      <p className="text-sm font-medium">Background Check</p>
+                    </div>
+                    <p className={`text-sm ${
+                      selectedTenant.backgroundCheckStatus === 'completed' ? 'text-green-600' : 'text-yellow-600'
+                    }`}>
+                      {selectedTenant.backgroundCheckStatus === 'completed' ? 'Verified' : 'Not Started'}
+                    </p>
+                  </div>
+                  <div className="p-4 bg-gray-50 rounded-xl">
+                    <div className="flex items-center gap-2 mb-2">
+                      <User className="w-5 h-5 text-gray-500" />
+                      <p className="text-sm font-medium">Identity</p>
+                    </div>
+                    <p className={`text-sm ${selectedTenant.identityVerified ? 'text-green-600' : 'text-yellow-600'}`}>
+                      {selectedTenant.identityVerified ? 'Verified' : 'Not Verified'}
+                    </p>
+                  </div>
+                  <div className="p-4 bg-gray-50 rounded-xl">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Wallet className="w-5 h-5 text-gray-500" />
+                      <p className="text-sm font-medium">Bank Account</p>
+                    </div>
+                    <p className={`text-sm ${selectedTenant.bankAccountVerified ? 'text-green-600' : 'text-yellow-600'}`}>
+                      {selectedTenant.bankAccountVerified ? 'Verified' : 'Not Verified'}
+                    </p>
+                  </div>
+                </div>
+              </div>
 
-      <LeaseSigningModal
-        isOpen={showLeaseSigningModal}
-        onClose={() => setShowLeaseSigningModal(false)}
-        propertyDetails={{
-          title: selectedApplication?.property || '',
-          rent: selectedApplication?.propertyDetails?.rent || '$0',
-        }}
-        onPaymentSuccess={() => {
-          if (selectedApplication) {
-            handlePaymentSuccess(selectedApplication.id);
-          }
-        }}
-      />
+              {/* Financial Summary */}
+              <div>
+                <h3 className="text-lg font-semibold mb-4">Financial Summary</h3>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="p-4 bg-gray-50 rounded-xl">
+                    <div className="flex items-center gap-2 mb-2">
+                      <DollarSign className="w-5 h-5 text-gray-500" />
+                      <p className="text-sm font-medium">Annual Income</p>
+                    </div>
+                    <p className="text-sm">
+                      {selectedTenant.verifiedIncome ? (
+                        <span className="text-green-600">${selectedTenant.verifiedIncome.toLocaleString()}</span>
+                      ) : (
+                        <span className="text-yellow-600">Not Verified</span>
+                      )}
+                    </p>
+                  </div>
+                  <div className="p-4 bg-gray-50 rounded-xl">
+                    <div className="flex items-center gap-2 mb-2">
+                      <CheckCircle className="w-5 h-5 text-gray-500" />
+                      <p className="text-sm font-medium">Credit Score</p>
+                    </div>
+                    <p className="text-sm">
+                      {selectedTenant.creditScore ? (
+                        <span className="text-green-600">{selectedTenant.creditScore}</span>
+                      ) : (
+                        <span className="text-yellow-600">Not Available</span>
+                      )}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

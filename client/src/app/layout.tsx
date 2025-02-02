@@ -3,11 +3,10 @@ import { Inter } from 'next/font/google';
 import './globals.css';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import { PropertyProvider } from '@/context/PropertyContext';
-import { FavoritesProvider } from '@/context/FavoritesContext';
 import ClientLayout from '@/components/ClientLayout';
 import { Suspense } from 'react';
 import { RecoveryHandler } from '@/components/RecoveryHandler';
+import { Providers } from '@/components/Providers';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -37,15 +36,13 @@ export default function RootLayout({
         <RecoveryHandler />
         <Suspense fallback={<div>Loading...</div>}>
           <ClientLayout>
-            <div className="min-h-screen bg-white">
-              <PropertyProvider>
-                <FavoritesProvider>
-                  <Navbar />
-                  {children}
-                  <Footer />
-                </FavoritesProvider>
-              </PropertyProvider>
-            </div>
+            <Providers>
+              <div className="min-h-screen bg-white">
+                <Navbar />
+                {children}
+                <Footer />
+              </div>
+            </Providers>
           </ClientLayout>
         </Suspense>
       </body>

@@ -14,8 +14,6 @@ import {
   deleteLandlordProfileImage,
   getPropertyApplications,
   updateApplicationStatus,
-  getApplicationDocuments,
-
   uploadPropertyPhotos,
   updatePropertyLeaseStatus,
 } from '../services/landlord.service';
@@ -276,20 +274,19 @@ router.get('/properties/:propertyId', authenticateToken, async (req, res) => {
 router.get('/properties/:propertyId/applications', authenticateToken, async (req, res) => {
   try {
     const supabaseId = req.header('x-supabase-id');
-    if (!supabaseId) throw new Error('Missing Supabase ID');
+    if (!supabaseId) {
+      return res.status(400).json({ error: 'Missing Supabase ID' });
+    }
 
     const { propertyId } = req.params;
-    if (!propertyId) throw new Error('Missing property ID');
+    if (!propertyId) {
+      return res.status(400).json({ error: 'Missing property ID' });
+    }
 
-    const { status } = req.query;
-    const result = await getPropertyApplications(
-      supabaseId, 
-      propertyId, 
-      status as 'Pending' | 'Approved' | 'Rejected' | undefined
-    );
-    res.status(200).json(result);
+    const result = await getPropertyApplications(supabaseId, propertyId);
+    return res.status(200).json(result);
   } catch (err: any) {
-    res.status(400).json({ error: err.message });
+    return res.status(400).json({ error: err.message });
   }
 });
 
@@ -368,41 +365,51 @@ router.put('/bank-info', authenticateToken, async (req, res) => {
 router.post('/profile-image', 
   authenticateToken,
   (req, res, next) => {
-    profileImageUpload(req, res, function(err) {
+    profileImageUpload(req, res, (err: any): void => {
       if (err instanceof multer.MulterError) {
         if (err.code === 'LIMIT_FILE_SIZE') {
-          return res.status(400).json({ 
+          res.status(400).json({ 
             error: 'Profile image too large. Maximum size is 5MB. Please try a smaller image.' 
           });
+          return;
         }
-        return res.status(400).json({ 
+        res.status(400).json({ 
           error: `Upload error: ${err.message}` 
         });
+        return;
       }
       if (err) {
-        return res.status(400).json({ 
+        res.status(400).json({ 
           error: `Unknown upload error: ${err.message}` 
         });
+        return;
       }
-      return next();
+      next();
     });
   }, 
   async (req, res) => {
     try {
       const supabaseId = req.header('x-supabase-id');
-      if (!supabaseId) throw new Error('Missing Supabase ID');
+      if (!supabaseId) {
+        return res.status(400).json({ error: 'Missing Supabase ID' });
+      }
       
-      if (!req.file) throw new Error('No image file provided');
+      if (!req.file) {
+        return res.status(400).json({ error: 'No image file provided' });
+      }
 
       const accessToken = req.header('Authorization')?.replace('Bearer ', '');
-      if (!accessToken) throw new Error('No access token provided');
+      if (!accessToken) {
+        return res.status(400).json({ error: 'No access token provided' });
+      }
 
       const result = await uploadLandlordProfileImage(supabaseId, req.file, accessToken);
-      res.status(200).json(result);
+      return res.status(200).json(result);
     } catch (err: any) {
-      res.status(400).json({ error: err.message });
+      return res.status(400).json({ error: err.message });
     }
-});
+  }
+);
 
 router.delete('/profile-image', 
   authenticateToken, 
@@ -418,75 +425,56 @@ router.delete('/profile-image',
     }
 });
 
-router.get('/applications/:applicationId/documents', authenticateToken, async (req, res) => {
-  try {
-    const supabaseId = req.header('x-supabase-id');
-    if (!supabaseId) throw new Error('Missing Supabase ID');
-
-    const { applicationId } = req.params;
-    const result = await getApplicationDocuments(supabaseId, applicationId);
-    res.status(200).json(result);
-  } catch (err: any) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
-router.get('/properties/:propertyId/applications', authenticateToken, async (req, res) => {
-  try {
-    const supabaseId = req.header('x-supabase-id');
-    if (!supabaseId) throw new Error('Missing Supabase ID');
-
-    const { propertyId } = req.params;
-    if (!propertyId) throw new Error('Missing property ID');
-
-    const result = await getPropertyApplications(supabaseId, propertyId);
-    res.status(200).json(result);
-  } catch (err: any) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
 router.post('/properties/:propertyId/photos',
   authenticateToken,
   (req, res, next) => {
-    propertyPhotosUpload(req, res, function(err) {
+    propertyPhotosUpload(req, res, (err: any): void => {
       if (err instanceof multer.MulterError) {
         if (err.code === 'LIMIT_FILE_SIZE') {
-          return res.status(400).json({ 
+          res.status(400).json({ 
             error: 'File too large. Maximum size is 50MB per photo.' 
           });
+          return;
         }
-        return res.status(400).json({ 
+        res.status(400).json({ 
           error: `Upload error: ${err.message}` 
         });
+        return;
       }
       if (err) {
-        return res.status(400).json({ 
+        res.status(400).json({ 
           error: `Unknown upload error: ${err.message}` 
         });
+        return;
       }
-      return next();
+      next();
     });
   },
   async (req, res) => {
     try {
       const supabaseId = req.header('x-supabase-id');
-      if (!supabaseId) throw new Error('Missing Supabase ID');
+      if (!supabaseId) {
+        return res.status(400).json({ error: 'Missing Supabase ID' });
+      }
 
       const { propertyId } = req.params;
-      if (!propertyId) throw new Error('Missing property ID');
+      if (!propertyId) {
+        return res.status(400).json({ error: 'Missing property ID' });
+      }
 
       if (!req.files || !Array.isArray(req.files) || req.files.length === 0) {
-        throw new Error('No photos provided');
+        return res.status(400).json({ error: 'No photos provided' });
       }
 
       const accessToken = req.header('Authorization')?.replace('Bearer ', '');
-      if (!accessToken) throw new Error('No access token provided');
+      if (!accessToken) {
+        return res.status(400).json({ error: 'No access token provided' });
+      }
 
       const result = await uploadPropertyPhotos(supabaseId, propertyId, req.files, accessToken);
-      res.status(200).json(result);
+      return res.status(200).json(result);
     } catch (err: any) {
-      res.status(400).json({ error: err.message });
+      return res.status(400).json({ error: err.message });
     }
   }
 );

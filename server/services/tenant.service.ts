@@ -287,15 +287,31 @@ export async function updateTenantProfile(supabaseId: string, data: UpdateTenant
   };
 }
 
-const ALLOWED_FILE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'application/pdf'];
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+const ALLOWED_FILE_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/gif',
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'text/plain'
+];
+const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
 function validateFile(file: Express.Multer.File) {
+  console.log('Validating file:', {
+    filename: file.originalname,
+    mimetype: file.mimetype,
+    size: file.size
+  });
+  
   if (!ALLOWED_FILE_TYPES.includes(file.mimetype)) {
-    throw new Error('Invalid file type. Only JPEG, PNG, GIF and PDF files are allowed.');
+    throw new Error(`Invalid file type: ${file.mimetype}. Allowed types are: ${ALLOWED_FILE_TYPES.join(', ')}`);
   }
   if (file.size > MAX_FILE_SIZE) {
-    throw new Error('File too large. Maximum size is 5MB.');
+    throw new Error(`File too large. Maximum size is ${MAX_FILE_SIZE / (1024 * 1024)}MB.`);
   }
 }
 
@@ -575,7 +591,10 @@ export async function applyToProperty(supabaseId: string, propertyId: string, do
   }
 
   await createApplication(supabaseId, propertyId, {
-    documents
+    documents,
+    hasId: true,
+    hasBankStatement: true,
+    hasForm140: true
   });
 
   return {
@@ -616,53 +635,49 @@ export async function uploadApplicationDocuments(
   supabaseId: string,
   idFile: Express.Multer.File,
   bankStatementFile: Express.Multer.File,
-  form410File: Express.Multer.File,
-  accessToken: string
+  form410File: Express.Multer.File
 ) {
-  // Validate all files
-  [idFile, bankStatementFile, form410File].forEach(validateFile);
-
-  const tenant = await findTenantBySupabaseId(supabaseId);
-  if (!tenant) throw new Error('Tenant not found');
-
-  // Ensure storage buckets exist before uploading
-  await ensureStorageBuckets();
-
-  const userSupabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      global: {
-        headers: {
-          Authorization: `Bearer ${accessToken}`
-        }
-      }
-    }
-  );
-
-  const uploadDocument = async (file: Express.Multer.File, docType: string) => {
-    const fileExt = file.originalname.split('.').pop()?.toLowerCase() || '';
-    // Ensure clean path structure matching RLS policy
-    const fileName = `${supabaseId}/${docType}-${Date.now()}.${fileExt}`.replace(/[^a-zA-Z0-9-_./]/g, '');
-
-    const { data, error } = await userSupabase.storage
-      .from('application-documents')
-      .upload(fileName, file.buffer, {
-        upsert: true,
-        contentType: file.mimetype,
-        cacheControl: '3600'
-      });
-
-    if (error) throw error;
-
-    const { data: { publicUrl } } = userSupabase.storage
-      .from('application-documents')
-      .getPublicUrl(fileName);
-
-    return publicUrl;
-  };
-
   try {
+    // Validate all files
+    [idFile, bankStatementFile, form410File].forEach(validateFile);
+
+    const tenant = await findTenantBySupabaseId(supabaseId);
+    if (!tenant) throw new Error('Tenant not found');
+
+    // Ensure storage buckets exist before uploading
+    await ensureStorageBuckets();
+
+    // Use service role for admin operations
+    const adminSupabase = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!
+    );
+
+    const uploadDocument = async (file: Express.Multer.File, docType: string) => {
+      try {
+        const fileExt = file.originalname.split('.').pop()?.toLowerCase() || '';
+        const fileName = `${supabaseId}/${docType}-${Date.now()}.${fileExt}`.replace(/[^a-zA-Z0-9-_./]/g, '');
+
+        const { data, error } = await adminSupabase.storage
+          .from('application-documents')
+          .upload(fileName, file.buffer, {
+            upsert: true,
+            contentType: file.mimetype,
+            cacheControl: '3600'
+          });
+
+        if (error) throw error;
+
+        const { data: { publicUrl } } = adminSupabase.storage
+          .from('application-documents')
+          .getPublicUrl(fileName);
+
+        return publicUrl;
+      } catch (error) {
+        throw error;
+      }
+    };
+
     const [idUrl, bankStatementUrl, form410Url] = await Promise.all([
       uploadDocument(idFile, 'id'),
       uploadDocument(bankStatementFile, 'bank-statement'),
@@ -676,15 +691,14 @@ export async function uploadApplicationDocuments(
         form410: form410Url
       }
     };
-  } catch (error) {
-    throw new Error('Failed to upload application documents');
+  } catch (error: any) {
+    throw new Error(`Failed to upload application documents: ${error.message}`);
   }
 }
 
 export async function updateApplicationDocuments(
   supabaseId: string,
   applicationId: string,
-  accessToken: string,
   idFile?: Express.Multer.File,
   bankStatementFile?: Express.Multer.File,
   form410File?: Express.Multer.File
@@ -702,24 +716,17 @@ export async function updateApplicationDocuments(
   if (application.tenantId !== supabaseId) throw new Error('Application does not belong to this tenant');
   if (application.status !== 'Pending') throw new Error('Can only update documents for pending applications');
 
-  // Create a new Supabase client with the user's token
-  const userSupabase = createClient(
+  // Use service role for admin operations
+  const adminSupabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      global: {
-        headers: {
-          Authorization: `Bearer ${accessToken}`
-        }
-      }
-    }
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
   );
 
   const uploadDocument = async (file: Express.Multer.File, docType: string) => {
     const fileExt = file.originalname.split('.').pop();
-    const fileName = `${supabaseId}/${docType}.${fileExt}`;
+    const fileName = `${supabaseId}/${docType}-${Date.now()}.${fileExt}`;
 
-    const { error } = await userSupabase.storage
+    const { error } = await adminSupabase.storage
       .from('application-documents')
       .upload(fileName, file.buffer, {
         upsert: true,
@@ -730,7 +737,7 @@ export async function updateApplicationDocuments(
       throw error;
     }
 
-    const { data: { publicUrl } } = userSupabase.storage
+    const { data: { publicUrl } } = adminSupabase.storage
       .from('application-documents')
       .getPublicUrl(fileName);
 
@@ -751,18 +758,18 @@ export async function updateApplicationDocuments(
     form410: form410File ? await uploadDocument(form410File, 'form-410') : existingDocs?.form410
   };
 
-  // Update application with new document URLs
+  // Update application with new document URLs and flags
   await prisma.application.update({
     where: { id: applicationId },
     data: {
-      documents: updatedDocs
+      documents: updatedDocs,
+      hasId: idFile ? true : application.hasId,
+      hasBankStatement: bankStatementFile ? true : application.hasBankStatement,
+      hasForm140: form410File ? true : application.hasForm140
     }
   });
 
-  return {
-    message: 'Documents updated successfully',
-    documents: updatedDocs
-  };
+  return { documents: updatedDocs };
 }
 
 export async function revokeApplication(supabaseId: string, applicationId: string) {

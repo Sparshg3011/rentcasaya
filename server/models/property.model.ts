@@ -260,13 +260,23 @@ export async function createFavorite(tenantId: string, propertyId: string) {
 }
 
 export async function createApplication(tenantId: string, propertyId: string, data: {
-  documents: any;
+  documents: {
+    id: string;
+    bankStatement: string;
+    form410: string;
+  };
+  hasId?: boolean;
+  hasBankStatement?: boolean;
+  hasForm140?: boolean;
 }) {
   return prisma.application.create({
     data: {
       tenantId,
       propertyId,
       documents: data.documents,
+      hasId: data.hasId ?? true,
+      hasBankStatement: data.hasBankStatement ?? true,
+      hasForm140: data.hasForm140 ?? true
     },
   });
 }

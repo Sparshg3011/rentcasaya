@@ -609,50 +609,6 @@ export async function getApplicationNotes(supabaseId: string, applicationId: str
   return { notes };
 }
 
-export async function getApplicationDocuments(supabaseId: string, applicationId: string) {
-  const landlord = await findLandlordBySupabaseId(supabaseId);
-  if (!landlord) throw new Error('Landlord not found');
-
-  // Find the application and verify it belongs to one of the landlord's properties
-  const application = await prisma.application.findFirst({
-    where: {
-      id: applicationId,
-      property: {
-        landlordId: supabaseId
-      }
-    },
-    include: {
-      tenant: {
-        select: {
-          firstName: true,
-          lastName: true,
-          email: true
-        }
-      }
-    }
-  });
-
-  if (!application) {
-    throw new Error('Application not found or does not belong to your property');
-  }
-
-  const documents = application.documents as {
-    id: string;
-    bankStatement: string;
-    form410: string;
-  } | null;
-
-  if (!documents) {
-    throw new Error('No documents found for this application');
-  }
-
-  return {
-    applicationId: application.id,
-    tenant: application.tenant,
-    documents
-  };
-}
-
 export async function uploadPropertyPhotos(
   supabaseId: string,
   propertyId: string,
