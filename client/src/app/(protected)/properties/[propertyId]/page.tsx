@@ -19,7 +19,8 @@ interface Application {
   status: 'Pending' | 'Approved' | 'Rejected';
   createdAt: string;
   tenant: {
-    name: string;
+    firstName: string;
+    lastName: string;
     email: string;
   };
   hasId: boolean;
@@ -74,7 +75,7 @@ function ApplicationsList({ propertyId }: { propertyId: string }) {
         <div key={application.id} className="border rounded-lg p-4">
           <div className="flex justify-between items-start">
             <div>
-              <h3 className="font-semibold">{application.tenant.name}</h3>
+              <h3 className="font-semibold">{application.tenant.firstName} {application.tenant.lastName}</h3>
               <p className="text-sm text-gray-600">{application.tenant.email}</p>
               <p className="text-sm text-gray-600">
                 Applied on {new Date(application.createdAt).toLocaleDateString()}
