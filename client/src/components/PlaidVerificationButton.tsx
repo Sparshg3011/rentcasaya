@@ -86,7 +86,7 @@ export default function PlaidVerificationButton({
       }`}
     >
       <Shield className="w-5 h-5" />
-      {loading ? 'Loading...' : 'Verify with Plaid'}
+      {loading ? 'Loading...' : 'Verify'}
     </button>
   );
 } 
