@@ -612,15 +612,20 @@ export async function getApplicationNotes(supabaseId: string, applicationId: str
 export async function uploadPropertyPhotos(
   supabaseId: string,
   propertyId: string,
-  files: Express.Multer.File[],
-  accessToken: string
+  files: Express.Multer.File[]
 ) {
   try {
+    console.log('Starting upload process for landlord:', supabaseId);
+    console.log('Property ID:', propertyId);
+    console.log('Number of files:', files.length);
+
     const landlord = await findLandlordBySupabaseId(supabaseId);
     if (!landlord) throw new Error('Landlord not found');
+    console.log('Landlord found:', landlord.supabaseId);
 
     const property = await findPropertyByIdAndLandlord(propertyId, supabaseId);
     if (!property) throw new Error('Property not found');
+    console.log('Property found:', property.id);
 
     // Validate number of files
     if (files.length > MAX_PHOTOS_PER_PROPERTY) {
@@ -629,26 +634,29 @@ export async function uploadPropertyPhotos(
 
     // Validate all files first
     files.forEach(validateFile);
+    console.log('Files validated successfully');
 
-    // Create Supabase client with user's token
-    const userSupabase = createClient(
+    // Create Supabase client with service role key for server-side operations
+    const adminSupabase = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!,
       {
-        global: {
-          headers: {
-            Authorization: `Bearer ${accessToken}`
-          }
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+          detectSessionInUrl: false
         }
       }
     );
+    console.log('Supabase admin client created');
 
     const uploadPhoto = async (file: Express.Multer.File, index: number) => {
       try {
         const fileExt = file.originalname.split('.').pop()?.toLowerCase();
         const sanitizedFileName = `${supabaseId}/${propertyId}/photo-${Date.now()}-${index}.${fileExt}`;
+        console.log('Attempting to upload file:', sanitizedFileName);
 
-        const { data, error } = await userSupabase.storage
+        const { data, error } = await adminSupabase.storage
           .from('property-photos')
           .upload(sanitizedFileName, file.buffer, {
             upsert: true,
@@ -660,6 +668,7 @@ export async function uploadPropertyPhotos(
           console.error('Supabase upload error:', error);
           throw error;
         }
+        console.log('File uploaded successfully:', sanitizedFileName);
 
         // Get the direct storage URL without using the render endpoint
         const storageUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/property-photos/${sanitizedFileName}`;

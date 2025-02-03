@@ -43,11 +43,50 @@ export interface PropertyData {
   lng?: number;
 }
 
-export interface PropertyResponse extends PropertyData {
+export interface PropertyResponse {
   id: string;
-  landlordId: string;
+  address: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+  price: number;
+  description?: string;
+  photos?: any[];
+  lat?: number;
+  lng?: number;
+  propertyType: string;
+  style: string;
+  floorNumber?: number;
+  availableDate: string;
+  postedDate: string;
+  totalSquareFeet?: number;
+  bedrooms: number;
+  bathrooms: number;
+  roomDetails?: any;
+  hasParking: boolean;
+  parkingSpaces?: number;
+  heatingAndAC: string;
+  laundryType: string;
+  hasMicrowave: boolean;
+  hasRefrigerator: boolean;
+  isPetFriendly: boolean;
+  hasBasement?: boolean;
+  numApplicants: number;
+  isLeased: boolean;
+  landlordId?: string;
   createdAt: string;
   updatedAt: string;
+  applications?: Array<{
+    id: string;
+    status: string;
+    createdAt: string;
+    tenant: {
+      firstName: string;
+      lastName: string;
+      email: string;
+    };
+  }>;
 }
 
 export interface LandlordProfile {
@@ -241,7 +280,13 @@ const tenants = {
 
   // Properties
   getAllProperties: () => 
-    api.get('/api/tenant/properties'),
+    api.get<PropertyResponse[]>('/api/tenant/properties'),
+  getProperty: (id: string) => {
+    if (!id) {
+      return Promise.reject(new Error('Property ID is required'));
+    }
+    return api.get<PropertyResponse>(`/api/tenant/properties/${id}`);
+  },
   searchProperties: (preferences: any) => 
     api.post('/api/tenant/properties/search', { preferences }),
   filterProperties: (filters: any) => 
@@ -311,6 +356,17 @@ const tenants = {
         };
       }>;
     }>('/api/tenant/favorites'),
+
+  // New method
+  async createApplication(propertyId: string) {
+    const response = await api.post<{ id: string }>(
+      `/tenant/applications`,
+      { propertyId }
+    );
+    return response.data;
+  },
+  getApplicationStatus: (propertyId: string) => 
+    api.get<{ hasApplied: boolean; application?: any }>(`/tenant/applications/${propertyId}/status`),
 };
 
 // Landlord endpoints
@@ -386,12 +442,35 @@ const scoring = {
 
 // Property endpoints (general)
 const properties = {
-  getAll: () => 
-    api.get('/api/properties'),
-  search: (filters: any) => 
-    api.post('/api/properties/search', filters),
-  getPublicProperty: (propertyId: string) =>
-    publicApi.get<PropertyResponse>(`/api/properties/${propertyId}/public`),
+  getAll: () => api.get('/api/properties'),
+  search: (filters: any) => api.get('/api/properties/search', { params: filters }),
+  getProperty: (id: string) => {
+    if (!id) {
+      return Promise.reject(new Error('Property ID is required'));
+    }
+    const userMode = localStorage.getItem('userMode');
+    if (userMode === 'landlord') {
+      return api.get<PropertyResponse>(`/api/landlord/properties/${id}`);
+    } else {
+      return api.get<PropertyResponse>(`/api/tenant/properties/${id}`);
+    }
+  },
+  getPublicProperty: (id: string) => api.get<PropertyResponse>(`/api/properties/${id}/public`),
+  updateProperty: (id: string, data: Partial<PropertyResponse>) => api.put(`/api/properties/${id}`, data),
+  deleteProperty: (id: string) => api.delete(`/api/properties/${id}`),
+  getApplications: (id: string) => {
+    if (!id) {
+      return Promise.reject(new Error('Property ID is required'));
+    }
+    const userMode = localStorage.getItem('userMode');
+    if (userMode === 'landlord') {
+      return api.get(`/api/landlord/properties/${id}/applications`);
+    } else {
+      return api.get(`/api/tenant/properties/${id}/applications`);
+    }
+  },
+  updateApplicationStatus: (propertyId: string, applicationId: string, data: { status: string }) => 
+    api.put(`/api/properties/${propertyId}/applications/${applicationId}/status`, data),
 };
 
 // Profile endpoints

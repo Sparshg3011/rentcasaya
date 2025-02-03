@@ -552,7 +552,11 @@ router.post('/properties/:propertyId/photos',
         return res.status(400).json({ error: 'No access token provided' });
       }
 
-      const result = await uploadPropertyPhotos(supabaseId, propertyId, req.files, accessToken);
+      const result = await uploadPropertyPhotos(
+        supabaseId,
+        propertyId,
+        req.files
+      );
       return res.status(200).json(result);
     } catch (err: any) {
       return res.status(400).json({ error: err.message });
