@@ -178,28 +178,28 @@ export default function DashboardPage() {
           // Map and filter applications based on their status
           applications.forEach((app: LandlordApplication) => {
             const mappedApp = {
-              id: app.id,
-              propertyId: property.id,
-              name: `${app.tenant.firstName} ${app.tenant.lastName}`,
-              property: property.address,
-              date: new Date(app.createdAt).toLocaleDateString(),
+            id: app.id,
+            propertyId: property.id,
+            name: `${app.tenant.firstName} ${app.tenant.lastName}`,
+            property: property.address,
+            date: new Date(app.createdAt).toLocaleDateString(),
               status: app.status,
-              creditScore: app.tenant.backgroundCheckStatus === 'completed' ? 720 : undefined,
-              backgroundCheck: app.tenant.backgroundCheckStatus,
-              income: app.tenant.verifiedIncome ? `$${app.tenant.verifiedIncome.toLocaleString()}` : 'Not verified',
-              occupation: 'Not provided',
-              currentAddress: 'Not provided',
-              tenant: {
-                firstName: app.tenant.firstName,
-                lastName: app.tenant.lastName,
-                email: app.tenant.email,
-                phone: app.tenant.phone,
-                backgroundCheckStatus: app.tenant.backgroundCheckStatus,
-                plaidVerified: app.tenant.plaidVerified,
-                identityVerified: app.tenant.identityVerified,
-                bankAccountVerified: app.tenant.bankAccountVerified,
-                verifiedIncome: app.tenant.verifiedIncome
-              }
+            creditScore: app.tenant.backgroundCheckStatus === 'completed' ? 720 : undefined,
+            backgroundCheck: app.tenant.backgroundCheckStatus,
+            income: app.tenant.verifiedIncome ? `$${app.tenant.verifiedIncome.toLocaleString()}` : 'Not verified',
+            occupation: 'Not provided',
+            currentAddress: 'Not provided',
+            tenant: {
+              firstName: app.tenant.firstName,
+              lastName: app.tenant.lastName,
+              email: app.tenant.email,
+              phone: app.tenant.phone,
+              backgroundCheckStatus: app.tenant.backgroundCheckStatus,
+              plaidVerified: app.tenant.plaidVerified,
+              identityVerified: app.tenant.identityVerified,
+              bankAccountVerified: app.tenant.bankAccountVerified,
+              verifiedIncome: app.tenant.verifiedIncome
+            }
             };
 
             // Add to appropriate array based on exact status match
@@ -381,6 +381,10 @@ export default function DashboardPage() {
   const handleViewProfile = (tenant: TenantProfile) => {
     setSelectedTenant(tenant);
     setShowTenantProfile(true);
+  };
+
+  const handleViewDocuments = (applicationId: string) => {
+    router.push(`/landlord/view-documents/${applicationId}`);
   };
 
   if (isLoading || isLoadingApplications) {
@@ -577,6 +581,13 @@ export default function DashboardPage() {
                             <User className="w-4 h-4" />
                             View Profile
                           </button>
+                          <button
+                            onClick={() => handleViewDocuments(application.id)}
+                            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors"
+                          >
+                            <FileText className="w-4 h-4" />
+                            Documents
+                          </button>
                         </div>
                       </Card>
                     ))
@@ -655,6 +666,13 @@ export default function DashboardPage() {
                             <FileText className="w-4 h-4" />
                             Sign Lease
                     </button>
+                          <button
+                            onClick={() => handleViewDocuments(application.id)}
+                            className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-colors"
+                          >
+                            <FileText className="w-4 h-4" />
+                            Documents
+                    </button>
                   </div>
                       </Card>
               ))
@@ -708,6 +726,16 @@ export default function DashboardPage() {
                       <p className="font-semibold">{application.income}</p>
                     </div>
                   </div>
+
+                        <div className="flex gap-3">
+                          <button
+                            onClick={() => handleViewDocuments(application.id)}
+                            className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-colors"
+                          >
+                            <FileText className="w-4 h-4" />
+                            Documents
+                          </button>
+                </div>
                       </Card>
               ))
             )}

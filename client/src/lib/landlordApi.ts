@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { createClient } from '@supabase/supabase-js';
 
 // Create axios instance with default config
 const api = axios.create({
@@ -19,6 +20,27 @@ api.interceptors.request.use((config) => {
 }, (error) => {
   return Promise.reject(error);
 });
+
+// Create Supabase client with auth
+const getSupabaseClient = () => {
+  const token = localStorage.getItem('token');
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false
+      },
+      global: {
+        headers: token ? {
+          'Authorization': `Bearer ${token}`
+        } : {}
+      }
+    }
+  );
+};
 
 interface LandlordSignupData {
   email: string;
@@ -67,6 +89,7 @@ export interface Application {
   status: 'Pending' | 'Approved' | 'Rejected';
   createdAt: string;
   tenant: {
+    id: string;
     firstName: string;
     lastName: string;
     email: string;
@@ -98,6 +121,7 @@ export interface Property {
     id: string;
     status: 'Pending' | 'Approved' | 'Rejected';
     tenant: {
+      id: string;
       firstName: string;
       lastName: string;
       email: string;
@@ -109,6 +133,21 @@ export interface Property {
 
 export interface GetLandlordPropertiesResponse {
   properties: Property[];
+}
+
+export interface ApplicationDocumentStatus {
+  id: {
+    exists: boolean;
+    url: string | null;
+  };
+  bankStatement: {
+    exists: boolean;
+    url: string | null;
+  };
+  form410: {
+    exists: boolean;
+    url: string | null;
+  };
 }
 
 const landlordApi = {
@@ -137,6 +176,48 @@ const landlordApi = {
   
   // Lease
   updatePropertyLeaseStatus: (propertyId: string, isLeased: boolean) => api.put(`/api/landlord/properties/${propertyId}/lease-status`, { isLeased }),
+
+  getApplicationDocuments: async (applicationId: string) => {
+    try {
+      const response = await api.get<{ data: ApplicationDocumentStatus }>(
+        `/api/landlord/applications/${applicationId}/documents`
+      );
+      return response.data;
+    } catch (error) {
+      return {
+        data: {
+          id: {
+            exists: false,
+            url: null
+          },
+          bankStatement: {
+            exists: false,
+            url: null
+          },
+          form410: {
+            exists: false,
+            url: null
+          }
+        }
+      };
+    }
+  },
+
+  downloadDocument: async (applicationId: string, documentType: 'id' | 'bankStatement' | 'form410', view = false) => {
+    try {
+      const response = await api.get(
+        `/api/landlord/applications/${applicationId}/documents/${documentType}${view ? '?view=true' : ''}`,
+        { responseType: 'blob' }
+      );
+      return { data: response.data };
+    } catch (error) {
+      throw error;
+    }
+  },
+
+  viewDocument: async (applicationId: string, documentType: 'id' | 'bankStatement' | 'form410') => {
+    return landlordApi.downloadDocument(applicationId, documentType, true);
+  },
 };
 
 export default landlordApi; 

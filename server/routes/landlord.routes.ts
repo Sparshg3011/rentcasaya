@@ -20,6 +20,8 @@ import {
 import { authenticateToken } from '../middleware/auth.middleware';
 import multer from 'multer';
 import { supabase } from '../lib/supabase';
+import { createSupabaseClient } from '../lib/supabase';
+import { createClient } from '@supabase/supabase-js';
 
 const router = Router();
 
@@ -34,6 +36,28 @@ const profileImageUpload = multer({
   limits: {
     fileSize: 5 * 1024 * 1024 // 5MB limit for profile images
   }}).single('image');
+
+// Update the interfaces at the top of the file
+interface PropertyData {
+  id: string;
+  landlordId: string;
+}
+
+interface ApplicationWithProperty {
+  id: string;
+  landlordId: string;
+  propertyId: string;
+  tenantId: string;
+  Property: PropertyData;
+}
+
+interface ApplicationData {
+  id: string;
+  propertyId: string;
+  landlordId: string;
+  tenantId: string;
+  Property: PropertyData | null;
+}
 
 router.post('/signup', async (req, res) => {
   try {
@@ -523,6 +547,224 @@ router.put('/properties/:propertyId/lease', authenticateToken, async (req, res) 
     res.status(200).json(result);
   } catch (err: any) {
     res.status(400).json({ error: err.message });
+  }
+});
+
+router.get('/applications/:applicationId/documents', authenticateToken, async (req, res) => {
+  try {
+    const { applicationId } = req.params;
+    const supabaseId = req.header('x-supabase-id');
+    
+    if (!supabaseId) {
+      return res.status(400).json({ error: 'Missing Supabase ID' });
+    }
+
+    // Create admin client with service role
+    const supabaseAdmin = createSupabaseClient(true);
+
+    // Check access using a single query with admin client
+    const { data: application, error: accessError } = await supabaseAdmin
+      .from('Application')
+      .select(`
+        id,
+        landlordId,
+        propertyId,
+        tenantId,
+        Property (
+          id,
+          landlordId
+        )
+      `)
+      .eq('id', applicationId)
+      .single() as { data: ApplicationWithProperty | null, error: any };
+
+    if (accessError) {
+      return res.status(500).json({ 
+        error: 'Error checking access',
+        details: accessError.message,
+        code: accessError.code
+      });
+    }
+
+    if (!application) {
+      return res.status(404).json({ error: 'Application not found' });
+    }
+
+    // Check if user is either direct landlord or property landlord
+    const hasAccess = application.landlordId === supabaseId || 
+                     application.Property?.landlordId === supabaseId;
+
+    if (!hasAccess) {
+      return res.status(403).json({ error: 'Unauthorized' });
+    }
+
+    // List files in storage using admin client and tenantId
+    const { data: files, error: storageError } = await supabaseAdmin.storage
+      .from('application-documents')
+      .list(application.tenantId);
+
+    if (storageError) {
+      return res.status(500).json({ 
+        error: 'Storage access error',
+        details: storageError.message
+      });
+    }
+
+    // Get signed URLs for the files using admin client
+    if (files && files.length > 0) {
+      const { data: signedUrls, error: signedUrlError } = await supabaseAdmin.storage
+        .from('application-documents')
+        .createSignedUrls(
+          files.map(f => `${application.tenantId}/${f.name}`),
+          60 // URLs expire in 60 seconds
+        );
+
+      if (signedUrlError) {
+        return res.status(500).json({ 
+          error: 'Error generating signed URLs',
+          details: signedUrlError.message
+        });
+      }
+
+      // Check which documents exist and get their URLs
+      const documentStatus = {
+        id: {
+          exists: files.some(f => f.name.toLowerCase().includes('id')),
+          url: signedUrls.find(u => u.path && u.path.toLowerCase().includes('id'))?.signedUrl || null
+        },
+        bankStatement: {
+          exists: files.some(f => f.name.toLowerCase().includes('bank')),
+          url: signedUrls.find(u => u.path && u.path.toLowerCase().includes('bank'))?.signedUrl || null
+        },
+        form410: {
+          exists: files.some(f => f.name.toLowerCase().includes('form410')),
+          url: signedUrls.find(u => u.path && u.path.toLowerCase().includes('form410'))?.signedUrl || null
+        }
+      };
+
+      return res.status(200).json({ data: documentStatus });
+    }
+
+    return res.status(200).json({
+      data: {
+        id: { exists: false, url: null },
+        bankStatement: { exists: false, url: null },
+        form410: { exists: false, url: null }
+      }
+    });
+  } catch (err: any) {
+    return res.status(500).json({ 
+      error: 'Internal server error',
+      details: err.message,
+      stack: process.env.NODE_ENV === 'development' ? err.stack : undefined
+    });
+  }
+});
+
+router.get('/applications/:applicationId/documents/:documentType', authenticateToken, async (req, res) => {
+  try {
+    const { applicationId, documentType } = req.params;
+    const { view } = req.query;
+    const supabaseId = req.header('x-supabase-id');
+    if (!supabaseId) {
+      return res.status(400).json({ error: 'Missing Supabase ID' });
+    }
+
+    // Create a new Supabase client with service role
+    const adminSupabase = createSupabaseClient(true);
+
+    // First verify that the application exists and belongs to this landlord
+    const { data: application, error: applicationError } = await adminSupabase
+      .from('Application')
+      .select(`
+        id,
+        propertyId,
+        landlordId,
+        tenantId,
+        Property (
+          id,
+          landlordId
+        )
+      `)
+      .eq('id', applicationId)
+      .single() as { data: ApplicationWithProperty | null, error: any };
+
+    if (applicationError) {
+      return res.status(403).json({ error: 'Error fetching application details' });
+    }
+
+    if (!application) {
+      return res.status(404).json({ error: 'Application not found' });
+    }
+
+    // Check if user is either direct landlord or property landlord
+    const hasAccess = application.landlordId === supabaseId || 
+                     application.Property?.landlordId === supabaseId;
+
+    if (!hasAccess) {
+      return res.status(403).json({ error: 'Unauthorized' });
+    }
+
+    // List files in storage using tenantId
+    const { data: files, error: storageError } = await adminSupabase.storage
+      .from('application-documents')
+      .list(application.tenantId, {
+        limit: 100,
+        offset: 0,
+        sortBy: { column: 'name', order: 'asc' }
+      });
+
+    if (storageError) {
+      return res.status(400).json({ error: storageError.message });
+    }
+
+    // Find the matching file
+    const matchingFile = files?.find(f => {
+      switch(documentType) {
+        case 'id':
+          return f.name.toLowerCase().includes('id');
+        case 'bankStatement':
+          return f.name.toLowerCase().includes('bank');
+        case 'form410':
+          return f.name.toLowerCase().includes('form410');
+        default:
+          return false;
+      }
+    });
+
+    if (!matchingFile) {
+      return res.status(404).json({ error: 'Document not found' });
+    }
+
+    // Get the file data using tenantId
+    const { data: fileData, error: downloadError } = await adminSupabase.storage
+      .from('application-documents')
+      .download(`${application.tenantId}/${matchingFile.name}`);
+
+    if (downloadError) {
+      return res.status(400).json({ error: downloadError.message });
+    }
+
+    if (!fileData) {
+      return res.status(404).json({ error: 'Document data not found' });
+    }
+
+    // Set appropriate headers based on view parameter
+    res.setHeader('Content-Type', 'application/pdf');
+    if (view === 'true') {
+      // For viewing in browser
+      res.setHeader('Content-Disposition', 'inline');
+    } else {
+      // For downloading
+      res.setHeader('Content-Disposition', `attachment; filename="${matchingFile.name}"`);
+    }
+
+    // Send the file data
+    const buffer = await fileData.arrayBuffer();
+    return res.send(Buffer.from(buffer));
+
+  } catch (err: any) {
+    return res.status(400).json({ error: err.message });
   }
 });
 
