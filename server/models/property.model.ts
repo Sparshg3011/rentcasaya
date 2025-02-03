@@ -269,16 +269,49 @@ export async function createApplication(tenantId: string, propertyId: string, da
   hasBankStatement?: boolean;
   hasForm140?: boolean;
 }) {
-  return prisma.application.create({
-    data: {
-      tenantId,
-      propertyId,
-      documents: data.documents,
-      hasId: data.hasId ?? true,
-      hasBankStatement: data.hasBankStatement ?? true,
-      hasForm140: data.hasForm140 ?? true
-    },
+  // First get the property to get the landlordId
+  const property = await prisma.property.findUnique({
+    where: { id: propertyId },
+    select: { landlordId: true }
   });
+
+  if (!property) {
+    throw new Error('Property not found');
+  }
+
+  if (!property.landlordId) {
+    throw new Error('Property has no associated landlord');
+  }
+
+  // Create the application with direct field assignments
+  return prisma.$queryRaw`
+    INSERT INTO "public"."Application" (
+      "id",
+      "tenantId",
+      "propertyId",
+      "landlordId",
+      "status",
+      "documents",
+      "hasId",
+      "hasBankStatement",
+      "hasForm140",
+      "createdAt",
+      "updatedAt"
+    ) VALUES (
+      gen_random_uuid(),
+      ${tenantId},
+      ${propertyId},
+      ${property.landlordId},
+      'Pending',
+      ${JSON.stringify(data.documents)}::jsonb,
+      ${data.hasId ?? true},
+      ${data.hasBankStatement ?? true},
+      ${data.hasForm140 ?? true},
+      CURRENT_TIMESTAMP,
+      CURRENT_TIMESTAMP
+    )
+    RETURNING *;
+  `;
 }
 
 export async function updateApplicationStatus(applicationId: string, status: string) {
