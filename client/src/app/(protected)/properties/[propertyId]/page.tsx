@@ -12,6 +12,8 @@ import useFavorites from '@/hooks/useFavorites';
 import { useLoadScript, Autocomplete } from '@react-google-maps/api';
 import ImageGallery from '@/components/ui/ImageGallery';
 import { getImageUrl } from '@/utils/image';
+import { useToast } from '@/components/ui/toast';
+import PlaidVerificationButton from '@/components/PlaidVerificationButton';
 
 interface Application {
   id: string;
@@ -232,12 +234,17 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
   const { addToFavorites, removeFromFavorites, isPropertyFavorited, loading: favoriteLoading } = useFavorites();
   const [error, setError] = useState<string | null>(null);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isVerificationModalOpen, setIsVerificationModalOpen] = useState(false);
+  const [isVerified, setIsVerified] = useState(false);
+  const { toast } = useToast();
 
   useEffect(() => {
     if (!isUserModeLoading) {
       fetchProperty();
       if (userMode === 'tenant') {
         checkApplication();
+        checkVerificationStatus();
       }
     }
   }, [params.propertyId, userMode, isUserModeLoading]);
@@ -279,6 +286,17 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
     }
   };
 
+  const checkVerificationStatus = async () => {
+    try {
+      const response = await apiService.tenants.getVerificationStatus();
+      console.log('Tenant verification status:', response.data); // Debug log
+      // A tenant is considered verified if they have both identity and bank account verified
+      setIsVerified(response.data.identityVerified && response.data.bankAccountVerified);
+    } catch (error) {
+      console.error('Error checking verification status:', error);
+    }
+  };
+
   const handleDelete = async () => {
     try {
       await apiService.landlord.deleteProperty(params.propertyId);
@@ -291,6 +309,21 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
   const handleApplicationSuccess = () => {
     setShowApplicationModal(false);
     checkApplication();
+  };
+
+  const handleApplyClick = async () => {
+    if (!isVerified) {
+      toast({
+        title: "Verification Required",
+        description: "Please verify your account with Plaid before applying.",
+        variant: "destructive"
+      });
+      setIsVerificationModalOpen(true);
+      return;
+    }
+
+    // If tenant is verified, show application modal directly
+    setIsModalOpen(true);
   };
 
   // Add this function before the return statement
@@ -415,7 +448,7 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
 
           {userMode === 'tenant' && (
             <button 
-              onClick={() => setShowApplicationModal(true)}
+              onClick={handleApplyClick}
               className="flex flex-col items-center justify-center py-4 hover:bg-gray-50 transition-colors group"
               disabled={hasApplied}
             >
@@ -708,14 +741,40 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
         />
       )}
 
-      {showApplicationModal && userMode === 'tenant' && (
-        <PropertyApplicationModal
-          isOpen={showApplicationModal}
-          onClose={() => setShowApplicationModal(false)}
-          propertyId={params.propertyId}
-          onSuccess={handleApplicationSuccess}
-        />
+      {/* Verification Modal */}
+      {isVerificationModalOpen && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl p-6 max-w-md w-full mx-4">
+            <h3 className="text-xl font-semibold mb-4">Verification Required</h3>
+            <p className="text-gray-600 mb-6">
+              To apply for properties, you need to verify your income and identity through Plaid.
+              This helps landlords make informed decisions and speeds up the application process.
+            </p>
+            <div className="space-y-4">
+              <PlaidVerificationButton onSuccess={() => {
+                setIsVerified(true);
+                setIsVerificationModalOpen(false);
+                // Show application modal immediately after verification
+                setIsModalOpen(true);
+              }} />
+              <button
+                onClick={() => setIsVerificationModalOpen(false)}
+                className="w-full py-2 text-gray-600 hover:text-gray-800"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
       )}
+
+      {/* Application Modal */}
+      <PropertyApplicationModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        propertyId={params.propertyId}
+        onSuccess={handleApplicationSuccess}
+      />
 
       {/* Add ShareModal before the closing div */}
       <ShareModal

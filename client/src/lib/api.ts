@@ -126,8 +126,35 @@ export interface LandlordProfile {
 }
 
 export interface VerificationStatusResponse {
-  status: string;
-  lastVerified?: string;
+  plaidVerified: boolean;
+  plaidVerifiedAt: string | null;
+  identityVerified: boolean;
+  identityVerifiedAt: string | null;
+  bankAccountVerified: boolean;
+  bankAccountVerifiedAt: string | null;
+  verifiedIncome: number | null;
+  incomeVerifiedAt: string | null;
+  identity: {
+    firstName: string | null;
+    lastName: string | null;
+    email: string | null;
+    phone: string | null;
+  };
+  bankAccount: {
+    bankName: string | null;
+    accountType: string | null;
+    balance: number | null;
+    accountMask: string | null;
+    ownerName: string | null;
+    routingNumber: string | null;
+    accountNumberMask: string | null;
+  } | null;
+  plaidInfo: {
+    itemId: string | null;
+    institutionId: string | null;
+    institutionName: string | null;
+  };
+  allBankAccounts: any[];
 }
 
 export interface PlaidInitResponse {

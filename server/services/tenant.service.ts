@@ -572,35 +572,78 @@ export async function getFavorites(supabaseId: string) {
 
 // ---------- 4. APPLICATION ----------
 
-export async function applyToProperty(supabaseId: string, propertyId: string, documents: {
-  id: string;
-  bankStatement: string;
-  form410: string;
-}) {
-  const tenant = await findTenantBySupabaseId(supabaseId);
-  if (!tenant) throw new Error('Tenant not found');
+export async function applyToProperty(tenantId: string, propertyId: string, documents: any) {
+  try {
+    // First check if tenant is verified
+    const tenant = await prisma.tenant.findUnique({
+      where: { supabaseId: tenantId }
+    });
 
-  // Validate that all required documents are provided
-  if (!documents || !documents.id || !documents.bankStatement || !documents.form410) {
-    throw new Error('All required documents (ID, bank statement, and Form 410) must be uploaded before applying');
+    if (!tenant) {
+      throw new Error('Tenant not found');
+    }
+
+    if (!tenant.verified) {
+      throw new Error('Tenant must be verified before applying to properties');
+    }
+
+    // Check if property exists and is not leased
+    const property = await prisma.property.findUnique({
+      where: { id: propertyId }
+    });
+
+    if (!property) {
+      throw new Error('Property not found');
+    }
+
+    if (property.isLeased) {
+      throw new Error('Property is already leased');
+    }
+
+    // Check if tenant has already applied
+    const existingApplication = await prisma.application.findFirst({
+      where: {
+        tenantId,
+        propertyId
+      }
+    });
+
+    if (existingApplication) {
+      throw new Error('You have already applied to this property');
+    }
+
+    // Create the application
+    const application = await prisma.application.create({
+      data: {
+        tenant: {
+          connect: { supabaseId: tenantId }
+        },
+        property: {
+          connect: { id: propertyId }
+        },
+        landlord: {
+          connect: { supabaseId: property.landlordId! }
+        },
+        documents,
+        status: 'Pending'
+      }
+    });
+
+    // Increment the number of applicants for the property
+    await prisma.property.update({
+      where: { id: propertyId },
+      data: {
+        numApplicants: {
+          increment: 1
+        }
+      }
+    });
+
+    return application;
+  } catch (error) {
+    console.error('Error in applyToProperty:', error);
+    throw error;
   }
-
-  // Validate that the document URLs are not empty strings
-  if (!documents.id.trim() || !documents.bankStatement.trim() || !documents.form410.trim()) {
-    throw new Error('All required documents must be valid URLs');
-  }
-
-  await createApplication(supabaseId, propertyId, {
-    documents,
-    hasId: true,
-    hasBankStatement: true,
-    hasForm140: true
-  });
-
-  return {
-    message: 'Application submitted successfully',
-    status: 'Pending verification',
-  };
 }
 
 interface UpdateTenantPaymentInfoPayload {
