@@ -61,17 +61,6 @@ interface ApplicationData {
 
 router.post('/signup', async (req, res) => {
   try {
-    console.log('Received landlord signup request with:', {
-      body: {
-        ...req.body,
-        password: req.body.password ? '[REDACTED]' : undefined
-      },
-      headers: {
-        authorization: req.header('Authorization') ? 'Bearer [REDACTED]' : undefined,
-        'content-type': req.header('Content-Type'),
-      }
-    });
-    
     const { firstName, lastName, email, password, isOAuth } = req.body;
     
     // Validate required fields
@@ -81,7 +70,6 @@ router.post('/signup', async (req, res) => {
       if (!lastName) missingFields.push('lastName');
       if (!email) missingFields.push('email');
       
-      console.error('Missing required fields:', missingFields);
       return res.status(400).json({ 
         error: `Missing required fields: ${missingFields.join(', ')}` 
       });
@@ -89,7 +77,6 @@ router.post('/signup', async (req, res) => {
 
     // Only validate password for non-OAuth signups
     if (!isOAuth && !password) {
-      console.error('Password required for non-OAuth signup');
       return res.status(400).json({ 
         error: 'Password is required for non-OAuth signup' 
       });
@@ -100,29 +87,14 @@ router.post('/signup', async (req, res) => {
     if (isOAuth) {
       const authHeader = req.header('Authorization');
       if (!authHeader) {
-        console.error('No Authorization header for OAuth signup');
         return res.status(400).json({ 
           error: 'Authorization header is required for OAuth signup' 
         });
       }
       accessToken = authHeader.replace('Bearer ', '');
-      console.log('Got access token for OAuth signup');
     }
-
-    console.log('Creating landlord with:', { 
-      firstName, 
-      lastName, 
-      email, 
-      hasPassword: !!password,
-      isOAuth,
-      hasAccessToken: !!accessToken
-    });
     
     const landlord = await signupLandlord({ firstName, lastName, email, password, isOAuth }, accessToken);
-    console.log('Landlord created successfully:', {
-      supabaseId: landlord.supabaseId,
-      email: landlord.email
-    });
     
     return res.status(201).json({ 
       landlordId: landlord.supabaseId, 
@@ -130,11 +102,6 @@ router.post('/signup', async (req, res) => {
       token: accessToken // Return the token for OAuth signups
     });
   } catch (err: any) {
-    console.error('Landlord signup error:', {
-      message: err.message,
-      stack: err.stack,
-      details: err.details || err.error || err
-    });
     return res.status(400).json({ error: err.message });
   }
 });
@@ -314,30 +281,120 @@ router.get('/properties/:propertyId/applications', authenticateToken, async (req
   }
 });
 
-router.put('/properties/:propertyId/applications/:applicationId', authenticateToken, async (req, res) => {
+router.put('/properties/:propertyId/applications/:applicationId/status', authenticateToken, async (req, res) => {
   try {
-    const supabaseId = req.header('x-supabase-id');
-    if (!supabaseId) throw new Error('Missing Supabase ID');
-
     const { propertyId, applicationId } = req.params;
     const { status } = req.body;
-
-    if (!['Approved', 'Rejected'].includes(status)) {
-      throw new Error('Invalid status. Must be either Approved or Rejected');
+    const supabaseId = req.header('x-supabase-id');
+    
+    if (!supabaseId) {
+      return res.status(400).json({ 
+        error: 'Missing Supabase ID',
+        details: 'The x-supabase-id header is required'
+      });
     }
 
-    const result = await updateApplicationStatus(
-      supabaseId,
-      propertyId,
+    if (!status || !['Approved', 'Rejected', 'Pending'].includes(status)) {
+      return res.status(400).json({ 
+        error: 'Invalid status value',
+        validValues: ['Approved', 'Rejected', 'Pending']
+      });
+    }
+
+    // Create admin client with service role
+    const supabaseAdmin = createSupabaseClient(true);
+
+    // First verify that the property exists and belongs to the landlord
+    const { data: property, error: propertyError } = await supabaseAdmin
+      .from('Property')
+      .select('id, landlordId')
+      .eq('id', propertyId)
+      .eq('landlordId', supabaseId)
+      .single();
+
+    if (propertyError) {
+      return res.status(500).json({ 
+        error: 'Error checking property access',
+        details: propertyError.message,
+        code: propertyError.code
+      });
+    }
+
+    if (!property) {
+      return res.status(403).json({ 
+        error: 'Property not found or access denied',
+        details: 'You do not have permission to update applications for this property'
+      });
+    }
+
+    // Then verify that the application exists and belongs to the property
+    const { data: application, error: applicationError } = await supabaseAdmin
+      .from('Application')
+      .select('id, propertyId')
+      .eq('id', applicationId)
+      .eq('propertyId', propertyId)
+      .single();
+
+    if (applicationError) {
+      return res.status(500).json({ 
+        error: 'Error checking application',
+        details: applicationError.message,
+        code: applicationError.code
+      });
+    }
+
+    if (!application) {
+      return res.status(404).json({ 
+        error: 'Application not found',
+        details: 'The specified application does not exist for this property'
+      });
+    }
+
+    // Update the application status
+    const { error: updateError } = await supabaseAdmin
+      .from('Application')
+      .update({ status })
+      .eq('id', applicationId);
+
+    if (updateError) {
+      return res.status(500).json({ 
+        error: 'Error updating application status',
+        details: updateError.message,
+        code: updateError.code
+      });
+    }
+
+    // If approved, update property lease status
+    if (status === 'Approved') {
+      const { error: leaseError } = await supabaseAdmin
+        .from('Property')
+        .update({ isLeased: true })
+        .eq('id', propertyId);
+
+      if (leaseError) {
+        return res.status(500).json({ 
+          error: 'Error updating property lease status',
+          details: leaseError.message,
+          code: leaseError.code
+        });
+      }
+    }
+
+    return res.status(200).json({ 
+      message: 'Application status updated successfully',
+      status,
       applicationId,
-      status as 'Approved' | 'Rejected'
-    );
-    res.status(200).json(result);
+      propertyId
+    });
+
   } catch (err: any) {
-    res.status(400).json({ error: err.message });
+    return res.status(500).json({ 
+      error: 'Internal server error',
+      details: err.message,
+      stack: process.env.NODE_ENV === 'development' ? err.stack : undefined
+    });
   }
 });
-
 
 router.put('/profile', authenticateToken, async (req, res) => {
   try {
@@ -559,10 +616,8 @@ router.get('/applications/:applicationId/documents', authenticateToken, async (r
       return res.status(400).json({ error: 'Missing Supabase ID' });
     }
 
-    // Create admin client with service role
     const supabaseAdmin = createSupabaseClient(true);
 
-    // Check access using a single query with admin client
     const { data: application, error: accessError } = await supabaseAdmin
       .from('Application')
       .select(`
@@ -590,7 +645,6 @@ router.get('/applications/:applicationId/documents', authenticateToken, async (r
       return res.status(404).json({ error: 'Application not found' });
     }
 
-    // Check if user is either direct landlord or property landlord
     const hasAccess = application.landlordId === supabaseId || 
                      application.Property?.landlordId === supabaseId;
 
@@ -598,7 +652,6 @@ router.get('/applications/:applicationId/documents', authenticateToken, async (r
       return res.status(403).json({ error: 'Unauthorized' });
     }
 
-    // List files in storage using admin client and tenantId
     const { data: files, error: storageError } = await supabaseAdmin.storage
       .from('application-documents')
       .list(application.tenantId);
@@ -610,13 +663,12 @@ router.get('/applications/:applicationId/documents', authenticateToken, async (r
       });
     }
 
-    // Get signed URLs for the files using admin client
     if (files && files.length > 0) {
       const { data: signedUrls, error: signedUrlError } = await supabaseAdmin.storage
         .from('application-documents')
         .createSignedUrls(
           files.map(f => `${application.tenantId}/${f.name}`),
-          60 // URLs expire in 60 seconds
+          60
         );
 
       if (signedUrlError) {
@@ -626,7 +678,6 @@ router.get('/applications/:applicationId/documents', authenticateToken, async (r
         });
       }
 
-      // Check which documents exist and get their URLs
       const documentStatus = {
         id: {
           exists: files.some(f => f.name.toLowerCase().includes('id')),

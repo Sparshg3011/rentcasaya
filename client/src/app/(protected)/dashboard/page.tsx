@@ -597,135 +597,128 @@ export default function DashboardPage() {
 
               {/* Accepted Applications */}
               <div className="bg-white rounded-3xl p-6 shadow-sm">
-          <h2 className="text-2xl font-semibold mb-6">
-            Accepted Applications
-            {acceptedApplications.length > 0 && (
-              <span className="ml-2 text-sm bg-blue-100 text-blue-800 px-2 py-1 rounded-full">
-                {acceptedApplications.length} accepted
-              </span>
-            )}
-          </h2>
-          
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {acceptedApplications.length === 0 ? (
-                    <div className="col-span-full text-center py-12">
-                      <Building className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                      <h3 className="text-lg font-medium text-gray-900">No Accepted Applications</h3>
-                      <p className="text-gray-500">There are no accepted applications waiting for lease signing.</p>
-                    </div>
-            ) : (
-              acceptedApplications.map((application) => (
-                      <Card key={application.id} className="p-6 hover:border-blue-500 transition-colors">
-                        <div className="flex items-start justify-between mb-4">
-                    <div>
-                      <h3 className="text-xl font-semibold">{application.name}</h3>
-                      <p className="text-gray-600">{application.property}</p>
-                    </div>
-                    <span className="inline-flex items-center gap-2 px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">
-                      <CheckCircle className="w-4 h-4" />
-                      Waiting for Lease
+                <h2 className="text-2xl font-semibold mb-6">
+                  My Applications
+                  {acceptedApplications.length > 0 && (
+                    <span className="ml-2 text-sm bg-blue-100 text-blue-800 px-2 py-1 rounded-full">
+                      {acceptedApplications.length} accepted
                     </span>
-                  </div>
+                  )}
+                </h2>
+                
+                <div className="space-y-4">
+                  {acceptedApplications.length === 0 ? (
+                    <p className="text-gray-500 text-center py-8">
+                      No accepted applications at the moment.
+                    </p>
+                  ) : (
+                    acceptedApplications.map((application) => (
+                      <div 
+                        key={application.id}
+                        className="border border-gray-200 rounded-2xl p-6 hover:border-blue-600 transition-colors"
+                      >
+                        <div className="flex justify-between items-start mb-4">
+                          <div>
+                            <h3 className="text-xl font-semibold">{application.name}</h3>
+                            <p className="text-gray-600">{application.property}</p>
+                          </div>
+                          <span className="inline-flex items-center gap-2 px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">
+                            <CheckCircle className="w-4 h-4" />
+                            Ready for Lease
+                          </span>
+                        </div>
 
-                        <div className="space-y-4 mb-6">
-                          <div className="grid grid-cols-2 gap-4">
-                    <div>
-                              <p className="text-sm text-gray-500">Background Check</p>
-                              <p className="font-medium text-green-600">{application.tenant?.backgroundCheckStatus}</p>
-                    </div>
-                    <div>
-                              <p className="text-sm text-gray-500">Credit Score</p>
-                              <p className="font-medium">{application.creditScore || 'Not Available'}</p>
-                            </div>
-                    </div>
-                    <div>
-                            <p className="text-sm text-gray-500">Annual Income</p>
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                          <div>
+                            <p className="text-gray-600 text-sm">Background Check</p>
+                            <p className="font-medium text-green-600">{application.tenant?.backgroundCheckStatus}</p>
+                          </div>
+                          <div>
+                            <p className="text-gray-600 text-sm">Credit Score</p>
+                            <p className="font-medium">{application.creditScore || 'Not Available'}</p>
+                          </div>
+                          <div>
+                            <p className="text-gray-600 text-sm">Annual Income</p>
                             <p className="font-medium">{application.income}</p>
-                    </div>
-                    <div>
-                            <p className="text-sm text-gray-500">Accepted Date</p>
-                      <p className="font-semibold">{application.date}</p>
-                    </div>
-                  </div>
+                          </div>
+                          <div>
+                            <p className="text-gray-600 text-sm">Accepted Date</p>
+                            <p className="font-semibold">{application.date}</p>
+                          </div>
+                        </div>
 
                         <div className="flex gap-3">
-                    <button
-                      onClick={() => {
-                        setSelectedApplication(application);
-                        setShowApplicationModal(true);
-                      }}
-                            className="flex-1 flex items-center justify-center gap-2 px-4 py-2 border border-gray-300 rounded-full hover:border-blue-600 hover:text-blue-600 transition-colors"
-                    >
-                      <FileText className="w-4 h-4" />
-                      View Details
-                    </button>
                           <button
-                            onClick={() => setShowLeaseSigningModal(true)}
-                            className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-colors"
+                            onClick={() => {
+                              setSelectedApplication(application);
+                              setShowApplicationModal(true);
+                            }}
+                            className="flex-1 flex items-center justify-center gap-2 px-4 py-2 border border-gray-300 rounded-full hover:border-blue-600 hover:text-blue-600 transition-colors"
                           >
                             <FileText className="w-4 h-4" />
-                            Sign Lease
-                    </button>
+                            View Details
+                          </button>
                           <button
                             onClick={() => handleViewDocuments(application.id)}
                             className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-colors"
                           >
                             <FileText className="w-4 h-4" />
                             Documents
-                    </button>
-                  </div>
-                      </Card>
-              ))
-            )}
-          </div>
-        </div>
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
 
               {/* Past Applications */}
               <div className="bg-white rounded-3xl p-6 shadow-sm">
-          <h2 className="text-2xl font-semibold mb-6">
-            Past Applications
-            {pastApplications.length > 0 && (
-              <span className="ml-2 text-sm bg-gray-100 text-gray-800 px-2 py-1 rounded-full">
-                {pastApplications.length} total
-              </span>
-            )}
-          </h2>
-          
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {pastApplications.length === 0 ? (
-                    <div className="col-span-full text-center py-12">
-                      <Building className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                      <h3 className="text-lg font-medium text-gray-900">No Past Applications</h3>
-                      <p className="text-gray-500">There are no past applications to show.</p>
-                    </div>
-            ) : (
-              pastApplications.map((application) => (
-                      <Card key={application.id} className="p-6">
-                        <div className="flex items-start justify-between mb-4">
-                    <div>
-                      <h3 className="text-xl font-semibold">{application.name}</h3>
-                      <p className="text-gray-600">{application.property}</p>
-                    </div>
-                    <span className="inline-flex items-center gap-2 px-3 py-1 bg-red-100 text-red-800 rounded-full text-sm">
-                      <XCircle className="w-4 h-4" />
-                      Rejected
+                <h2 className="text-2xl font-semibold mb-6">
+                  My Applications
+                  {pastApplications.length > 0 && (
+                    <span className="ml-2 text-sm bg-gray-100 text-gray-800 px-2 py-1 rounded-full">
+                      {pastApplications.length} total
                     </span>
-                  </div>
+                  )}
+                </h2>
+                
+                <div className="space-y-4">
+                  {pastApplications.length === 0 ? (
+                    <p className="text-gray-500 text-center py-8">
+                      No past applications to show.
+                    </p>
+                  ) : (
+                    pastApplications.map((application) => (
+                      <div 
+                        key={application.id}
+                        className="border border-gray-200 rounded-2xl p-6 hover:border-blue-600 transition-colors"
+                      >
+                        <div className="flex justify-between items-start mb-4">
+                          <div>
+                            <h3 className="text-xl font-semibold">{application.name}</h3>
+                            <p className="text-gray-600">{application.property}</p>
+                          </div>
+                          <span className="inline-flex items-center gap-2 px-3 py-1 bg-red-100 text-red-800 rounded-full text-sm">
+                            <XCircle className="w-4 h-4" />
+                            Rejected
+                          </span>
+                        </div>
 
                         <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <p className="text-gray-600 text-sm">Application Date</p>
-                      <p className="font-semibold">{application.date}</p>
-                    </div>
-                    <div>
-                      <p className="text-gray-600 text-sm">Credit Score</p>
-                      <p className="font-semibold">{application.creditScore || 'Not available'}</p>
-                    </div>
-                    <div>
-                      <p className="text-gray-600 text-sm">Income</p>
-                      <p className="font-semibold">{application.income}</p>
-                    </div>
-                  </div>
+                          <div>
+                            <p className="text-gray-600 text-sm">Application Date</p>
+                            <p className="font-semibold">{application.date}</p>
+                          </div>
+                          <div>
+                            <p className="text-gray-600 text-sm">Credit Score</p>
+                            <p className="font-semibold">{application.creditScore || 'Not available'}</p>
+                          </div>
+                          <div>
+                            <p className="text-gray-600 text-sm">Income</p>
+                            <p className="font-semibold">{application.income}</p>
+                          </div>
+                        </div>
 
                         <div className="flex gap-3">
                           <button
@@ -735,12 +728,12 @@ export default function DashboardPage() {
                             <FileText className="w-4 h-4" />
                             Documents
                           </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
                 </div>
-                      </Card>
-              ))
-            )}
-          </div>
-        </div>
+              </div>
 
         {/* My Properties Section */}
           <div className="bg-white rounded-3xl p-6 shadow-sm mt-8">
@@ -911,7 +904,7 @@ export default function DashboardPage() {
               {/* Accepted Applications */}
               <div className="bg-white rounded-3xl p-6 shadow-sm">
                 <h2 className="text-2xl font-semibold mb-6">
-                  Accepted Applications
+                  My Applications
                   {tenantApplications.accepted.length > 0 && (
                     <span className="ml-2 text-sm bg-blue-100 text-blue-800 px-2 py-1 rounded-full">
                       {tenantApplications.accepted.length} accepted
@@ -921,7 +914,9 @@ export default function DashboardPage() {
                 
                 <div className="space-y-4">
                   {tenantApplications.accepted.length === 0 ? (
-                    <p className="text-gray-500 text-center py-8">No accepted applications at the moment.</p>
+                    <p className="text-gray-500 text-center py-8">
+                      No accepted applications at the moment.
+                    </p>
                   ) : (
                     tenantApplications.accepted.map(application => (
                       <div 
@@ -933,8 +928,7 @@ export default function DashboardPage() {
                             <h3 className="text-xl font-semibold">{application.name}</h3>
                             <p className="text-gray-600">Landlord: {application.landlordName}</p>
                           </div>
-                          <span className="inline-flex items-center gap-2 px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">
-                            <CheckCircle className="w-4 h-4" />
+                          <span className="inline-block px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">
                             Ready for Lease
                           </span>
                         </div>
@@ -953,7 +947,7 @@ export default function DashboardPage() {
                             <p className="font-semibold">{application.propertyDetails?.leaseLength}</p>
                           </div>
                           <div>
-                            <p className="text-gray-600 text-sm">Accepted Date</p>
+                            <p className="text-gray-600 text-sm">Application Date</p>
                             <p className="font-semibold">{application.date}</p>
                           </div>
                         </div>
@@ -976,7 +970,7 @@ export default function DashboardPage() {
               {/* Past Applications */}
               <div className="bg-white rounded-3xl p-6 shadow-sm">
                 <h2 className="text-2xl font-semibold mb-6">
-                  Past Applications
+                  My Applications
                   {tenantApplications.past.length > 0 && (
                     <span className="ml-2 text-sm bg-gray-100 text-gray-800 px-2 py-1 rounded-full">
                       {tenantApplications.past.length} total
@@ -986,25 +980,38 @@ export default function DashboardPage() {
                 
                 <div className="space-y-4">
                   {tenantApplications.past.length === 0 ? (
-                    <p className="text-gray-500 text-center py-8">No past applications to show.</p>
+                    <p className="text-gray-500 text-center py-8">
+                      No past applications to show.
+                    </p>
                   ) : (
                     tenantApplications.past.map(application => (
                       <div 
                         key={application.id}
-                        className="border border-gray-200 rounded-2xl p-6"
+                        className="border border-gray-200 rounded-2xl p-6 hover:border-blue-600 transition-colors"
                       >
                         <div className="flex justify-between items-start mb-4">
                           <div>
                             <h3 className="text-xl font-semibold">{application.name}</h3>
                             <p className="text-gray-600">Landlord: {application.landlordName}</p>
                           </div>
-                          <span className="inline-flex items-center gap-2 px-3 py-1 bg-red-100 text-red-800 rounded-full text-sm">
-                            <XCircle className="w-4 h-4" />
+                          <span className="inline-block px-3 py-1 bg-red-100 text-red-800 rounded-full text-sm">
                             Not Selected
                           </span>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                          <div>
+                            <p className="text-gray-600 text-sm">Monthly Rent</p>
+                            <p className="font-semibold">{application.propertyDetails?.rent}</p>
+                          </div>
+                          <div>
+                            <p className="text-gray-600 text-sm">Move-in Date</p>
+                            <p className="font-semibold">{application.propertyDetails?.moveInDate}</p>
+                          </div>
+                          <div>
+                            <p className="text-gray-600 text-sm">Lease Length</p>
+                            <p className="font-semibold">{application.propertyDetails?.leaseLength}</p>
+                          </div>
                           <div>
                             <p className="text-gray-600 text-sm">Application Date</p>
                             <p className="font-semibold">{application.date}</p>
