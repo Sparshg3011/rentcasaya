@@ -8,6 +8,7 @@ import { Shield } from 'lucide-react';
 interface PlaidVerificationButtonProps {
   onSuccess?: () => void;
   verificationStatus?: boolean;
+  onVerificationComplete?: () => void;
 }
 
 // Format phone number to E.164 format
@@ -20,7 +21,8 @@ const formatPhoneNumber = (phone: string) => {
 
 export default function PlaidVerificationButton({ 
   onSuccess,
-  verificationStatus 
+  verificationStatus,
+  onVerificationComplete
 }: PlaidVerificationButtonProps) {
   const [linkToken, setLinkToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -50,6 +52,7 @@ export default function PlaidVerificationButton({
         setLoading(true);
         await apiService.tenants.completePlaidVerification(public_token);
         onSuccess?.();
+        onVerificationComplete?.();
       } catch (error) {
         console.error('Error completing Plaid verification:', error);
       } finally {

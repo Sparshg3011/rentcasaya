@@ -34,7 +34,7 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [showEditModal, setShowEditModal] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
-  const [verificationStatus, setVerificationStatus] = useState<string | undefined>();
+  const [verificationStatus, setVerificationStatus] = useState<boolean>(false);
   const { userMode, isLoading } = useUserMode();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
@@ -71,7 +71,8 @@ export default function ProfilePage() {
   const fetchVerificationStatus = async () => {
     try {
       const { data } = await apiService.tenants.getVerificationStatus();
-      setVerificationStatus(data.status);
+      const isFullyVerified = data.plaidVerified && data.identityVerified && data.bankAccountVerified;
+      setVerificationStatus(isFullyVerified);
     } catch (error) {
       // Error handling without console.error
     }
