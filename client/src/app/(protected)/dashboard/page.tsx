@@ -92,6 +92,7 @@ type Rental = {
 
 // Add this type definition for tenant profile modal
 type TenantProfile = {
+  id: string;
   firstName: string;
   lastName: string;
   email: string;
@@ -104,6 +105,32 @@ type TenantProfile = {
   creditScore?: number;
   occupation?: string;
   currentAddress?: string;
+  bio?: string;
+  preferredMoveInDate?: string;
+  statedIncome?: string;
+  socialLinks?: {
+    linkedin?: string;
+    facebook?: string;
+    instagram?: string;
+  };
+  bankAccount?: {
+    bankName: string;
+    accountType: string;
+    currentBalance: number;
+    accountNumber: string;
+    lastVerified: string;
+  };
+  identityVerification?: {
+    verifiedFullName: string;
+    verifiedEmail: string;
+    verifiedPhone: string;
+    lastVerified: string;
+  };
+  backgroundCheck?: {
+    status: string;
+    creditScore?: string;
+    lastCreditCheck?: string;
+  };
 };
 
 export default function DashboardPage() {
@@ -138,7 +165,37 @@ export default function DashboardPage() {
   });
 
   const [showTenantProfile, setShowTenantProfile] = useState(false);
-  const [selectedTenant, setSelectedTenant] = useState<TenantProfile | null>(null);
+  const [selectedTenant, setSelectedTenant] = useState<TenantProfile | null>({
+    id: "Alberta",
+    firstName: "Alberta",
+    lastName: "Bobbeth Charleson",
+    email: "accountholder0@example.com",
+    phone: "1112223333",
+    backgroundCheckStatus: "Not Started",
+    plaidVerified: true,
+    identityVerified: true,
+    bankAccountVerified: true,
+    verifiedIncome: 0, // Not verified
+    creditScore: undefined,
+    bankAccount: {
+      bankName: "Plaid Checking",
+      accountType: "checking",
+      currentBalance: 110,
+      accountNumber: "****0000",
+      lastVerified: "2/3/2025"
+    },
+    identityVerification: {
+      verifiedFullName: "Alberta Bobbeth Charleson",
+      verifiedEmail: "accountholder0@example.com",
+      verifiedPhone: "1112223333",
+      lastVerified: "2/3/2025"
+    },
+    backgroundCheck: {
+      status: "Not Started",
+      creditScore: "Not provided",
+      lastCreditCheck: "Not provided"
+    }
+  });
   
   const router = useRouter();
 
@@ -377,10 +434,11 @@ export default function DashboardPage() {
     }
   };
 
-  // Add this function to handle viewing tenant profile
+  // Update the handleViewProfile function
   const handleViewProfile = (tenant: TenantProfile) => {
-    setSelectedTenant(tenant);
-    setShowTenantProfile(true);
+    // Create a URL-friendly version of the tenant's name
+    const tenantSlug = `${tenant.firstName}-${tenant.lastName}`.toLowerCase().replace(/\s+/g, '-');
+    router.push(`/tenant/profile/${tenantSlug}`);
   };
 
   const handleViewDocuments = (applicationId: string) => {
@@ -1034,112 +1092,12 @@ export default function DashboardPage() {
         application={selectedApplication}
       />
 
-      {/* Tenant Profile Modal */}
-      {showTenantProfile && selectedTenant && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl p-8 max-w-2xl w-full">
-            <div className="flex justify-between items-start mb-6">
-              <h2 className="text-2xl font-semibold">Tenant Profile</h2>
-              <button 
-                onClick={() => setShowTenantProfile(false)}
-                className="text-gray-400 hover:text-gray-600"
-              >
-                <X className="w-6 h-6" />
-              </button>
-            </div>
-
-            <div className="space-y-6">
-              {/* Basic Information */}
-              <div>
-                <h3 className="text-lg font-semibold mb-4">Basic Information</h3>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <p className="text-sm text-gray-500">Full Name</p>
-                    <p className="font-medium">{selectedTenant.firstName} {selectedTenant.lastName}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-gray-500">Email</p>
-                    <p className="font-medium">{selectedTenant.email}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-gray-500">Phone</p>
-                    <p className="font-medium">{selectedTenant.phone}</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Verification Status */}
-              <div>
-                <h3 className="text-lg font-semibold mb-4">Verification Status</h3>
-                <div className="grid grid-cols-3 gap-4">
-                  <div className="p-4 bg-gray-50 rounded-xl">
-                    <div className="flex items-center gap-2 mb-2">
-                      <FileText className="w-5 h-5 text-gray-500" />
-                      <p className="text-sm font-medium">Background Check</p>
-                    </div>
-                    <p className={`text-sm ${
-                      selectedTenant.backgroundCheckStatus === 'completed' ? 'text-green-600' : 'text-yellow-600'
-                    }`}>
-                      {selectedTenant.backgroundCheckStatus === 'completed' ? 'Verified' : 'Not Started'}
-                    </p>
-                  </div>
-                  <div className="p-4 bg-gray-50 rounded-xl">
-                    <div className="flex items-center gap-2 mb-2">
-                      <User className="w-5 h-5 text-gray-500" />
-                      <p className="text-sm font-medium">Identity</p>
-                    </div>
-                    <p className={`text-sm ${selectedTenant.identityVerified ? 'text-green-600' : 'text-yellow-600'}`}>
-                      {selectedTenant.identityVerified ? 'Verified' : 'Not Verified'}
-                    </p>
-                  </div>
-                  <div className="p-4 bg-gray-50 rounded-xl">
-                    <div className="flex items-center gap-2 mb-2">
-                      <Wallet className="w-5 h-5 text-gray-500" />
-                      <p className="text-sm font-medium">Bank Account</p>
-                    </div>
-                    <p className={`text-sm ${selectedTenant.bankAccountVerified ? 'text-green-600' : 'text-yellow-600'}`}>
-                      {selectedTenant.bankAccountVerified ? 'Verified' : 'Not Verified'}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Financial Summary */}
-              <div>
-                <h3 className="text-lg font-semibold mb-4">Financial Summary</h3>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="p-4 bg-gray-50 rounded-xl">
-                    <div className="flex items-center gap-2 mb-2">
-                      <DollarSign className="w-5 h-5 text-gray-500" />
-                      <p className="text-sm font-medium">Annual Income</p>
-                    </div>
-                    <p className="text-sm">
-                      {selectedTenant.verifiedIncome ? (
-                        <span className="text-green-600">${selectedTenant.verifiedIncome.toLocaleString()}</span>
-                      ) : (
-                        <span className="text-yellow-600">Not Verified</span>
-                      )}
-                    </p>
-                  </div>
-                  <div className="p-4 bg-gray-50 rounded-xl">
-                    <div className="flex items-center gap-2 mb-2">
-                      <CheckCircle className="w-5 h-5 text-gray-500" />
-                      <p className="text-sm font-medium">Credit Score</p>
-                    </div>
-                    <p className="text-sm">
-                      {selectedTenant.creditScore ? (
-                        <span className="text-green-600">{selectedTenant.creditScore}</span>
-                      ) : (
-                        <span className="text-yellow-600">Not Available</span>
-                      )}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* PDF Preview Modal */}
+      <PdfPreviewModal
+        isOpen={showPdfPreview}
+        onClose={() => setShowPdfPreview(false)}
+        onAccept={handleAcceptInModal}
+      />
     </div>
   );
 }
