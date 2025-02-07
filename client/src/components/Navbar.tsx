@@ -17,7 +17,7 @@ export default function Navbar() {
   const { userMode, isLoading } = useUserMode();
   const [notificationCount, setNotificationCount] = useState(0);
 
-  // Check auth status on mount and when pathname changes
+  // Check auth status on mount and when pathname or userMode changes
   useEffect(() => {
     function checkAuth() {
       try {
@@ -40,7 +40,7 @@ export default function Navbar() {
 
     window.addEventListener('storage', handleStorageChange);
     return () => window.removeEventListener('storage', handleStorageChange);
-  }, [pathname]);
+  }, [pathname, userMode]); // Add userMode as a dependency
 
   const handleAuthAction = async () => {
     if (isLoggedIn) {
@@ -126,7 +126,7 @@ export default function Navbar() {
         <Link href="/properties" className="hover:text-blue-600 transition-colors whitespace-nowrap">Properties</Link>
         <Link href="/process" className="hover:text-blue-600 transition-colors whitespace-nowrap">Process</Link>
         <Link href="/about" className="hover:text-blue-600 transition-colors whitespace-nowrap">About</Link>
-        {isLoggedIn && !isLoading && userMode === 'landlord' && (
+        {isLoggedIn && userMode === 'landlord' && (
           <div className="relative">
             <Link href="/dashboard" className="hover:text-blue-600 transition-colors whitespace-nowrap">
               Dashboard
