@@ -22,7 +22,8 @@ export default function Navbar() {
     function checkAuth() {
       try {
         const token = localStorage.getItem('token');
-        setIsLoggedIn(!!token);
+        const storedUserMode = localStorage.getItem('userMode');
+        setIsLoggedIn(!!token && !!storedUserMode);
       } catch (error) {
         console.error('Error checking auth:', error);
         setIsLoggedIn(false);
@@ -32,8 +33,8 @@ export default function Navbar() {
 
     // Add event listener for storage changes
     const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'token') {
-        setIsLoggedIn(!!e.newValue);
+      if (e.key === 'token' || e.key === 'userMode') {
+        setIsLoggedIn(!!localStorage.getItem('token') && !!localStorage.getItem('userMode'));
       }
     };
 
@@ -125,7 +126,7 @@ export default function Navbar() {
         <Link href="/properties" className="hover:text-blue-600 transition-colors whitespace-nowrap">Properties</Link>
         <Link href="/process" className="hover:text-blue-600 transition-colors whitespace-nowrap">Process</Link>
         <Link href="/about" className="hover:text-blue-600 transition-colors whitespace-nowrap">About</Link>
-        {isLoggedIn && userMode === 'landlord' && (
+        {isLoggedIn && !isLoading && userMode === 'landlord' && (
           <div className="relative">
             <Link href="/dashboard" className="hover:text-blue-600 transition-colors whitespace-nowrap">
               Dashboard
