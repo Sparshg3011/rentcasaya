@@ -189,6 +189,9 @@ const api = axios.create({
 
 // Add request interceptor to include auth token and Supabase ID
 api.interceptors.request.use((config) => {
+  // Ensure headers object exists
+  config.headers = config.headers || {};
+
   const token = localStorage.getItem('token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
