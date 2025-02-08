@@ -90,11 +90,12 @@ function LoginContent() {
     }
   };
 
-  const handleGoogleSignUp = async () => {
+  const handleGoogleSignIn = async () => {
     try {
       setIsGoogleLoading(true);
-      // Store the selected user type before redirecting
+      // Store the selected user type and signup state before redirecting
       localStorage.setItem('pendingUserType', userType);
+      localStorage.setItem('isSignUp', isSignUp.toString());
       
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
@@ -109,8 +110,8 @@ function LoginContent() {
 
       if (error) throw error;
     } catch (error: any) {
-      console.error('Google sign up error:', error);
-      setError(error.message || 'Failed to sign up with Google');
+      console.error('Google sign in error:', error);
+      setError(error.message || 'Failed to sign in with Google');
     } finally {
       setIsGoogleLoading(false);
     }
@@ -406,10 +407,10 @@ function LoginContent() {
           </div>
         </div>
 
-        {/* Google Sign Up Button */}
+        {/* Google Sign In Button */}
         <button
           type="button"
-          onClick={handleGoogleSignUp}
+          onClick={handleGoogleSignIn}
           disabled={isGoogleLoading || !userType}
           className={`w-full flex items-center justify-center gap-2 py-2.5 px-4 mb-4 rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed ${
             isGoogleLoading ? 'cursor-wait' : ''
@@ -437,7 +438,7 @@ function LoginContent() {
               />
             </svg>
           )}
-          <span>{isGoogleLoading ? 'Signing up...' : 'Continue with Google'}</span>
+          <span>{isGoogleLoading ? 'Signing in...' : `Continue with Google as ${userType}`}</span>
         </button>
 
         <div className="relative mb-4">

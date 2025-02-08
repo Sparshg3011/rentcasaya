@@ -541,44 +541,72 @@ export async function updateApplicationStatus(
   applicationId: string,
   status: 'Approved' | 'Rejected'
 ) {
-  const landlord = await findLandlordBySupabaseId(supabaseId);
-  if (!landlord) throw new Error('Landlord not found');
+  console.log('Starting updateApplicationStatus service function...');
+  
+  return await prisma.$transaction(async (tx) => {
+    // Check if landlord exists
+    const landlord = await tx.landlord.findUnique({
+      where: { supabaseId }
+    });
+    if (!landlord) throw new Error('Landlord not found');
 
-  const property = await prisma.property.findFirst({
-    where: {
-      id: propertyId,
-      landlordId: supabaseId
-    }
-  });
+    // Check if property exists and belongs to landlord
+    const property = await tx.property.findFirst({
+      where: {
+        id: propertyId,
+        landlordId: supabaseId
+      }
+    });
+    if (!property) throw new Error('Property not found or does not belong to this landlord');
 
-  if (!property) throw new Error('Property not found');
-
-  const application = await prisma.application.findUnique({
-    where: { id: applicationId }
-  });
-
-  if (!application) throw new Error('Application not found');
-  if (application.propertyId !== propertyId) throw new Error('Application does not belong to this property');
-
-  const updatedApplication = await prisma.application.update({
-    where: { id: applicationId },
-    data: { status },
-    include: {
-      tenant: {
-        select: {
-          firstName: true,
-          lastName: true,
-          email: true,
-          phone: true
+    // Check if application exists and belongs to property
+    const application = await tx.application.findFirst({
+      where: {
+        id: applicationId,
+        propertyId
+      },
+      include: {
+        tenant: {
+          select: {
+            firstName: true,
+            lastName: true,
+            email: true,
+            phone: true
+          }
         }
       }
-    }
-  });
+    });
+    if (!application) throw new Error('Application not found or does not belong to this property');
 
-  return {
-    message: `Application ${status.toLowerCase()} successfully`,
-    application: updatedApplication
-  };
+    // Update application status
+    const updatedApplication = await tx.application.update({
+      where: { id: applicationId },
+      data: { status },
+      include: {
+        tenant: {
+          select: {
+            firstName: true,
+            lastName: true,
+            email: true,
+            phone: true
+          }
+        }
+      }
+    });
+
+    // If approved, update property lease status
+    if (status === 'Approved') {
+      await tx.property.update({
+        where: { id: propertyId },
+        data: { isLeased: true }
+      });
+    }
+
+    return {
+      message: `Application ${status.toLowerCase()} successfully`,
+      application: updatedApplication
+    };
+  });
 }
 
 export async function addApplicationNote(supabaseId: string, applicationId: string, data: { content: string }) {

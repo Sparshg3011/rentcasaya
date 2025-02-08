@@ -18,8 +18,9 @@ export default function AuthCallbackPage() {
         if (sessionError) throw sessionError;
         if (!session) throw new Error('No session found');
 
-        // Get the user type that was selected before OAuth redirect
+        // Get the user type and signup state that was selected before OAuth redirect
         const userType = localStorage.getItem('pendingUserType') as 'tenant' | 'landlord';
+        const isSignUp = localStorage.getItem('isSignUp') === 'true';
         if (!userType) throw new Error('User type not found');
 
         // Get user details from session
@@ -35,27 +36,28 @@ export default function AuthCallbackPage() {
                         'Unknown';
 
         try {
-          // Call the appropriate signup endpoint
-          if (userType === 'tenant') {
+          if (isSignUp) {
+            // Call the appropriate signup endpoint
             const signupData: UserData = {
               email: user.email,
               firstName,
               lastName,
               isOAuth: true,
-              userType: 'tenant' as const
+              userType: userType
             };
             
-            await apiService.auth.tenantSignup(signupData);
+            if (userType === 'tenant') {
+              await apiService.auth.tenantSignup(signupData);
+            } else {
+              await apiService.auth.landlordSignup(signupData);
+            }
           } else {
-            const signupData: UserData = {
-              email: user.email,
-              firstName,
-              lastName,
-              isOAuth: true,
-              userType: 'landlord' as const
-            };
-            
-            await apiService.auth.landlordSignup(signupData);
+            // For login, we'll try to login directly
+            if (userType === 'tenant') {
+              await apiService.auth.tenantLogin(user.email, '');
+            } else {
+              await apiService.auth.landlordLogin(user.email, '');
+            }
           }
 
           // Store the token and user type
@@ -64,15 +66,39 @@ export default function AuthCallbackPage() {
           
           // Clean up
           localStorage.removeItem('pendingUserType');
+          localStorage.removeItem('isSignUp');
           
           // Redirect to dashboard
           router.push('/dashboard');
         } catch (err: any) {
-          // If user already exists, just log them in
-          if (err.response?.status === 400 && err.response?.data?.error?.includes('already exists')) {
+          // If user doesn't exist during login, try signing up
+          if (!isSignUp && err.response?.status === 401) {
+            const signupData: UserData = {
+              email: user.email,
+              firstName,
+              lastName,
+              isOAuth: true,
+              userType: userType
+            };
+            
+            if (userType === 'tenant') {
+              await apiService.auth.tenantSignup(signupData);
+            } else {
+              await apiService.auth.landlordSignup(signupData);
+            }
+            
             localStorage.setItem('token', session.access_token);
             localStorage.setItem('userMode', userType);
             localStorage.removeItem('pendingUserType');
+            localStorage.removeItem('isSignUp');
+            router.push('/dashboard');
+          } 
+          // If user already exists during signup, just log them in
+          else if (isSignUp && err.response?.status === 400 && err.response?.data?.error?.includes('already exists')) {
+            localStorage.setItem('token', session.access_token);
+            localStorage.setItem('userMode', userType);
+            localStorage.removeItem('pendingUserType');
+            localStorage.removeItem('isSignUp');
             router.push('/dashboard');
           } else {
             throw err;

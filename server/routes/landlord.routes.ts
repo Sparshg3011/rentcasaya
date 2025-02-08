@@ -283,11 +283,18 @@ router.get('/properties/:propertyId/applications', authenticateToken, async (req
 
 router.put('/properties/:propertyId/applications/:applicationId/status', authenticateToken, async (req, res) => {
   try {
+    console.log('Starting application status update...');
+    console.log('Request params:', { propertyId: req.params.propertyId, applicationId: req.params.applicationId });
+    console.log('Request body:', req.body);
+    
     const { propertyId, applicationId } = req.params;
     const { status } = req.body;
     const supabaseId = req.header('x-supabase-id');
     
+    console.log('Extracted data:', { supabaseId, propertyId, applicationId, status });
+    
     if (!supabaseId) {
+      console.log('Missing Supabase ID');
       return res.status(400).json({ 
         error: 'Missing Supabase ID',
         details: 'The x-supabase-id header is required'
@@ -295,99 +302,20 @@ router.put('/properties/:propertyId/applications/:applicationId/status', authent
     }
 
     if (!status || !['Approved', 'Rejected', 'Pending'].includes(status)) {
+      console.log('Invalid status:', status);
       return res.status(400).json({ 
         error: 'Invalid status value',
         validValues: ['Approved', 'Rejected', 'Pending']
       });
     }
 
-    // Create admin client with service role
-    const supabaseAdmin = createSupabaseClient(true);
-
-    // First verify that the property exists and belongs to the landlord
-    const { data: property, error: propertyError } = await supabaseAdmin
-      .from('Property')
-      .select('id, landlordId')
-      .eq('id', propertyId)
-      .eq('landlordId', supabaseId)
-      .single();
-
-    if (propertyError) {
-      return res.status(500).json({ 
-        error: 'Error checking property access',
-        details: propertyError.message,
-        code: propertyError.code
-      });
-    }
-
-    if (!property) {
-      return res.status(403).json({ 
-        error: 'Property not found or access denied',
-        details: 'You do not have permission to update applications for this property'
-      });
-    }
-
-    // Then verify that the application exists and belongs to the property
-    const { data: application, error: applicationError } = await supabaseAdmin
-      .from('Application')
-      .select('id, propertyId')
-      .eq('id', applicationId)
-      .eq('propertyId', propertyId)
-      .single();
-
-    if (applicationError) {
-      return res.status(500).json({ 
-        error: 'Error checking application',
-        details: applicationError.message,
-        code: applicationError.code
-      });
-    }
-
-    if (!application) {
-      return res.status(404).json({ 
-        error: 'Application not found',
-        details: 'The specified application does not exist for this property'
-      });
-    }
-
-    // Update the application status
-    const { error: updateError } = await supabaseAdmin
-      .from('Application')
-      .update({ status })
-      .eq('id', applicationId);
-
-    if (updateError) {
-      return res.status(500).json({ 
-        error: 'Error updating application status',
-        details: updateError.message,
-        code: updateError.code
-      });
-    }
-
-    // If approved, update property lease status
-    if (status === 'Approved') {
-      const { error: leaseError } = await supabaseAdmin
-        .from('Property')
-        .update({ isLeased: true })
-        .eq('id', propertyId);
-
-      if (leaseError) {
-        return res.status(500).json({ 
-          error: 'Error updating property lease status',
-          details: leaseError.message,
-          code: leaseError.code
-        });
-      }
-    }
-
-    return res.status(200).json({ 
-      message: 'Application status updated successfully',
-      status,
-      applicationId,
-      propertyId
-    });
+    const result = await updateApplicationStatus(supabaseId, propertyId, applicationId, status);
+    
+    console.log('Application status updated successfully:', result);
+    return res.status(200).json(result);
 
   } catch (err: any) {
+    console.error('Unexpected error in application status update:', err);
     return res.status(500).json({ 
       error: 'Internal server error',
       details: err.message,

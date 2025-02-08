@@ -1,5 +1,6 @@
 import axios from 'axios';
 import type { TenantProfile } from '@/types/tenant';
+import { supabase } from '@/lib/supabase';
 
 interface AuthResponseData {
   token: string;
@@ -186,17 +187,19 @@ const api = axios.create({
   }
 });
 
-// Add request interceptor to include auth token
-api.interceptors.request.use((config) => {
+// Add request interceptor to include auth token and Supabase ID
+api.interceptors.request.use(async (config) => {
   const token = localStorage.getItem('token');
-  
-  // Ensure headers object exists
-    config.headers = config.headers || {};
-  
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
-  
+
+  // Get Supabase session and include user ID in headers
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session?.user?.id) {
+    config.headers['x-supabase-id'] = session.user.id;
+  }
+
   return config;
 }, (error) => {
   return Promise.reject(error);
@@ -442,7 +445,7 @@ const landlords = {
   getPropertyApplications: (propertyId: string, status?: 'Pending' | 'Approved' | 'Rejected') => 
     api.get(`/api/landlord/properties/${propertyId}/applications`, { params: { status } }),
   updateApplicationStatus: (propertyId: string, applicationId: string, status: 'Approved' | 'Rejected') => 
-    api.put(`/api/landlord/properties/${propertyId}/applications/${applicationId}`, { status }),
+    api.put(`/api/landlord/properties/${propertyId}/applications/${applicationId}/status`, { status }),
   getApplicationDocuments: (applicationId: string) => 
     api.get(`/api/landlord/applications/${applicationId}/documents`),
   addApplicationNote: (applicationId: string, content: string) => 
