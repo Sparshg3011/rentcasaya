@@ -188,16 +188,23 @@ const api = axios.create({
 });
 
 // Add request interceptor to include auth token and Supabase ID
-api.interceptors.request.use(async (config) => {
+api.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
 
-  // Get Supabase session and include user ID in headers
-  const { data: { session } } = await supabase.auth.getSession();
-  if (session?.user?.id) {
-    config.headers['x-supabase-id'] = session.user.id;
+  // Get Supabase ID from local storage instead of session
+  const supabaseAuth = localStorage.getItem('sb-manyzxfbauebqzjmfkti-auth-token');
+  if (supabaseAuth) {
+    try {
+      const { user } = JSON.parse(supabaseAuth);
+      if (user?.id) {
+        config.headers['x-supabase-id'] = user.id;
+      }
+    } catch (error) {
+      console.error('Error parsing Supabase auth:', error);
+    }
   }
 
   return config;
