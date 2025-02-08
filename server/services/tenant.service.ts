@@ -109,23 +109,18 @@ export async function signupTenant({ firstName, lastName, email, password, isOAu
         });
       }
 
-      try {
-        // Check if tenant already exists
-        const existingTenant = await findTenantBySupabaseId(userData.id);
-        if (existingTenant) {
-          console.log('Tenant already exists:', existingTenant);
-          return existingTenant;
-        }
-
-        // Create new tenant
-        console.log('Creating new tenant record for user:', userData.id);
-        const tenant = await createTenant(userData.id, sanitizedFirstName, sanitizedLastName, email, false);
-        console.log('Tenant created successfully:', tenant);
-        return tenant;
-      } catch (error: any) {
-        console.error('Error in tenant database operation:', error);
-        throw error;
+      // Check if tenant already exists
+      const existingTenant = await findTenantBySupabaseId(userData.id);
+      if (existingTenant) {
+        console.log('Tenant already exists:', existingTenant);
+        return existingTenant;
       }
+
+      // Create new tenant
+      console.log('Creating new tenant record for user:', userData.id);
+      const tenant = await createTenant(userData.id, sanitizedFirstName, sanitizedLastName, email, false);
+      console.log('Tenant created successfully:', tenant);
+      return tenant;
     } catch (error: any) {
       console.error('Error in Supabase auth flow:', error);
       throw error;

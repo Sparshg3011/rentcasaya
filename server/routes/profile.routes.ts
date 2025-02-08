@@ -110,9 +110,9 @@ const updateTenantProfileHandler: RequestHandler = async (req, res) => {
 const updateLandlordProfileHandler: RequestHandler = async (req, res) => {
   try {
     const supabaseId = (req as AuthenticatedRequest).user.supabaseId;
-    const updateData = req.body;
 
     // Validate required fields
+    const updateData = req.body;
     const requiredFields = ['firstName', 'lastName', 'phone'];
     const missingFields = requiredFields.filter(field => !updateData[field]);
     if (missingFields.length > 0) {
@@ -121,22 +121,29 @@ const updateLandlordProfileHandler: RequestHandler = async (req, res) => {
       });
     }
 
+    // Prepare update data by flattening nested objects
+    const flattenedData = {
+      firstName: updateData.firstName,
+      lastName: updateData.lastName,
+      phone: updateData.phone,
+      // Extract from businessInfo
+      companyName: updateData.businessInfo?.companyName,
+      businessAddress: updateData.businessInfo?.businessAddress,
+      // Extract from profile
+      bio: updateData.profile?.bio,
+      yearsOfExperience: updateData.profile?.yearsOfExperience,
+      // Extract from socialLinks
+      linkedinUrl: updateData.socialLinks?.linkedin,
+      facebookUrl: updateData.socialLinks?.facebook,
+      instagramUrl: updateData.socialLinks?.instagram,
+      websiteUrl: updateData.socialLinks?.website
+    };
+
+    
     // Update landlord profile
     const updatedLandlord = await prisma.landlord.update({
       where: { supabaseId },
-      data: {
-        firstName: updateData.firstName,
-        lastName: updateData.lastName,
-        phone: updateData.phone,
-        companyName: updateData.companyName,
-        businessAddress: updateData.businessAddress,
-        bio: updateData.bio,
-        yearsOfExperience: updateData.yearsOfExperience,
-        linkedinUrl: updateData.linkedinUrl,
-        facebookUrl: updateData.facebookUrl,
-        instagramUrl: updateData.instagramUrl,
-        websiteUrl: updateData.websiteUrl
-      }
+      data: flattenedData
     });
 
     return res.json({

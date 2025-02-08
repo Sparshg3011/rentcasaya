@@ -237,37 +237,59 @@ export async function updateLandlordProfile(supabaseId: string, data: UpdateLand
   const landlord = await findLandlordBySupabaseId(supabaseId);
   if (!landlord) throw new Error('Landlord not found');
 
-  // Sanitize input data using the centralized sanitization service
-  const sanitizedData = sanitizeLandlordProfileData(data);
-
-  const updatedLandlord = await prisma.landlord.update({
-    where: { supabaseId },
-    data: sanitizedData,
-  });
-
-  return {
-    message: 'Profile updated successfully',
-    profile: {
-      firstName: updatedLandlord.firstName,
-      lastName: updatedLandlord.lastName,
-      email: updatedLandlord.email,
-      phone: updatedLandlord.phone,
-      profileImage: updatedLandlord.profileImage,
-      socialLinks: {
-        linkedin: updatedLandlord.linkedinUrl,
-        facebook: updatedLandlord.facebookUrl,
-        instagram: updatedLandlord.instagramUrl,
-        website: updatedLandlord.websiteUrl,
-      },
-      businessInfo: {
-        companyName: updatedLandlord.companyName,
-        businessAddress: updatedLandlord.businessAddress,
-        taxId: updatedLandlord.taxId,
-      },
-      bio: updatedLandlord.bio,
-      yearsOfExperience: updatedLandlord.yearsOfExperience,
-    },
+  // Extract social links from the payload
+  const socialLinks = data.socialLinks || {};
+  // Prepare the update data
+  const updateData = {
+    ...(data.firstName && { firstName: data.firstName }),
+    ...(data.lastName && { lastName: data.lastName }),
+    ...(data.phone && { phone: data.phone }),
+    ...(data.companyName && { companyName: data.companyName }),
+    ...(data.businessAddress && { businessAddress: data.businessAddress }),
+    ...(data.bio && { bio: data.bio }),
+    ...(data.yearsOfExperience && { yearsOfExperience: data.yearsOfExperience }),
+    // Social links
+    ...(socialLinks.linkedin !== undefined && { linkedinUrl: socialLinks.linkedin }),
+    ...(socialLinks.facebook !== undefined && { facebookUrl: socialLinks.facebook }),
+    ...(socialLinks.instagram !== undefined && { instagramUrl: socialLinks.instagram }),
+    ...(socialLinks.website !== undefined && { websiteUrl: socialLinks.website }),
+    updatedAt: new Date()
   };
+
+
+  try {
+    // Update the landlord profile
+    const updatedLandlord = await prisma.landlord.update({
+      where: { supabaseId },
+      data: updateData
+    });
+
+    return {
+      message: 'Profile updated successfully',
+      profile: {
+        firstName: updatedLandlord.firstName,
+        lastName: updatedLandlord.lastName,
+        email: updatedLandlord.email,
+        phone: updatedLandlord.phone,
+        profileImage: updatedLandlord.profileImage,
+        socialLinks: {
+          linkedin: updatedLandlord.linkedinUrl,
+          facebook: updatedLandlord.facebookUrl,
+          instagram: updatedLandlord.instagramUrl,
+          website: updatedLandlord.websiteUrl,
+        },
+        businessInfo: {
+          companyName: updatedLandlord.companyName,
+          businessAddress: updatedLandlord.businessAddress,
+          taxId: updatedLandlord.taxId,
+        },
+        bio: updatedLandlord.bio,
+        yearsOfExperience: updatedLandlord.yearsOfExperience,
+      },
+    };
+  } catch (error) {
+    throw error;
+  }
 }
 
 export async function updateLandlordBankInfo(supabaseId: string, data: LandlordBankInfoPayload) {
@@ -315,18 +337,18 @@ function validateFile(file: Express.Multer.File) {
 
 export async function uploadLandlordProfileImage(
   supabaseId: string,
-  file: Express.Multer.File,
-  accessToken: string
+  file: Express.Multer.File
 ): Promise<{ imageUrl: string }> {
   try {
-    const supabase = createClient(
+    // Create Supabase client with service role key for server-side operations
+    const adminSupabase = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!,
       {
-        global: {
-          headers: {
-            Authorization: `Bearer ${accessToken}`
-          }
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+          detectSessionInUrl: false
         }
       }
     );
@@ -341,8 +363,8 @@ export async function uploadLandlordProfileImage(
     const fileName = `${supabaseId}-${Date.now()}.${fileExt}`;
     const filePath = `${supabaseId}/${fileName}`;
 
-    // Upload to Supabase Storage
-    const { data, error } = await supabase
+    // Upload to Supabase Storage using admin client
+    const { data, error } = await adminSupabase
       .storage
       .from('profile-images')
       .upload(filePath, file.buffer, {
@@ -353,7 +375,7 @@ export async function uploadLandlordProfileImage(
     if (error) throw error;
 
     // Get the public URL
-    const { data: { publicUrl } } = supabase
+    const { data: { publicUrl } } = adminSupabase
       .storage
       .from('profile-images')
       .getPublicUrl(filePath);

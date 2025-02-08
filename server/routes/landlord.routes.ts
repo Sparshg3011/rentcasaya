@@ -399,9 +399,12 @@ router.put('/properties/:propertyId/applications/:applicationId/status', authent
 router.put('/profile', authenticateToken, async (req, res) => {
   try {
     const supabaseId = req.header('x-supabase-id');
-    if (!supabaseId) throw new Error('Missing Supabase ID');
+    if (!supabaseId) {
+      throw new Error('Missing Supabase ID');
+    }
 
     const result = await updateLandlordProfile(supabaseId, req.body);
+
     res.status(200).json(result);
   } catch (err: any) {
     res.status(400).json({ error: err.message });
@@ -479,12 +482,7 @@ router.post('/profile-image',
         return res.status(400).json({ error: 'No image file provided' });
       }
 
-      const accessToken = req.header('Authorization')?.replace('Bearer ', '');
-      if (!accessToken) {
-        return res.status(400).json({ error: 'No access token provided' });
-      }
-
-      const result = await uploadLandlordProfileImage(supabaseId, req.file, accessToken);
+      const result = await uploadLandlordProfileImage(supabaseId, req.file);
       return res.status(200).json(result);
     } catch (err: any) {
       return res.status(400).json({ error: err.message });

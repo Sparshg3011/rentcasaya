@@ -9,7 +9,8 @@ import { getImageUrl } from '@/utils/image';
 
 interface PropertyCardProps {
   property: {
-    id: string;
+    id?: string;
+    propertyId?: string;
     address: string;
     price: number;
     bedrooms: number;
@@ -20,8 +21,9 @@ interface PropertyCardProps {
   };
 }
 
-export default function PropertyCard({ property }: PropertyCardProps) {
-  const { id, address, price, bedrooms, bathrooms, photos, type } = property;
+const PropertyCard = React.memo(({ property }: PropertyCardProps) => {
+  const propertyId = property.id || property.propertyId;
+  const { address, price, bedrooms, bathrooms, photos, type } = property;
   const { addToFavorites, removeFromFavorites, isPropertyFavorited, loading } = useFavorites();
   const [userMode, setUserMode] = React.useState<string | null>(null);
 
@@ -33,15 +35,18 @@ export default function PropertyCard({ property }: PropertyCardProps) {
 
   const handleFavoriteClick = async (e: React.MouseEvent) => {
     e.preventDefault(); // Prevent the Link navigation
-    if (isPropertyFavorited(id)) {
-      await removeFromFavorites(id);
+    if (!propertyId) return; // Guard against undefined propertyId
+    if (isPropertyFavorited(propertyId)) {
+      await removeFromFavorites(propertyId);
     } else {
-      await addToFavorites(id);
+      await addToFavorites(propertyId);
     }
   };
   
+  if (!propertyId) return null; // Don't render if no valid ID
+
   return (
-    <Link href={`/properties/${id}`} className="block h-full">
+    <Link href={`/properties/${propertyId}`} className="block h-full">
       <div className="bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-lg transition-shadow h-[250px] flex flex-col">
         <div className="relative h-36 w-full flex-shrink-0">
           <Image
@@ -56,13 +61,13 @@ export default function PropertyCard({ property }: PropertyCardProps) {
               onClick={handleFavoriteClick}
               disabled={loading}
               className={`absolute top-2 right-2 p-2 rounded-full ${
-                isPropertyFavorited(id)
+                isPropertyFavorited(propertyId)
                   ? 'bg-red-500 text-white'
                   : 'bg-white text-gray-600 hover:bg-gray-100'
               } transition-colors`}
             >
               <Heart
-                className={`w-4 h-4 ${isPropertyFavorited(id) ? 'fill-current' : ''}`}
+                className={`w-4 h-4 ${isPropertyFavorited(propertyId) ? 'fill-current' : ''}`}
               />
             </button>
           )}
@@ -86,4 +91,6 @@ export default function PropertyCard({ property }: PropertyCardProps) {
       </div>
     </Link>
   );
-}
+});
+
+export default PropertyCard;

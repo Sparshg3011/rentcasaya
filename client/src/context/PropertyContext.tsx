@@ -7,6 +7,7 @@ import type { PropertyResponse } from '@/lib/api';
 // Update the interface at the top of the file
 interface ExtendedPropertyResponse {
   id: string;
+  propertyId?: string;
   address: string;
   price: number;
   bedrooms: number;
@@ -96,7 +97,7 @@ export function PropertyProvider({ children }: { children: React.ReactNode }) {
       
       if (Array.isArray(response.data)) {
         propertiesToSet = response.data.map((p: any) => ({
-          id: p.propertyId,
+          id: p.id || p.propertyId,
           address: p.address,
           price: p.price,
           bedrooms: p.bedrooms,
@@ -125,7 +126,7 @@ export function PropertyProvider({ children }: { children: React.ReactNode }) {
       } else if (response.data && typeof response.data === 'object' && 'properties' in response.data) {
         const properties = (response.data as { properties: any[] }).properties;
         propertiesToSet = properties.map((p: any) => ({
-          id: p.propertyId,
+          id: p.id || p.propertyId,
           address: p.address,
           price: p.price,
           bedrooms: p.bedrooms,

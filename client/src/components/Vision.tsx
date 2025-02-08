@@ -106,7 +106,7 @@ export default function Vision() {
             >
               <div className="hidden lg:block space-y-12">
                 {features.map((feature, index) => (
-                  <div key={index} className="flex gap-6">
+                  <div key={feature.title} className="flex gap-6">
                     <div className="bg-blue-600 p-4 rounded-2xl h-fit shrink-0">
                       {feature.icon}
                     </div>
@@ -122,7 +122,7 @@ export default function Vision() {
               <div className="flex lg:hidden gap-6">
                 {duplicatedFeatures.map((feature, index) => (
                   <div 
-                    key={index} 
+                    key={`${feature.title}-${index}`}
                     className="flex gap-6 min-w-[85vw] snap-start"
                   >
                     <div className="bg-blue-600 p-4 rounded-2xl h-fit shrink-0">

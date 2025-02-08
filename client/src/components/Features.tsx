@@ -114,7 +114,7 @@ export default function Features() {
           <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-12">
             {features.map((feature, index) => (
               <div 
-                key={index} 
+                key={feature.title} 
                 className="space-y-4"
               >
                 {feature.icon}
@@ -133,7 +133,7 @@ export default function Features() {
           >
             {duplicatedFeatures.map((feature, index) => (
               <div 
-                key={index} 
+                key={`${feature.title}-${index}`}
                 className="min-w-[85vw] space-y-4 snap-start"
               >
                 {feature.icon}
