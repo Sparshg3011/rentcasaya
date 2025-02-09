@@ -6,7 +6,7 @@ import HowItWorks from '@/components/HowItWorks';
 
 export default function Home() {
   return (
-    <main>
+    <main className="pt-[72px]">
       <Hero />
       {/* <SearchBar /> */}
       <Vision />
