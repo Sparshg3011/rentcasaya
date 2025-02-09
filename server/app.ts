@@ -19,6 +19,12 @@ app.use(cors({
   origin: (origin, callback) => {
     const allowedOrigins = [
       'http://localhost:3000',
+      // Production domains
+      'https://rentcasaya.com',
+      'https://www.rentcasaya.com',
+      'https://api.rentcasaya.com',
+      /^https:\/\/[a-zA-Z0-9-]+\.rentcasaya\.com$/,  // Allow all subdomains
+      // Vercel domains
       'https://rentcasaya.vercel.app',
       'https://rentcasaya-server.vercel.app',
       'https://rentcasaya-client.vercel.app',
