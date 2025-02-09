@@ -15,7 +15,6 @@ export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { userMode, isLoading } = useUserMode();
-  const [notificationCount, setNotificationCount] = useState(0);
 
   // Check auth status on mount and when pathname or userMode changes
   useEffect(() => {
@@ -78,23 +77,6 @@ export default function Navbar() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  useEffect(() => {
-    if (userMode === 'landlord') {
-      setNotificationCount(1);
-    }
-
-    // Add event listener for clearNotification with proper typing
-    const handleClearNotification = (event: CustomEvent<NavbarEventDetail>) => {
-      setNotificationCount(event.detail.count);
-    };
-
-    window.addEventListener('clearNotification', handleClearNotification as EventListener);
-
-    return () => {
-      window.removeEventListener('clearNotification', handleClearNotification as EventListener);
-    };
-  }, [userMode]);
-
   // Move loading check here, after all hooks
   if (isLoading) {
     return <div className="h-16 bg-white shadow-sm"></div>;
@@ -134,16 +116,9 @@ export default function Navbar() {
             <Link href="/process" className="hover:text-blue-600 transition-colors whitespace-nowrap">Process</Link>
             <Link href="/about" className="hover:text-blue-600 transition-colors whitespace-nowrap">About</Link>
             {isLoggedIn && (
-              <div className="relative">
-                <Link href="/dashboard" className="hover:text-blue-600 transition-colors whitespace-nowrap">
-                  Dashboard
-                  {notificationCount > 0 && userMode === 'landlord' && (
-                    <span className="absolute -top-3 -right-3 bg-red-500 text-white text-xs w-4 h-4 rounded-full flex items-center justify-center">
-                      {notificationCount}
-                    </span>
-                  )}
-                </Link>
-              </div>
+              <Link href="/dashboard" className="hover:text-blue-600 transition-colors whitespace-nowrap">
+                Dashboard
+              </Link>
             )}
             {isLoggedIn && (
               <Link href="/profile" className="hover:text-blue-600 transition-colors whitespace-nowrap">
@@ -156,7 +131,7 @@ export default function Navbar() {
         {/* Right side buttons */}
         <div className="w-[180px] flex items-center justify-end gap-3">
           {!isLoggedIn && (
-            <div className="bg-white text-red-600 border border-red-100 px-4 sm:px-6 py-2 rounded-full font-semibold shadow-sm hover:bg-red-50 transition-colors whitespace-nowrap text-sm sm:text-base flex items-center">
+            <div className="hidden md:flex bg-white text-red-600 border border-red-100 px-4 sm:px-6 py-2 rounded-full font-semibold shadow-sm hover:bg-red-50 transition-colors whitespace-nowrap text-sm sm:text-base items-center">
               <span className="mr-1">🍁</span>
               Built in Canada
             </div>
@@ -205,14 +180,9 @@ export default function Navbar() {
               {isLoggedIn && (
                 <>
                   <Link href="/dashboard" className="px-4 py-2 hover:bg-blue-50 transition-colors text-gray-700
-                           hover:text-blue-600 flex items-center whitespace-nowrap relative"
+                           hover:text-blue-600 flex items-center whitespace-nowrap"
                       onClick={() => setIsOpen(false)}>
                     Dashboard
-                    {notificationCount > 0 && userMode === 'landlord' && (
-                      <span className="absolute right-4 top-1/2 -translate-y-1/2 bg-red-500 text-white text-xs w-4 h-4 rounded-full flex items-center justify-center">
-                        {notificationCount}
-                      </span>
-                    )}
                   </Link>
                   <Link href="/profile" className="px-4 py-2 hover:bg-blue-50 transition-colors text-gray-700
                            hover:text-blue-600 flex items-center whitespace-nowrap"

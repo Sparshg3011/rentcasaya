@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Bell, CheckCircle, XCircle, FileText, User, X, Maximize2, Minimize2, Download, UserCheck, Bed, Bath, Building, DollarSign, Calendar, Wallet } from 'lucide-react';
+import { Bell, CheckCircle, XCircle, FileText, User, X, Maximize2, Minimize2, Download, UserCheck, Bed, Bath, Building, DollarSign, Calendar, Wallet, Plus } from 'lucide-react';
 import ApplicationModal from '@/components/ApplicationModal';
 import LeaseModal from '@/components/LeaseModal';
 import ContractModal from '@/components/ContractModal';
@@ -454,43 +454,14 @@ export default function DashboardPage() {
     : landlordApplications.filter(app => app.propertyId === selectedProperty);
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+    <div className="min-h-screen bg-gray-50 pt-[72px]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
         {/* Header */}
         <div className="flex justify-between items-center mb-8">
           {isClient && (
-            <>
-              <h1 className="text-3xl font-semibold">
-                {userMode === 'tenant' ? 'Tenant Dashboard' : 'Landlord Dashboard'}
-              </h1>
-              {userMode === 'landlord' ? (
-                <div className="flex items-center gap-4">
-                  <Link
-                    href="/profile"
-                    className="flex items-center gap-2 px-6 py-2 bg-white text-blue-600 border border-blue-600 rounded-full hover:bg-blue-50 transition-colors"
-                  >
-                    <User className="w-4 h-4" />
-                    <span>My Profile</span>
-                  </Link>
-                  <button
-                    onClick={() => router.push('/properties/upload')}
-                    className="px-6 py-2 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-colors"
-                  >
-                    Upload Property
-                  </button>
-                </div>
-              ) : (
-                <div className="flex items-center gap-4">
-                  <Link
-                    href="/profile"
-                    className="flex items-center gap-2 px-6 py-2 bg-white text-blue-600 border border-blue-600 rounded-full hover:bg-blue-50 transition-colors"
-                  >
-                    <User className="w-4 h-4" />
-                    <span>My Profile</span>
-                  </Link>
-                </div>
-              )}
-            </>
+            <h1 className="text-3xl font-semibold">
+              {userMode === 'tenant' ? 'Tenant Dashboard' : 'Landlord Dashboard'}
+            </h1>
           )}
           <div className="relative">
             <Bell className="w-6 h-6 text-gray-600" />
@@ -504,8 +475,8 @@ export default function DashboardPage() {
 
         {userMode === 'landlord' ? (
           <>
-            {/* Property Filter */}
-            <div className="mb-6">
+            {/* Property Filter and Upload Button */}
+            <div className="mb-6 flex items-center justify-between gap-4">
               <select
                 value={selectedProperty}
                 onChange={(e) => setSelectedProperty(e.target.value)}
@@ -518,6 +489,16 @@ export default function DashboardPage() {
                   </option>
                 ))}
               </select>
+              
+              {userMode === 'landlord' && (
+                <button
+                  onClick={() => router.push('/properties/upload')}
+                  className="px-6 py-2 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-colors flex items-center gap-2 whitespace-nowrap"
+                >
+                  <Plus className="w-4 h-4" />
+                  Upload Property
+                </button>
+              )}
             </div>
 
             {/* Landlord Applications Sections */}
@@ -656,7 +637,7 @@ export default function DashboardPage() {
               {/* Accepted Applications */}
               <div className="bg-white rounded-3xl p-6 shadow-sm">
                 <h2 className="text-2xl font-semibold mb-6">
-                  My Applications
+                  Accepted Applications
                   {acceptedApplications.length > 0 && (
                     <span className="ml-2 text-sm bg-blue-100 text-blue-800 px-2 py-1 rounded-full">
                       {acceptedApplications.length} accepted
@@ -733,7 +714,7 @@ export default function DashboardPage() {
               {/* Past Applications */}
               <div className="bg-white rounded-3xl p-6 shadow-sm">
                 <h2 className="text-2xl font-semibold mb-6">
-                  My Applications
+                  Past Applications
                   {pastApplications.length > 0 && (
                     <span className="ml-2 text-sm bg-gray-100 text-gray-800 px-2 py-1 rounded-full">
                       {pastApplications.length} total
@@ -804,12 +785,6 @@ export default function DashboardPage() {
                   </span>
                 )}
               </h2>
-              <button
-                onClick={() => router.push('/properties/upload')}
-                className="px-6 py-2 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-colors"
-              >
-                Upload Property
-              </button>
             </div>
             
                 {properties.length === 0 ? (

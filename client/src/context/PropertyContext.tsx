@@ -84,14 +84,7 @@ export function PropertyProvider({ children }: { children: React.ReactNode }) {
 
   const fetchProperties = async () => {
     try {
-      const userMode = localStorage.getItem('userMode');
-      let response;
-
-      if (userMode === 'landlord') {
-        response = await apiService.landlord.getProperties();
-      } else {
-        response = await apiService.tenants.getAllProperties();
-      }
+      const response = await apiService.properties.getAll();
       
       let propertiesToSet: ExtendedPropertyResponse[] = [];
       
