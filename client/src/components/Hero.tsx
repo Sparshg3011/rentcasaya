@@ -41,7 +41,7 @@ export default function Hero() {
               <div className="pt-1">
                 <Link href="/login">
                   <button className="group bg-red-600 text-white px-6 py-3.5 rounded-full text-lg hover:bg-red-700 transition-all duration-200 flex items-center gap-2">
-                    List Your Property Free
+                    List Your Property For Free
                     <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
                   </button>
                 </Link>
