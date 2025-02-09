@@ -1,5 +1,5 @@
 import React from 'react';
-import { Twitter, Linkedin, Instagram } from 'lucide-react';
+import { Twitter, Linkedin, Instagram, Facebook, Mail } from 'lucide-react';
 import Link from 'next/link';
 
 export default function Footer() {
@@ -13,14 +13,17 @@ export default function Footer() {
               CasaYa
             </h2>
             <div className="flex gap-4">
-              <a href="#" className="text-blue-600 hover:text-blue-700 transition-colors">
+              <a href="https://www.instagram.com/rentcasaya?igsh=NTc4MTIwNjQ2YQ==" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-700 transition-colors">
                 <Instagram className="w-6 h-6" />
               </a>
-              <a href="#" className="text-blue-600 hover:text-blue-700 transition-colors">
+              <a href="https://www.linkedin.com/company/casaya/" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-700 transition-colors">
                 <Linkedin className="w-6 h-6" />
               </a>
-              <a href="#" className="text-blue-600 hover:text-blue-700 transition-colors">
+              <a href="https://x.com/RentCasaYa" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-700 transition-colors">
                 <Twitter className="w-6 h-6" />
+              </a>
+              <a href="https://www.facebook.com/61572377882292" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-700 transition-colors">
+                <Facebook className="w-6 h-6" />
               </a>
             </div>
           </div>
@@ -49,9 +52,19 @@ export default function Footer() {
           <div>
             <h3 className="text-xl font-semibold mb-4">Support</h3>
             <ul className="space-y-3 text-gray-600">
-            <li><Link href="/about" className="hover:text-blue-600 transition-colors">About Us</Link></li>
-            <li><Link href="/" className="hover:text-blue-600 transition-colors">FAQ</Link></li>
-              <li><Link href="/" className="hover:text-blue-600 transition-colors">Privacy Policy</Link></li>
+              <li><Link href="/about" className="hover:text-blue-600 transition-colors">About Us</Link></li>
+              <li>
+                <a href="mailto:Info@rentcasaya.com" className="hover:text-blue-600 transition-colors flex items-center gap-2">
+                  <Mail className="w-4 h-4" />
+                  Info@rentcasaya.com
+                </a>
+              </li>
+              <li>
+                <a href="mailto:Support@rentcasaya.com" className="hover:text-blue-600 transition-colors flex items-center gap-2">
+                  <Mail className="w-4 h-4" />
+                  Support@rentcasaya.com
+                </a>
+              </li>
             </ul>
           </div>
         </div>
