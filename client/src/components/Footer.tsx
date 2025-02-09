@@ -1,5 +1,5 @@
 import React from 'react';
-import { Twitter, Linkedin, Instagram, Facebook, Mail } from 'lucide-react';
+import { Twitter, Linkedin, Instagram, Facebook, Mail, Phone } from 'lucide-react';
 import Link from 'next/link';
 
 export default function Footer() {
@@ -35,6 +35,7 @@ export default function Footer() {
               <li><Link href="/" className="hover:text-blue-600 transition-colors">Home</Link></li>
               <li><Link href="/process" className="hover:text-blue-600 transition-colors">Our Process</Link></li>
               <li><Link href="/properties" className="hover:text-blue-600 transition-colors">Properties</Link></li>
+              <li><Link href="/about" className="hover:text-blue-600 transition-colors">About Us</Link></li>
             </ul>
           </div>
 
@@ -45,14 +46,20 @@ export default function Footer() {
               <li><Link href="/process#virtual-tours" className="hover:text-blue-600 transition-colors">Virtual Tours</Link></li>
               <li><Link href="/process#smart-contracts" className="hover:text-blue-600 transition-colors">Smart Contracts</Link></li>
               <li><Link href="/process#market-insights" className="hover:text-blue-600 transition-colors">Market Insights</Link></li>
+              <li><Link href="/support" className="hover:text-blue-600 transition-colors">Support</Link></li>
             </ul>
           </div>
 
-          {/* Support */}
+          {/* Contact */}
           <div>
-            <h3 className="text-xl font-semibold mb-4">Support</h3>
+            <h3 className="text-xl font-semibold mb-4">Contact</h3>
             <ul className="space-y-3 text-gray-600">
-              <li><Link href="/about" className="hover:text-blue-600 transition-colors">About Us</Link></li>
+              <li>
+                <a href="tel:+16476078580" className="hover:text-blue-600 transition-colors flex items-center gap-2">
+                  <Phone className="w-4 h-4" />
+                  (647) 607-8580
+                </a>
+              </li>
               <li>
                 <a href="mailto:Info@rentcasaya.com" className="hover:text-blue-600 transition-colors flex items-center gap-2">
                   <Mail className="w-4 h-4" />
