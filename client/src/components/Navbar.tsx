@@ -115,34 +115,55 @@ export default function Navbar() {
   const isPropertyPage = pathname.startsWith('/properties/');
 
   return (
-    <nav className="px-4 py-4 flex items-center justify-between max-w-7xl mx-auto relative">
-      <Link href="/" className="flex items-center gap-1">
-        <span className="text-2xl font-semibold">CasaYa</span>
-      </Link>
+    <nav className="px-4 py-4 flex items-center max-w-7xl mx-auto relative">
+      {/* Logo */}
+      <div className="w-[180px]">
+        <Link href="/" className="flex items-center gap-1">
+          <span className="text-2xl font-semibold">CasaYa</span>
+        </Link>
+      </div>
       
-      {/* Desktop Menu - modified with whitespace-nowrap */}
-      <div className="hidden md:flex items-center gap-4 lg:gap-8">
-        <Link href="/" className="hover:text-blue-600 transition-colors whitespace-nowrap">Home</Link>
-        <Link href="/properties" className="hover:text-blue-600 transition-colors whitespace-nowrap">Properties</Link>
-        <Link href="/process" className="hover:text-blue-600 transition-colors whitespace-nowrap">Process</Link>
-        <Link href="/about" className="hover:text-blue-600 transition-colors whitespace-nowrap">About</Link>
-        {isLoggedIn && userMode === 'landlord' && (
-          <div className="relative">
-            <Link href="/dashboard" className="hover:text-blue-600 transition-colors whitespace-nowrap">
-              Dashboard
-              {notificationCount > 0 && (
-                <span className="absolute -top-3 -right-3 bg-red-500 text-white text-xs w-4 h-4 rounded-full flex items-center justify-center">
-                  {notificationCount}
-                </span>
-              )}
+      {/* Desktop Menu - centered */}
+      <div className="hidden md:flex flex-1 items-center justify-center">
+        <div className="flex items-center gap-8">
+          <Link href="/" className="hover:text-blue-600 transition-colors whitespace-nowrap">Home</Link>
+          <Link href="/properties" className="hover:text-blue-600 transition-colors whitespace-nowrap">Properties</Link>
+          <Link href="/process" className="hover:text-blue-600 transition-colors whitespace-nowrap">Process</Link>
+          <Link href="/about" className="hover:text-blue-600 transition-colors whitespace-nowrap">About</Link>
+          {isLoggedIn && userMode === 'landlord' && (
+            <div className="relative">
+              <Link href="/dashboard" className="hover:text-blue-600 transition-colors whitespace-nowrap">
+                Dashboard
+                {notificationCount > 0 && (
+                  <span className="absolute -top-3 -right-3 bg-red-500 text-white text-xs w-4 h-4 rounded-full flex items-center justify-center">
+                    {notificationCount}
+                  </span>
+                )}
+              </Link>
+            </div>
+          )}
+          {isLoggedIn && (
+            <Link href="/profile" className="hover:text-blue-600 transition-colors whitespace-nowrap">
+              Profile
             </Link>
+          )}
+        </div>
+      </div>
+
+      {/* Right side buttons */}
+      <div className="w-[180px] flex items-center justify-end gap-3">
+        {!isLoggedIn && (
+          <div className="bg-white text-red-600 border border-red-100 px-4 sm:px-6 py-2 rounded-full font-semibold shadow-sm hover:bg-red-50 transition-colors whitespace-nowrap text-sm sm:text-base flex items-center">
+            <span className="mr-1">🍁</span>
+            Built in Canada
           </div>
         )}
-        {isLoggedIn && (
-          <Link href="/profile" className="hover:text-blue-600 transition-colors whitespace-nowrap">
-            Profile
-          </Link>
-        )}
+        <button 
+          onClick={handleAuthAction} 
+          className="bg-blue-600 text-white px-4 sm:px-6 py-2 rounded-full hover:bg-blue-700 transition-colors whitespace-nowrap text-sm sm:text-base"
+        >
+          {isLoggedIn ? 'Logout' : 'Login'}
+        </button>
       </div>
 
       {/* Mobile Menu */}
@@ -197,13 +218,6 @@ export default function Navbar() {
           </div>
         )}
       </div>
-
-      <button 
-        onClick={handleAuthAction} 
-        className="bg-blue-600 text-white px-4 sm:px-6 py-2 rounded-full hover:bg-blue-700 transition-colors whitespace-nowrap text-sm sm:text-base"
-      >
-        {isLoggedIn ? 'Logout' : 'Login'}
-      </button>
     </nav>
   );
 }

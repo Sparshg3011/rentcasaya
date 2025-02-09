@@ -1,208 +1,130 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
-import Image from 'next/image';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowRight } from 'lucide-react';
 
 export default function HowItWorks() {
-  const [activeStep, setActiveStep] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
-  const [isInView, setIsInView] = useState(false);
-  const [isScrolling, setIsScrolling] = useState(false);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const sectionRef = React.useRef<HTMLElement>(null);
+  const [activeTab, setActiveTab] = useState<'landlord' | 'tenant'>('landlord');
 
-  const steps = [
+  const landlordSteps = [
+    {
+      title: "List Your Property",
+      description: "Create and list your property on our Marketplace with detailed information, photos, and virtual tours.",
+      image: "https://images.unsplash.com/photo-1560518883-ce09059eeffa?q=80&w=3456&auto=format&fit=crop"
+    },
+    {
+      title: "Tenant Applications",
+      description: "Receive and manage tenant applications through our platform, with instant notifications and organized applicant tracking.",
+      image: "https://images.unsplash.com/photo-1554469384-e58fac16e23a?q=80&w=3000&auto=format&fit=crop"
+    },
+    {
+      title: "Background Check & Risk Assessment",
+      description: "Empower yourself with comprehensive tenant screening reports and risk analysis to make informed decisions.",
+      image: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?q=80&w=3456&auto=format&fit=crop"
+    },
+    {
+      title: "Lease Generation & Payment Processing",
+      description: "Generate lease agreements based on your terms and securely handle initial rent and deposit payments.",
+      image: "https://images.unsplash.com/photo-1450101499163-c8848c66ca85?auto=format&fit=crop&q=80"
+    }
+  ];
+
+  const tenantSteps = [
     {
       title: "Find Your Ideal Property",
       description: "Browse listings with AI-powered insights on market trends, rental price predictions, and neighborhood analytics. Filter by location, amenities, and budget to make informed decisions.",
       image: "https://images.unsplash.com/photo-1507208773393-40d9fc670acf?q=80&w=3456&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
     },
     {
-      title: "Explore Virtual 360° Tours",
-      description: "Experience immersive virtual walkthroughs of properties with our high-definition 360° tours, allowing you to explore every corner of your potential home from anywhere.",
+      title: "Explore Virtual 360° Tours (Coming Soon)",
+      description: "Experience immersive virtual walkthroughs of properties with our high-definition 360° tours, allowing you to explore every corner of your potential home from anywhere. This feature is currently in development and will be available soon.",
       image: "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?q=80&w=3000&auto=format&fit=crop&q=80"
+    },
+    {
+      title: "Verify Yourself & Apply",
+      description: "Complete your profile verification and submit your rental application with just a few clicks. Our streamlined process makes it easy to apply to multiple properties while maintaining your privacy.",
+      image: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?q=80&w=3456&auto=format&fit=crop"
     },
     {
       title: "AI-Powered Smart Lease Generation",
       description: "Our advanced AI analyzes Canadian rental laws to generate a comprehensive, legally-compliant lease agreement tailored to your property and provincial regulations.",
       image: "https://images.unsplash.com/photo-1450101499163-c8848c66ca85?auto=format&fit=crop&q=80"
-    },
-    {
-      title: "Meet Your Landlord",
-      description: "Schedule a convenient time to meet the property owner, ask questions, and discuss your tenancy details with a fair and compliant lease.",
-      image: "https://images.unsplash.com/photo-1652751207424-6df95a30556f?q=80&w=3946&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
     }
   ];
 
-  // Duplicate steps for infinite scroll
-  const duplicatedSteps = [...steps, ...steps, ...steps];
-
-  const scroll = (direction: 'left' | 'right') => {
-    if (scrollContainerRef.current && !isScrolling) {
-      setIsScrolling(true);
-      const container = scrollContainerRef.current;
-      const scrollAmount = container.clientWidth;
-      const newScrollLeft = container.scrollLeft + 
-        (direction === 'left' ? -scrollAmount : scrollAmount);
-      
-      container.scrollTo({
-        left: newScrollLeft,
-        behavior: 'smooth'
-      });
-
-      // Reset scroll position when reaching the end or beginning
-      setTimeout(() => {
-        if (container.scrollLeft === 0) {
-          container.scrollTo({
-            left: container.scrollWidth / 3,
-            behavior: 'auto'
-          });
-        } else if (container.scrollLeft >= (container.scrollWidth - container.clientWidth - 10)) {
-          container.scrollTo({
-            left: container.scrollWidth / 3,
-            behavior: 'auto'
-          });
-        }
-        setIsScrolling(false);
-      }, 500);
-    }
-  };
-
-  // Set initial scroll position for mobile
-  useEffect(() => {
-    if (scrollContainerRef.current) {
-      scrollContainerRef.current.scrollLeft = scrollContainerRef.current.scrollWidth / 3;
-    }
-  }, []);
-
-  // Original intersection observer effect
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        setIsInView(entry.isIntersecting);
-      },
-      { threshold: 0.2 }
-    );
-
-    if (sectionRef.current) {
-      observer.observe(sectionRef.current);
-    }
-
-    return () => observer.disconnect();
-  }, []);
-
-  // Auto-advance effect for desktop
-  useEffect(() => {
-    if (!isPaused && isInView) {
-      const timer = setInterval(() => {
-        setActiveStep((current) => (current + 1) % steps.length);
-      }, 3000);
-
-      return () => clearInterval(timer);
-    }
-  }, [isPaused, isInView, steps.length]);
-
-  const handleStepClick = (index: number) => {
-    setActiveStep(index);
-    setIsPaused(true);
-    setTimeout(() => setIsPaused(false), 5000);
-  };
+  const steps = activeTab === 'landlord' ? landlordSteps : tenantSteps;
 
   return (
-    <section ref={sectionRef} className="py-24 px-6">
+    <section className="py-24 px-6 bg-gray-50">
       <div className="max-w-7xl mx-auto">
         <div className="text-center space-y-4 mb-16">
           <div className="flex items-center justify-center gap-2">
             <div className="w-2 h-2 bg-blue-600"></div>
-            <span className="font-medium">How it works</span>
+            <span className="font-medium">Process</span>
           </div>
           <h2 className="text-4xl font-semibold">
-            Your journey to finding <span className="text-blue-600">the perfect home</span><br />
-            in four simple steps
+            How It <span className="text-blue-600">Works</span>
           </h2>
-        </div>
 
-        {/* Desktop Layout */}
-        <div className="hidden lg:grid grid-cols-2 gap-12 items-center">
-          <div className="space-y-12 relative">
-            <div className="absolute left-2 top-0 w-px h-full bg-gray-200" />
-            {steps.map((step, index) => (
-              <div 
-                key={index}
-                className="relative pl-12 cursor-pointer group"
-                onClick={() => handleStepClick(index)}
-                onMouseEnter={() => setIsPaused(true)}
-                onMouseLeave={() => setIsPaused(false)}
-              >
-                <div className={`absolute left-2 top-3 w-2 h-2 rounded-full transform -translate-x-1/2 
-                  ${index === activeStep ? 'bg-blue-600' : 'bg-gray-300'}`} 
-                />
-                <div className={`transition-opacity duration-500
-                  ${index === activeStep ? 'opacity-100' : 'opacity-50 hover:opacity-75'}`}
-                >
-                  <h3 className="text-2xl font-semibold mb-3">{step.title}</h3>
-                  <p className="text-gray-600 leading-relaxed">
-                    {step.description}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="relative aspect-[16/9] rounded-3xl overflow-hidden">
-            <Image
-              src={steps[activeStep].image}
-              alt="Property showcase"
-              fill
-              className="object-cover transition-all duration-500"
-              sizes="(max-width: 1280px) 100vw, 50vw"
-            />
+          {/* Tab Switcher */}
+          <div className="flex justify-center gap-4 mt-8">
+            <button
+              onClick={() => setActiveTab('landlord')}
+              className={`px-6 py-3 rounded-full text-lg font-medium transition-colors ${
+                activeTab === 'landlord'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-white text-gray-600 hover:bg-gray-100'
+              }`}
+            >
+              For Landlords
+            </button>
+            <button
+              onClick={() => setActiveTab('tenant')}
+              className={`px-6 py-3 rounded-full text-lg font-medium transition-colors ${
+                activeTab === 'tenant'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-white text-gray-600 hover:bg-gray-100'
+              }`}
+            >
+              For Tenants
+            </button>
           </div>
         </div>
 
-        {/* Mobile Layout with Infinite Scroll */}
-        <div className="lg:hidden relative">
-          <button 
-            onClick={() => scroll('left')}
-            className="absolute left-4 top-1/2 -translate-y-1/2 z-10 bg-white/80 p-2 rounded-full shadow-lg"
-          >
-            <ChevronLeft className="w-6 h-6" />
-          </button>
-          
-          <button 
-            onClick={() => scroll('right')}
-            className="absolute right-4 top-1/2 -translate-y-1/2 z-10 bg-white/80 p-2 rounded-full shadow-lg"
-          >
-            <ChevronRight className="w-6 h-6" />
-          </button>
-
-          <div 
-            ref={scrollContainerRef}
-            className="flex gap-8 overflow-x-auto scrollbar-hide snap-x snap-mandatory -mx-6 px-6"
-          >
-            {duplicatedSteps.map((step, index) => (
-              <div 
-                key={index}
-                className="min-w-[85vw] space-y-6 snap-start"
-              >
-                <div className="relative aspect-[16/9] rounded-3xl overflow-hidden">
-                  <Image
+        <div className="space-y-24">
+          {steps.map((step, index) => (
+            <div 
+              key={step.title}
+              className={`flex flex-col ${
+                index % 2 === 0 ? 'lg:flex-row' : 'lg:flex-row-reverse'
+              } gap-12 items-center`}
+            >
+              {/* Image */}
+              <div className="w-full lg:w-1/2">
+                <div className="relative aspect-[4/3] rounded-3xl overflow-hidden shadow-xl">
+                  <img
                     src={step.image}
-                    alt="Property showcase"
-                    fill
-                    className="object-cover"
-                    sizes="(max-width: 768px) 85vw"
+                    alt={step.title}
+                    className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
                   />
                 </div>
-                <div className="space-y-4">
-                  <h3 className="text-2xl font-semibold">{step.title}</h3>
-                  <p className="text-gray-600 leading-relaxed">
-                    {step.description}
-                  </p>
-                </div>
               </div>
-            ))}
-          </div>
+
+              {/* Content */}
+              <div className="w-full lg:w-1/2 space-y-6">
+                <div className="flex items-center gap-4">
+                  <div className="flex items-center justify-center w-12 h-12 rounded-full bg-blue-600 text-white font-semibold">
+                    {String(index + 1).padStart(2, '0')}
+                  </div>
+                  <ArrowRight className="w-6 h-6 text-blue-600" />
+                </div>
+                <h3 className="text-3xl font-semibold">{step.title}</h3>
+                <p className="text-gray-600 text-lg leading-relaxed">
+                  {step.description}
+                </p>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </section>
