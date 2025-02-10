@@ -40,6 +40,8 @@ const formatPhoneNumber = (phone: string) => {
   return cleaned.startsWith('1') ? `+${cleaned}` : `+1${cleaned}`;
 };
 
+const PLAID_COUNTRY_CODES = (process.env.PLAID_COUNTRY_CODES || 'US').split(',') as CountryCode[];
+
 export const initiatePlaidVerification = async (supabaseId: string) => {
   try {
     const tenant = await prisma.tenant.findUnique({
@@ -60,7 +62,7 @@ export const initiatePlaidVerification = async (supabaseId: string) => {
       },
       client_name: 'RentCasaya',
       products: ['auth', 'identity', 'transactions'] as Products[],
-      country_codes: ['US', 'CA'] as CountryCode[],
+      country_codes: PLAID_COUNTRY_CODES,
       language: 'en',
     };
 
@@ -441,7 +443,7 @@ export async function createPlaidLinkToken(tenantId: string): Promise<string> {
       user: { client_user_id: tenantId },
       client_name: 'Casaya Rental App',
       products: [Products.Auth, Products.Identity, Products.Transactions],
-      country_codes: [CountryCode.Us],
+      country_codes: PLAID_COUNTRY_CODES,
       language: 'en'
     });
 
