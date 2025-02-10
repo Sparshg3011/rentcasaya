@@ -2,11 +2,14 @@
 
 import { useState, useEffect } from 'react';
 import apiService from '@/lib/api';
+import { useRouter } from 'next/navigation';
 
 export default function useUserMode() {
   const [userMode, setUserMode] = useState<'tenant' | 'landlord' | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-
+  const [isLoggedIn, setIsLoggedIn] = useState(true);
+  const router = useRouter();
+  
   useEffect(() => {
     const fetchUserMode = async () => {
       try {
@@ -19,45 +22,53 @@ export default function useUserMode() {
             if (response.data) {
               setUserMode('landlord');
             } else {
-              // If verification fails, clear auth data and redirect
               localStorage.removeItem('token');
-              localStorage.removeItem('supabaseId');
               localStorage.removeItem('userMode');
-              window.location.href = '/login';
+              router.push('/login');
             }
           } else if (storedUserMode === 'tenant') {
             const response = await apiService.profiles.getTenantProfile();
             if (response.data) {
               setUserMode('tenant');
             } else {
-              // If verification fails, clear auth data and redirect
               localStorage.removeItem('token');
-              localStorage.removeItem('supabaseId');
               localStorage.removeItem('userMode');
-              window.location.href = '/login';
+              router.push('/login');
             }
           } else {
-            // If no stored mode, clear auth data and redirect
             localStorage.removeItem('token');
-            localStorage.removeItem('supabaseId');
             localStorage.removeItem('userMode');
-            window.location.href = '/login';
+            router.push('/login');
           }
         }
       } catch (error) {
         console.error('Error fetching user mode:', error);
-        // On error, clear auth data and redirect
         localStorage.removeItem('token');
-        localStorage.removeItem('supabaseId');
         localStorage.removeItem('userMode');
-        window.location.href = '/login';
+        router.push('/login');
       } finally {
         setIsLoading(false);
       }
     };
 
     fetchUserMode();
-  }, []);
+  }, [router]);
 
-  return { userMode, isLoading };
+  const logout = async () => {
+    try {
+      await apiService.auth.logout();
+      localStorage.removeItem('token');
+      localStorage.removeItem('userMode');
+      setIsLoggedIn(false);
+      router.push('/');
+    } catch (error) {
+      console.error('Logout error:', error);
+      localStorage.removeItem('token');
+      localStorage.removeItem('userMode');
+      setIsLoggedIn(false);
+      router.push('/');
+    }
+  };
+
+  return { userMode, isLoading, isLoggedIn, logout };
 } 

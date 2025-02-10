@@ -16,31 +16,37 @@ const app: Express = express();
 
 // CORS configuration
 app.use(cors({
-  origin: process.env.NODE_ENV === 'production' 
-    ? (origin, callback) => {
-        const allowedOrigins = [
-          'https://rentcasaya.vercel.app',
-          'https://rentcasaya-server.vercel.app',
-          /^https:\/\/rentcasaya-client(?:-[a-z0-9-]+)?\.vercel\.app$/,  // Match any client deployment URL
-          /\.vercel\.app$/  // Allow all vercel.app subdomains as fallback
-        ];
-        // Allow localhost in development
-        if (!origin || origin === 'http://localhost:3000' || allowedOrigins.some(allowed => 
-          typeof allowed === 'string' ? origin === allowed : allowed.test(origin)
-        )) {
-          callback(null, true);
-        } else {
-          callback(new Error('Not allowed by CORS'));
-        }
-      }
-    : 'http://localhost:3000',
+  origin: (origin, callback) => {
+    const allowedOrigins = [
+      'http://localhost:3000',
+      // Production domains
+      'https://rentcasaya.com',
+      'https://www.rentcasaya.com',
+      'https://api.rentcasaya.com',
+      /^https:\/\/[a-zA-Z0-9-]+\.rentcasaya\.com$/,  // Allow all subdomains
+      // Vercel domains
+      'https://rentcasaya.vercel.app',
+      'https://rentcasaya-server.vercel.app',
+      'https://rentcasaya-client.vercel.app',
+      /^https:\/\/rentcasaya-client(?:-[a-z0-9-]+)?\.vercel\.app$/,  // Match any client deployment URL
+      /\.vercel\.app$/  // Allow all vercel.app subdomains as fallback
+    ];
+    
+    if (!origin || allowedOrigins.some(allowed => 
+      typeof allowed === 'string' ? origin === allowed : allowed.test(origin)
+    )) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'x-supabase-id']
 }));
 
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+app.use(express.json({ limit: '100mb' }));
+app.use(express.urlencoded({ extended: true, limit: '100mb' }));
 
 // Swagger Documentation
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
@@ -51,6 +57,14 @@ app.use('/api/landlord', landlordRoutes);
 app.use('/api/properties', propertyRoutes);
 app.use('/api/scoring', scoringRoutes);
 app.use('/api/profile', profileRoutes);
+
+// Add this after your other middleware setup
+app.use((req, _res, next) => {
+  console.log(`[${new Date().toISOString()}] ${req.method} ${req.path}`);
+  console.log('Query:', req.query);
+  console.log('Body:', req.body);
+  next();
+});
 
 // Only start the server if we're not in a serverless environment
 if (process.env.NODE_ENV !== 'production') {

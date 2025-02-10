@@ -6,8 +6,9 @@ import apiService from '@/lib/api';
 import { Shield } from 'lucide-react';
 
 interface PlaidVerificationButtonProps {
+  onSuccess?: () => void;
+  verificationStatus?: boolean;
   onVerificationComplete?: () => void;
-  verificationStatus?: string;
 }
 
 // Format phone number to E.164 format
@@ -19,14 +20,15 @@ const formatPhoneNumber = (phone: string) => {
 };
 
 export default function PlaidVerificationButton({ 
-  onVerificationComplete,
-  verificationStatus 
+  onSuccess,
+  verificationStatus,
+  onVerificationComplete
 }: PlaidVerificationButtonProps) {
   const [linkToken, setLinkToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!verificationStatus || verificationStatus === 'pending') {
+    if (verificationStatus === false || verificationStatus === undefined) {
       initializePlaid();
     }
   }, [verificationStatus]);
@@ -49,6 +51,7 @@ export default function PlaidVerificationButton({
       try {
         setLoading(true);
         await apiService.tenants.completePlaidVerification(public_token);
+        onSuccess?.();
         onVerificationComplete?.();
       } catch (error) {
         console.error('Error completing Plaid verification:', error);
@@ -66,7 +69,7 @@ export default function PlaidVerificationButton({
     },
   });
 
-  if (verificationStatus === 'verified') {
+  if (verificationStatus === true) {
     return (
       <div className="flex items-center gap-2 px-4 py-2 bg-green-100 text-green-700 rounded-lg">
         <Shield className="w-5 h-5" />
@@ -86,7 +89,7 @@ export default function PlaidVerificationButton({
       }`}
     >
       <Shield className="w-5 h-5" />
-      {loading ? 'Loading...' : 'Verify with Plaid'}
+      {loading ? 'Loading...' : 'Verify'}
     </button>
   );
 } 

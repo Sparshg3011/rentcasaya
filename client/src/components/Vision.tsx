@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useRef, useEffect, useState } from 'react';
-import { Home, DollarSign, Crown, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Home, DollarSign, Crown, ChevronLeft, ChevronRight, Zap, Eye, Lightbulb, Users } from 'lucide-react';
 
 export default function Vision() {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -9,19 +9,24 @@ export default function Vision() {
 
   const features = [
     {
-      icon: <Home className="w-6 h-6 text-white" />,
+      icon: <Zap className="w-6 h-6 text-white" />,
+      title: "Efficiency",
+      description: <>We eliminate <span className="font-semibold">tedious tasks</span> so landlords can <span className="font-semibold">focus on growing their portfolios</span> and tenants can move in with <span className="font-semibold">minimal wait time</span>.</>
+    },
+    {
+      icon: <Eye className="w-6 h-6 text-white" />,
       title: "Transparency",
-      description: "Experience properties through immersive 360° virtual tours, ensuring complete transparency in your home search."
+      description: <>From <span className="font-semibold">clear pricing structures</span> to <span className="font-semibold">easy-to-read lease agreements</span>, our goal is to <span className="font-semibold">build trust</span> through open communication.</>
     },
     {
-      icon: <DollarSign className="w-6 h-6 text-white" />,
-      title: "Smart Contracts",
-      description: "Leverage AI-powered lease generation that ensures legal compliance with Canadian rental regulations."
+      icon: <Lightbulb className="w-6 h-6 text-white" />,
+      title: "Innovation",
+      description: <>CasaYa is <span className="font-semibold">constantly evolving</span>. We integrate <span className="font-semibold">new technologies</span> and <span className="font-semibold">user feedback</span> to deliver an even smarter, more intuitive platform.</>
     },
     {
-      icon: <Crown className="w-6 h-6 text-white" />,
-      title: "Seamless Experience",
-      description: "Enjoy a streamlined process from virtual viewing to AI contract generation, all in one platform."
+      icon: <Users className="w-6 h-6 text-white" />,
+      title: "Customer-Centric",
+      description: <>Both <span className="font-semibold">landlords and renters</span> are at the heart of everything we do, and we're dedicated to <span className="font-semibold">streamlining every interaction</span> for a positive experience.</>
     }
   ];
 
@@ -79,9 +84,14 @@ export default function Vision() {
               The <span className="text-blue-600">values</span> that drive<br />
               everything we do
             </h2>
-            <button className="bg-black text-white px-8 py-3 rounded-full text-lg hover:bg-gray-800 transition-colors">
+            {/* Free Property Listing Promotion */}
+            <div className="bg-gradient-to-r from-blue-600 to-blue-800 text-white p-4 rounded-xl shadow-lg">
+              <p className="text-xl font-bold">🏠 List your property for FREE!</p>
+              <p className="text-sm opacity-90">Join our growing community of Canadian landlords</p>
+            </div>
+            {/* <button className="bg-black text-white px-8 py-3 rounded-full text-lg hover:bg-gray-800 transition-colors">
               Learn more
-            </button>
+            </button> */}
           </div>
           
           <div className="relative">
@@ -106,7 +116,7 @@ export default function Vision() {
             >
               <div className="hidden lg:block space-y-12">
                 {features.map((feature, index) => (
-                  <div key={index} className="flex gap-6">
+                  <div key={feature.title} className="flex gap-6">
                     <div className="bg-blue-600 p-4 rounded-2xl h-fit shrink-0">
                       {feature.icon}
                     </div>
@@ -122,7 +132,7 @@ export default function Vision() {
               <div className="flex lg:hidden gap-6">
                 {duplicatedFeatures.map((feature, index) => (
                   <div 
-                    key={index} 
+                    key={`${feature.title}-${index}`}
                     className="flex gap-6 min-w-[85vw] snap-start"
                   >
                     <div className="bg-blue-600 p-4 rounded-2xl h-fit shrink-0">

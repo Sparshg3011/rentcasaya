@@ -1,5 +1,5 @@
 import React from 'react';
-import { Twitter, Linkedin, Instagram } from 'lucide-react';
+import { Twitter, Linkedin, Instagram, Facebook, Mail, Phone } from 'lucide-react';
 import Link from 'next/link';
 
 export default function Footer() {
@@ -13,14 +13,17 @@ export default function Footer() {
               CasaYa
             </h2>
             <div className="flex gap-4">
-              <a href="#" className="text-blue-600 hover:text-blue-700 transition-colors">
+              <a href="https://www.instagram.com/rentcasaya?igsh=NTc4MTIwNjQ2YQ==" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-700 transition-colors">
                 <Instagram className="w-6 h-6" />
               </a>
-              <a href="#" className="text-blue-600 hover:text-blue-700 transition-colors">
+              <a href="https://www.linkedin.com/company/casaya/" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-700 transition-colors">
                 <Linkedin className="w-6 h-6" />
               </a>
-              <a href="#" className="text-blue-600 hover:text-blue-700 transition-colors">
+              <a href="https://x.com/RentCasaYa" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-700 transition-colors">
                 <Twitter className="w-6 h-6" />
+              </a>
+              <a href="https://www.facebook.com/61572377882292" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-700 transition-colors">
+                <Facebook className="w-6 h-6" />
               </a>
             </div>
           </div>
@@ -32,6 +35,7 @@ export default function Footer() {
               <li><Link href="/" className="hover:text-blue-600 transition-colors">Home</Link></li>
               <li><Link href="/process" className="hover:text-blue-600 transition-colors">Our Process</Link></li>
               <li><Link href="/properties" className="hover:text-blue-600 transition-colors">Properties</Link></li>
+              <li><Link href="/about" className="hover:text-blue-600 transition-colors">About Us</Link></li>
             </ul>
           </div>
 
@@ -42,16 +46,32 @@ export default function Footer() {
               <li><Link href="/process#virtual-tours" className="hover:text-blue-600 transition-colors">Virtual Tours</Link></li>
               <li><Link href="/process#smart-contracts" className="hover:text-blue-600 transition-colors">Smart Contracts</Link></li>
               <li><Link href="/process#market-insights" className="hover:text-blue-600 transition-colors">Market Insights</Link></li>
+              <li><Link href="/support" className="hover:text-blue-600 transition-colors">Support</Link></li>
             </ul>
           </div>
 
-          {/* Support */}
+          {/* Contact */}
           <div>
-            <h3 className="text-xl font-semibold mb-4">Support</h3>
+            <h3 className="text-xl font-semibold mb-4">Contact</h3>
             <ul className="space-y-3 text-gray-600">
-            <li><Link href="/about" className="hover:text-blue-600 transition-colors">About Us</Link></li>
-            <li><Link href="/" className="hover:text-blue-600 transition-colors">FAQ</Link></li>
-              <li><Link href="/" className="hover:text-blue-600 transition-colors">Privacy Policy</Link></li>
+              <li>
+                <a href="tel:+16476078580" className="hover:text-blue-600 transition-colors flex items-center gap-2">
+                  <Phone className="w-4 h-4" />
+                  (647) 607-8580
+                </a>
+              </li>
+              <li>
+                <a href="mailto:Info@rentcasaya.com" className="hover:text-blue-600 transition-colors flex items-center gap-2">
+                  <Mail className="w-4 h-4" />
+                  Info@rentcasaya.com
+                </a>
+              </li>
+              <li>
+                <a href="mailto:Support@rentcasaya.com" className="hover:text-blue-600 transition-colors flex items-center gap-2">
+                  <Mail className="w-4 h-4" />
+                  Support@rentcasaya.com
+                </a>
+              </li>
             </ul>
           </div>
         </div>

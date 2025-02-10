@@ -1,38 +1,97 @@
 import axios from 'axios';
 import type { TenantProfile } from '@/types/tenant';
+import { supabase } from '@/lib/supabase';
 
 interface AuthResponseData {
   token: string;
-  supabaseId?: string;
 }
 
-interface UserData {
+export interface UserData {
   email: string;
-  password: string;
-  name?: string;
-  userType?: 'tenant' | 'landlord';
+  password?: string;
+  firstName: string;
+  lastName: string;
+  userType: 'tenant' | 'landlord';
+  isOAuth?: boolean;
 }
 
 export interface PropertyData {
   address: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
   price: number;
+  propertyType: string;
+  style: string;
+  floorNumber?: number;
+  availableDate: string;
+  totalSquareFeet?: number;
   bedrooms: number;
+  bathrooms: number;
+  roomDetails?: any;
+  hasParking: boolean;
+  parkingSpaces?: number;
+  heatingAndAC: string;
+  laundryType: string;
+  hasMicrowave: boolean;
+  hasRefrigerator: boolean;
+  isPetFriendly: boolean;
+  hasBasement?: boolean;
   description?: string;
-  bathrooms?: number;
+  photos?: string[] | null;
   lat?: number;
   lng?: number;
-  photos?: string[] | null;
-  isLeased?: boolean;
 }
 
-export interface PropertyResponse extends PropertyData {
+export interface PropertyResponse {
   id: string;
-  landlordId: string;
+  address: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+  price: number;
+  description?: string;
+  photos?: any[];
+  lat?: number;
+  lng?: number;
+  propertyType: string;
+  style: string;
+  floorNumber?: number;
+  availableDate: string;
+  postedDate: string;
+  totalSquareFeet?: number;
+  bedrooms: number;
+  bathrooms: number;
+  roomDetails?: any;
+  hasParking: boolean;
+  parkingSpaces?: number;
+  heatingAndAC: string;
+  laundryType: string;
+  hasMicrowave: boolean;
+  hasRefrigerator: boolean;
+  isPetFriendly: boolean;
+  hasBasement?: boolean;
+  numApplicants: number;
+  isLeased: boolean;
+  landlordId?: string;
   createdAt: string;
   updatedAt: string;
+  applications?: Array<{
+    id: string;
+    status: string;
+    createdAt: string;
+    tenant: {
+      firstName: string;
+      lastName: string;
+      email: string;
+    };
+  }>;
 }
 
 export interface LandlordProfile {
+  type: 'landlord';
   landlordId: string;
   firstName: string;
   lastName: string;
@@ -68,8 +127,35 @@ export interface LandlordProfile {
 }
 
 export interface VerificationStatusResponse {
-  status: string;
-  lastVerified?: string;
+  plaidVerified: boolean;
+  plaidVerifiedAt: string | null;
+  identityVerified: boolean;
+  identityVerifiedAt: string | null;
+  bankAccountVerified: boolean;
+  bankAccountVerifiedAt: string | null;
+  verifiedIncome: number | null;
+  incomeVerifiedAt: string | null;
+  identity: {
+    firstName: string | null;
+    lastName: string | null;
+    email: string | null;
+    phone: string | null;
+  };
+  bankAccount: {
+    bankName: string | null;
+    accountType: string | null;
+    balance: number | null;
+    accountMask: string | null;
+    ownerName: string | null;
+    routingNumber: string | null;
+    accountNumberMask: string | null;
+  } | null;
+  plaidInfo: {
+    itemId: string | null;
+    institutionId: string | null;
+    institutionName: string | null;
+  };
+  allBankAccounts: any[];
 }
 
 export interface PlaidInitResponse {
@@ -101,22 +187,29 @@ const api = axios.create({
   }
 });
 
-// Add request interceptor to include auth token and supabase ID
+// Add request interceptor to include auth token and Supabase ID
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
-  const supabaseId = localStorage.getItem('supabaseId');
-  
   // Ensure headers object exists
   config.headers = config.headers || {};
-  
+
+  const token = localStorage.getItem('token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
-  
-  if (supabaseId) {
-    config.headers['x-supabase-id'] = supabaseId;
+
+  // Get Supabase ID from local storage instead of session
+  const supabaseAuth = localStorage.getItem('sb-manyzxfbauebqzjmfkti-auth-token');
+  if (supabaseAuth) {
+    try {
+      const { user } = JSON.parse(supabaseAuth);
+      if (user?.id) {
+        config.headers['x-supabase-id'] = user.id;
+      }
+    } catch (error) {
+      console.error('Error parsing Supabase auth:', error);
+    }
   }
-  
+
   return config;
 }, (error) => {
   return Promise.reject(error);
@@ -128,7 +221,6 @@ api.interceptors.response.use(
   error => {
     if (error.response?.status === 401) {
       localStorage.removeItem('token');
-      localStorage.removeItem('supabaseId');
       window.location.href = '/login';
     }
     return Promise.reject(error);
@@ -147,17 +239,57 @@ const publicApi = axios.create({
 // Auth endpoints
 const auth = {
   tenantLogin: (email: string, password: string) => 
-    api.post<AuthResponseData>('/api/tenant/login', { email, password }),
-  tenantSignup: (userData: UserData) => 
-    api.post<AuthResponseData>('/api/tenant/signup', { ...userData, userType: 'tenant' }),
+    publicApi.post<AuthResponseData>('/api/tenant/login', { email, password }),
+  tenantSignup: (userData: UserData) => {
+    const accessToken = localStorage.getItem('sb-manyzxfbauebqzjmfkti-auth-token');
+    const token = accessToken ? JSON.parse(accessToken).access_token : null;
+    
+    // Ensure userType and isOAuth are included
+    const signupData = {
+      ...userData,
+      userType: 'tenant',
+      isOAuth: !userData.password
+    };
+    
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json'
+    };
+
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    
+    return publicApi.post<AuthResponseData>('/api/tenant/signup', signupData, { headers });
+  },
   landlordLogin: (email: string, password: string) => 
-    api.post<AuthResponseData>('/api/landlord/login', { email, password }),
-  landlordSignup: (userData: UserData) => 
-    api.post<AuthResponseData>('/api/landlord/signup', { ...userData, userType: 'landlord' }),
+    publicApi.post<AuthResponseData>('/api/landlord/login', { email, password }),
+  landlordSignup: (userData: UserData) => {
+    const accessToken = localStorage.getItem('sb-manyzxfbauebqzjmfkti-auth-token');
+    const token = accessToken ? JSON.parse(accessToken).access_token : null;
+    
+    // Ensure userType and isOAuth are included
+    const signupData = {
+      ...userData,
+      userType: 'landlord',
+      isOAuth: !userData.password
+    };
+    
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json'
+    };
+
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    
+    return publicApi.post<AuthResponseData>('/api/landlord/signup', signupData, { headers });
+  },
   logout: () => {
     const userMode = localStorage.getItem('userMode');
-    return api.post(`/api/${userMode}/logout`);
+    return api.post(`/api/${userMode}/auth/logout`);
   },
+  forgotPassword: (email: string, userType: 'tenant' | 'landlord') => 
+    publicApi.post(`/api/${userType}/forgot-password`, { email }),
 };
 
 // Tenant endpoints
@@ -188,13 +320,17 @@ const tenants = {
 
   // Properties
   getAllProperties: () => 
-    api.get('/api/tenant/properties'),
+    api.get<PropertyResponse[]>('/api/tenant/properties'),
+  getProperty: (id: string) => {
+    if (!id) {
+      return Promise.reject(new Error('Property ID is required'));
+    }
+    return api.get<PropertyResponse>(`/api/tenant/properties/${id}`);
+  },
   searchProperties: (preferences: any) => 
     api.post('/api/tenant/properties/search', { preferences }),
   filterProperties: (filters: any) => 
     api.get('/api/tenant/properties/filter', { params: filters }),
-  getPropertiesForMap: () => 
-    api.get('/api/tenant/properties/map'),
 
   // Applications
   applyToProperty: (propertyId: string, documents: any) => 
@@ -260,21 +396,26 @@ const tenants = {
         };
       }>;
     }>('/api/tenant/favorites'),
+
+  // New method
+  async createApplication(propertyId: string) {
+    const response = await api.post<{ id: string }>(
+      `/tenant/applications`,
+      { propertyId }
+    );
+    return response.data;
+  },
+  getApplicationStatus: (propertyId: string) => 
+    api.get<{ hasApplied: boolean; application?: any }>(`/tenant/applications/${propertyId}/status`),
 };
 
 // Landlord endpoints
 const landlords = {
   // Profile
   getProfile: () => 
-    api.get<LandlordProfile>('/api/landlord/profile').then(response => {
-      console.log('API Raw Response:', response); // Debug log
-      return response.data;
-    }),
+    api.get<LandlordProfile>('/api/landlord/profile'),
   updateProfile: (data: any) => 
-    api.put('/api/landlord/profile', data).then(response => {
-      console.log('Profile Update Response:', response); // Debug log
-      return response.data;
-    }),
+    api.put('/api/landlord/profile', data),
   updateBankInfo: (data: {
     bankName?: string | null;
     accountNumber?: string | null;
@@ -284,10 +425,7 @@ const landlords = {
     eTransferPhone?: string | null;
     preferredPaymentMethod?: string | null;
   }) => 
-    api.put('/api/landlord/bank-info', data).then(response => {
-      console.log('Bank Info Update Response:', response); // Debug log
-      return response.data;
-    }),
+    api.put('/api/landlord/bank-info', data),
   uploadProfileImage: (formData: FormData) => 
     api.post('/api/landlord/profile-image', formData, {
       headers: { 'Content-Type': 'multipart/form-data' }
@@ -304,8 +442,6 @@ const landlords = {
     api.delete(`/api/landlord/properties/${propertyId}`),
   getProperties: () => 
     api.get('/api/landlord/properties'),
-  getProperty: (propertyId: string) => 
-    api.get(`/api/landlord/properties/${propertyId}`),
   uploadPropertyPhotos: (propertyId: string, formData: FormData) => 
     api.post(`/api/landlord/properties/${propertyId}/photos`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' }
@@ -319,7 +455,7 @@ const landlords = {
   getPropertyApplications: (propertyId: string, status?: 'Pending' | 'Approved' | 'Rejected') => 
     api.get(`/api/landlord/properties/${propertyId}/applications`, { params: { status } }),
   updateApplicationStatus: (propertyId: string, applicationId: string, status: 'Approved' | 'Rejected') => 
-    api.put(`/api/landlord/properties/${propertyId}/applications/${applicationId}`, { status }),
+    api.put(`/api/landlord/properties/${propertyId}/applications/${applicationId}/status`, { status }),
   getApplicationDocuments: (applicationId: string) => 
     api.get(`/api/landlord/applications/${applicationId}/documents`),
   addApplicationNote: (applicationId: string, content: string) => 
@@ -336,8 +472,8 @@ const landlords = {
 
 // Scoring endpoints
 const scoring = {
-  calculateScore: (supabaseId: string, propertyId: string) => 
-    api.post('/api/scoring/calculate-score', { supabaseId, propertyId }),
+  calculateScore: (propertyId: string) => 
+    api.post('/api/scoring/calculate-score', { propertyId }),
   checkCreditScore: () => 
     api.post('/api/scoring/check-credit-score'),
   checkCompatibility: (tenantId: string, propertyId: string) => 
@@ -346,12 +482,35 @@ const scoring = {
 
 // Property endpoints (general)
 const properties = {
-  getAll: () => 
-    api.get('/api/properties'),
-  search: (filters: any) => 
-    api.post('/api/properties/search', filters),
-  getPublicProperty: (propertyId: string) =>
-    publicApi.get<PropertyResponse>(`/api/properties/${propertyId}/public`),
+  getAll: () => api.get('/api/properties'),
+  search: (filters: any) => api.get('/api/properties/search', { params: filters }),
+  getProperty: (id: string) => {
+    if (!id) {
+      return Promise.reject(new Error('Property ID is required'));
+    }
+    const userMode = localStorage.getItem('userMode');
+    if (userMode === 'landlord') {
+      return api.get<PropertyResponse>(`/api/landlord/properties/${id}`);
+    } else {
+      return api.get<PropertyResponse>(`/api/tenant/properties/${id}`);
+    }
+  },
+  getPublicProperty: (id: string) => api.get<PropertyResponse>(`/api/properties/${id}/public`),
+  updateProperty: (id: string, data: Partial<PropertyResponse>) => api.put(`/api/properties/${id}`, data),
+  deleteProperty: (id: string) => api.delete(`/api/properties/${id}`),
+  getApplications: (id: string) => {
+    if (!id) {
+      return Promise.reject(new Error('Property ID is required'));
+    }
+    const userMode = localStorage.getItem('userMode');
+    if (userMode === 'landlord') {
+      return api.get(`/api/landlord/properties/${id}/applications`);
+    } else {
+      return api.get(`/api/tenant/properties/${id}/applications`);
+    }
+  },
+  updateApplicationStatus: (propertyId: string, applicationId: string, data: { status: string }) => 
+    api.put(`/api/properties/${propertyId}/applications/${applicationId}/status`, data),
 };
 
 // Profile endpoints

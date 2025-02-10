@@ -1,4 +1,5 @@
 export interface TenantProfile {
+  type: 'tenant';
   tenantId: string;
   firstName: string;
   lastName: string;
@@ -33,16 +34,33 @@ export interface TenantProfile {
   income: number | null;
   preferredMoveInDate: string | null;
   bio: string | null;
-  bankName?: string;
-  bankAccountType?: string;
-  bankAccountBalance?: number;
-  bankAccountMask?: string;
+  
+  // Bank account details
+  bankName: string | null;
+  bankAccountType: string | null;
+  bankAccountBalance: number | null;
+  bankAccountMask: string | null;
+  plaidInstitutionName: string | null;
+  
+  // Verification statuses
   verifications: {
     identity: boolean;
     income: boolean;
     bankAccount: boolean;
     lastVerified?: string;
   };
+  
+  // Verified information
+  verifiedFirstName: string | null;
+  verifiedLastName: string | null;
+  verifiedEmail: string | null;
+  verifiedPhone: string | null;
+  verifiedIncome: number | null;
+  incomeVerifiedAt: string | null;
+  identityVerifiedAt: string | null;
+  bankAccountVerifiedAt: string | null;
+  plaidVerifiedAt: string | null;
+  
   applications?: {
     ongoing: number;
     rejected: number;

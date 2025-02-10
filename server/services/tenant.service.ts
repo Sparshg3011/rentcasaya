@@ -11,9 +11,8 @@ import {
   createApplication,
   findAllProperties,
   findPropertiesByFilter,
-  findPropertiesForMap,
 } from '../models/property.model';
-import { Property } from '@prisma/client';
+import { Prisma, Property } from '@prisma/client';
 import { createClient } from '@supabase/supabase-js';
 import type { Multer } from 'multer';
 import {
@@ -24,15 +23,19 @@ import {
   exchangePublicToken,
   createSandboxPublicToken as createPlaidSandboxToken,
 } from './plaid.service';
-import { Prisma, Tenant } from '@prisma/client';
+import { Tenant } from '@prisma/client';
 import { v4 as uuidv4 } from 'uuid';
+import { validateEmail, validatePassword, validatePhone, validateUrl, sanitizeInput } from '../utils/security';
+import { ensureStorageBuckets } from '../lib/supabase';
 
 // ---------- 1. AUTH ----------
 
 interface SignupPayload {
-  name: string;
+  firstName: string;
+  lastName: string;
   email: string;
-  password: string;
+  password?: string;  // Make password optional
+  isOAuth?: boolean;  // Add isOAuth flag
 }
 
 interface LoginPayload {
@@ -40,21 +43,111 @@ interface LoginPayload {
   password: string;
 }
 
-export async function signupTenant({ name, email, password }: SignupPayload) {
-  // 1. Supabase sign-up
-  const { data, error } = await supabase.auth.signUp({ email, password });
-  if (error) throw new Error(error.message);
-  if (!data.user) throw new Error('No user returned from Supabase');
+export async function signupTenant({ firstName, lastName, email, password, isOAuth }: SignupPayload, accessToken?: string) {
+  console.log('Starting tenant signup with data:', { 
+    firstName, 
+    lastName, 
+    email, 
+    hasPassword: !!password, 
+    isOAuth,
+    hasAccessToken: !!accessToken
+  });
+  
+  try {
+    // Validate input
+    validateEmail(email);
+    
+    const sanitizedFirstName = sanitizeInput(firstName);
+    const sanitizedLastName = sanitizeInput(lastName);
 
-  // 2. Create Tenant in DB
-  const tenant = await createTenant(data.user.id, name, email);
-  return tenant;
+    let userData;
+    
+    try {
+      if (!isOAuth && password) {
+        console.log('Performing regular email/password signup');
+        const { data, error } = await supabase.auth.signUp({ 
+          email, 
+          password,
+          options: {
+            data: {
+              firstName: sanitizedFirstName,
+              lastName: sanitizedLastName
+            }
+          }
+        });
+        if (error) {
+          console.error('Supabase signUp error:', error);
+          throw error;
+        }
+        if (!data.user) {
+          console.error('No user returned from Supabase signUp');
+          throw new Error('No user returned from Supabase');
+        }
+        userData = data.user;
+      } else {
+        console.log('Performing OAuth signup, using provided access token');
+        if (!accessToken) {
+          console.error('No access token provided for OAuth signup');
+          throw new Error('Access token is required for OAuth signup');
+        }
+
+        // Get user data using the provided access token
+        const { data: { user }, error: userError } = await supabase.auth.getUser(accessToken);
+        if (userError) {
+          console.error('Error getting user with token:', userError);
+          throw userError;
+        }
+        if (!user) {
+          console.error('No user found with provided token');
+          throw new Error('No authenticated user found');
+        }
+        userData = user;
+        console.log('Found OAuth user:', { 
+          id: user.id, 
+          email: user.email,
+          metadata: user.user_metadata 
+        });
+      }
+
+      // Check if tenant already exists
+      const existingTenant = await findTenantBySupabaseId(userData.id);
+      if (existingTenant) {
+        console.log('Tenant already exists:', existingTenant);
+        return existingTenant;
+      }
+
+      // Create new tenant
+      console.log('Creating new tenant record for user:', userData.id);
+      const tenant = await createTenant(userData.id, sanitizedFirstName, sanitizedLastName, email, false);
+      console.log('Tenant created successfully:', tenant);
+      return tenant;
+    } catch (error: any) {
+      console.error('Error in Supabase auth flow:', error);
+      throw error;
+    }
+  } catch (error: any) {
+    console.error('Error in signupTenant:', error);
+    throw error;
+  }
 }
 
 export async function loginTenant({ email, password }: LoginPayload) {
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) throw new Error(error.message);
+  // Validate input
+  validateEmail(email);
+
+  // Sign in with Supabase (let Supabase handle password verification)
+  const { data, error } = await supabase.auth.signInWithPassword({ 
+    email, 
+    password
+  });
+  if (error) throw new Error('Invalid credentials');
   if (!data.session?.access_token) throw new Error('No access token returned from Supabase');
+
+  // Verify user exists in tenant table
+  const tenant = await findTenantBySupabaseId(data.user.id);
+  if (!tenant) {
+    throw new Error('Account not found. Please sign up as a tenant first.');
+  }
 
   return {
     token: data.session.access_token,
@@ -72,6 +165,10 @@ export async function getTenantProfile(supabaseId: string) {
   const ongoing = await countApplications(supabaseId, 'Pending');
   const rejected = await countApplications(supabaseId, 'Rejected');
   const completed = await countApplications(supabaseId, 'Approved');
+
+  // Get primary bank account from bankAccounts JSON array if it exists
+  const bankAccounts = (tenant as any).bankAccounts as any[] | null;
+  const primaryAccount = bankAccounts?.find(acc => acc.subtype === 'checking') || bankAccounts?.[0];
 
   return {
     tenantId: supabaseId,
@@ -104,12 +201,33 @@ export async function getTenantProfile(supabaseId: string) {
       preferredMoveInDate: tenant.preferredMoveInDate,
       bio: tenant.bio,
     },
+    // Bank account details
+    bankName: primaryAccount?.name || null,
+    bankAccountType: primaryAccount?.subtype || null,
+    bankAccountBalance: primaryAccount?.balances?.current || null,
+    bankAccountMask: primaryAccount?.mask || null,
+    plaidInstitutionName: (tenant as any).plaidInstitutionName,
+    
+    // Verification statuses and details
     verifications: {
       identity: tenant.identityVerified,
       income: Boolean(tenant.verifiedIncome),
       bankAccount: tenant.bankAccountVerified,
       lastVerified: tenant.plaidVerifiedAt?.toISOString(),
     },
+    
+    // Verified information
+    verifiedFirstName: tenant.verifiedFirstName,
+    verifiedLastName: tenant.verifiedLastName,
+    verifiedEmail: tenant.verifiedEmail,
+    verifiedPhone: tenant.verifiedPhone,
+    verifiedIncome: tenant.verifiedIncome,
+    incomeVerifiedAt: tenant.incomeVerifiedAt?.toISOString(),
+    identityVerifiedAt: tenant.identityVerifiedAt?.toISOString(),
+    bankAccountVerifiedAt: tenant.bankAccountVerifiedAt?.toISOString(),
+    plaidVerifiedAt: tenant.plaidVerifiedAt?.toISOString(),
+    
+    // Application counts
     applications: {
       ongoing,
       rejected,
@@ -164,7 +282,36 @@ export async function updateTenantProfile(supabaseId: string, data: UpdateTenant
   };
 }
 
+const ALLOWED_FILE_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/gif',
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'text/plain'
+];
+const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+
+function validateFile(file: Express.Multer.File) {
+  console.log('Validating file:', {
+    filename: file.originalname,
+    mimetype: file.mimetype,
+    size: file.size
+  });
+  
+  if (!ALLOWED_FILE_TYPES.includes(file.mimetype)) {
+    throw new Error(`Invalid file type: ${file.mimetype}. Allowed types are: ${ALLOWED_FILE_TYPES.join(', ')}`);
+  }
+  if (file.size > MAX_FILE_SIZE) {
+    throw new Error(`File too large. Maximum size is ${MAX_FILE_SIZE / (1024 * 1024)}MB.`);
+  }
+}
+
 export async function uploadTenantProfileImage(supabaseId: string, file: Express.Multer.File, accessToken: string) {
+  validateFile(file);
   const tenant = await findTenantBySupabaseId(supabaseId);
   if (!tenant) throw new Error('Tenant not found');
 
@@ -181,35 +328,58 @@ export async function uploadTenantProfileImage(supabaseId: string, file: Express
     }
   );
 
-  // Create unique file path
-  const fileExt = file.originalname.split('.').pop();
-  const fileName = `${supabaseId}/profile.${fileExt}`;
+  // Sanitize filename and create unique path - ensure safe characters only
+  const fileExt = file.originalname.split('.').pop()?.toLowerCase();
+  const timestamp = Date.now();
+  const sanitizedFileName = `${supabaseId.replace(/[^a-zA-Z0-9-]/g, '')}/profile-${timestamp}.${fileExt}`;
 
   // Upload to Supabase storage with auth context
   const { data, error } = await userSupabase.storage
     .from('profile-images')
-    .upload(fileName, file.buffer, {
+    .upload(sanitizedFileName, file.buffer, {
       upsert: true,
-      contentType: file.mimetype
+      contentType: file.mimetype,
+      cacheControl: '3600'
     });
 
   if (error) {
-    console.error('Storage error:', error);
     throw error;
   }
 
-  // Get public URL
-  const { data: { publicUrl } } = userSupabase.storage
+  // Get public URL with content security policy
+  const { data: urlData } = userSupabase.storage
     .from('profile-images')
-    .getPublicUrl(fileName);
+    .getPublicUrl(sanitizedFileName);
+
+  // Construct the transformed URL manually to ensure correct format
+  const baseUrl = urlData.publicUrl;
+  const transformedUrl = `${baseUrl}?width=800&height=800&resize=cover`;
+
+  // Delete old profile image if exists
+  if (tenant.profileImage) {
+    try {
+      const oldUrl = new URL(tenant.profileImage);
+      const oldPath = oldUrl.pathname.split('/profile-images/')[1];
+      if (oldPath) {
+        await userSupabase.storage
+          .from('profile-images')
+          .remove([oldPath]);
+      }
+    } catch (error) {
+      console.error('Error deleting old profile image:', error);
+    }
+  }
 
   // Update tenant profile with new image URL
   await prisma.tenant.update({
     where: { supabaseId },
-    data: { profileImage: publicUrl }
+    data: { 
+      profileImage: transformedUrl,
+      updatedAt: new Date()
+    }
   });
 
-  return { publicUrl };
+  return { publicUrl: transformedUrl };
 }
 
 export async function deleteTenantProfileImage(supabaseId: string) {
@@ -229,13 +399,37 @@ export async function deleteTenantProfileImage(supabaseId: string) {
 
 export async function getAllProperties() {
   const properties = await findAllProperties();
-  return properties.map((p: Property) => ({
+  return properties.map((p) => ({
     propertyId: p.id,
     address: p.address,
+    city: p.city,
+    state: p.state,
+    postalCode: p.postalCode,
+    country: p.country,
     price: p.price,
+    propertyType: p.propertyType,
+    floorNumber: p.floorNumber,
+    availableDate: p.availableDate,
+    totalSquareFeet: p.totalSquareFeet,
+    bedrooms: p.bedrooms,
+    bathrooms: p.bathrooms,
+    roomDetails: p.roomDetails,
+    hasParking: p.hasParking,
+    parkingSpaces: p.parkingSpaces,
+    heatingAndAC: p.heatingAndAC,
+    laundryType: p.laundryType,
+    hasMicrowave: p.hasMicrowave,
+    hasRefrigerator: p.hasRefrigerator,
+    isPetFriendly: p.isPetFriendly,
+    hasBasement: p.hasBasement,
     photos: p.photos || [],
     description: p.description,
-    location: { lat: p.lat, lng: p.lng },
+    landlord: p.landlord ? {
+      firstName: p.landlord.firstName,
+      lastName: p.landlord.lastName,
+      email: p.landlord.email,
+      phone: p.landlord.phone,
+    } : null,
   }));
 }
 
@@ -269,14 +463,6 @@ export async function filterProperties(query: any) {
   }
 
   return findPropertiesByFilter(whereClause);
-}
-
-export async function getPropertiesForMap() {
-  const props = await findPropertiesForMap();
-  return props.map((p: Pick<Property, 'id' | 'lat' | 'lng'>) => ({
-    propertyId: p.id,
-    location: { lat: p.lat, lng: p.lng },
-  }));
 }
 
 export async function addToFavorites(supabaseId: string, propertyId: string) {
@@ -381,32 +567,78 @@ export async function getFavorites(supabaseId: string) {
 
 // ---------- 4. APPLICATION ----------
 
-export async function applyToProperty(supabaseId: string, propertyId: string, documents: {
-  id: string;
-  bankStatement: string;
-  form410: string;
-}) {
-  const tenant = await findTenantBySupabaseId(supabaseId);
-  if (!tenant) throw new Error('Tenant not found');
+export async function applyToProperty(tenantId: string, propertyId: string, documents: any) {
+  try {
+    // First check if tenant is verified
+    const tenant = await prisma.tenant.findUnique({
+      where: { supabaseId: tenantId }
+    });
 
-  // Validate that all required documents are provided
-  if (!documents || !documents.id || !documents.bankStatement || !documents.form410) {
-    throw new Error('All required documents (ID, bank statement, and Form 410) must be uploaded before applying');
+    if (!tenant) {
+      throw new Error('Tenant not found');
+    }
+
+    if (!tenant.verified) {
+      throw new Error('Tenant must be verified before applying to properties');
+    }
+
+    // Check if property exists and is not leased
+    const property = await prisma.property.findUnique({
+      where: { id: propertyId }
+    });
+
+    if (!property) {
+      throw new Error('Property not found');
+    }
+
+    if (property.isLeased) {
+      throw new Error('Property is already leased');
+    }
+
+    // Check if tenant has already applied
+    const existingApplication = await prisma.application.findFirst({
+      where: {
+        tenantId,
+        propertyId
+      }
+    });
+
+    if (existingApplication) {
+      throw new Error('You have already applied to this property');
+    }
+
+    // Create the application
+    const application = await prisma.application.create({
+      data: {
+        tenant: {
+          connect: { supabaseId: tenantId }
+        },
+        property: {
+          connect: { id: propertyId }
+        },
+        landlord: {
+          connect: { supabaseId: property.landlordId! }
+        },
+        documents,
+        status: 'Pending'
+      }
+    });
+
+    // Increment the number of applicants for the property
+    await prisma.property.update({
+      where: { id: propertyId },
+      data: {
+        numApplicants: {
+          increment: 1
+        }
+      }
+    });
+
+    return application;
+  } catch (error) {
+    console.error('Error in applyToProperty:', error);
+    throw error;
   }
-
-  // Validate that the document URLs are not empty strings
-  if (!documents.id.trim() || !documents.bankStatement.trim() || !documents.form410.trim()) {
-    throw new Error('All required documents must be valid URLs');
-  }
-
-  await createApplication(supabaseId, propertyId, {
-    documents
-  });
-
-  return {
-    message: 'Application submitted successfully',
-    status: 'Pending verification',
-  };
 }
 
 interface UpdateTenantPaymentInfoPayload {
@@ -441,69 +673,70 @@ export async function uploadApplicationDocuments(
   supabaseId: string,
   idFile: Express.Multer.File,
   bankStatementFile: Express.Multer.File,
-  form410File: Express.Multer.File,
-  accessToken: string
+  form410File: Express.Multer.File
 ) {
-  const tenant = await findTenantBySupabaseId(supabaseId);
-  if (!tenant) throw new Error('Tenant not found');
+  try {
+    // Validate all files
+    [idFile, bankStatementFile, form410File].forEach(validateFile);
 
-  // Create a new Supabase client with the user's token
-  const userSupabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      global: {
-        headers: {
-          Authorization: `Bearer ${accessToken}`
-        }
+    const tenant = await findTenantBySupabaseId(supabaseId);
+    if (!tenant) throw new Error('Tenant not found');
+
+    // Ensure storage buckets exist before uploading
+    await ensureStorageBuckets();
+
+    // Use service role for admin operations
+    const adminSupabase = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!
+    );
+
+    const uploadDocument = async (file: Express.Multer.File, docType: string) => {
+      try {
+        const fileExt = file.originalname.split('.').pop()?.toLowerCase() || '';
+        const fileName = `${supabaseId}/${docType}-${Date.now()}.${fileExt}`.replace(/[^a-zA-Z0-9-_./]/g, '');
+
+        const { data, error } = await adminSupabase.storage
+          .from('application-documents')
+          .upload(fileName, file.buffer, {
+            upsert: true,
+            contentType: file.mimetype,
+            cacheControl: '3600'
+          });
+
+        if (error) throw error;
+
+        const { data: { publicUrl } } = adminSupabase.storage
+          .from('application-documents')
+          .getPublicUrl(fileName);
+
+        return publicUrl;
+      } catch (error) {
+        throw error;
       }
-    }
-  );
+    };
 
-  const uploadDocument = async (file: Express.Multer.File, docType: string) => {
-    const fileExt = file.originalname.split('.').pop();
-    const fileName = `${supabaseId}/${docType}.${fileExt}`;
+    const [idUrl, bankStatementUrl, form410Url] = await Promise.all([
+      uploadDocument(idFile, 'id'),
+      uploadDocument(bankStatementFile, 'bank-statement'),
+      uploadDocument(form410File, 'form410')
+    ]);
 
-    const { error } = await userSupabase.storage
-      .from('application-documents')
-      .upload(fileName, file.buffer, {
-        upsert: true,
-        contentType: file.mimetype
-      });
-
-    if (error) {
-      console.error(`Storage error for ${docType}:`, error);
-      throw error;
-    }
-
-    const { data: { publicUrl } } = userSupabase.storage
-      .from('application-documents')
-      .getPublicUrl(fileName);
-
-    return publicUrl;
-  };
-
-  // Upload all documents in parallel
-  const [idUrl, bankStatementUrl, form410Url] = await Promise.all([
-    uploadDocument(idFile, 'id'),
-    uploadDocument(bankStatementFile, 'bank-statement'),
-    uploadDocument(form410File, 'form-410')
-  ]);
-
-  return {
-    message: 'Documents uploaded successfully',
-    documents: {
-      id: idUrl,
-      bankStatement: bankStatementUrl,
-      form410: form410Url
-    }
-  };
+    return {
+      documents: {
+        id: idUrl,
+        bankStatement: bankStatementUrl,
+        form410: form410Url
+      }
+    };
+  } catch (error: any) {
+    throw new Error(`Failed to upload application documents: ${error.message}`);
+  }
 }
 
 export async function updateApplicationDocuments(
   supabaseId: string,
   applicationId: string,
-  accessToken: string,
   idFile?: Express.Multer.File,
   bankStatementFile?: Express.Multer.File,
   form410File?: Express.Multer.File
@@ -518,27 +751,20 @@ export async function updateApplicationDocuments(
   });
 
   if (!application) throw new Error('Application not found');
-  if (application.tenantId !== tenant.supabaseId) throw new Error('Application does not belong to this tenant');
+  if (application.tenantId !== supabaseId) throw new Error('Application does not belong to this tenant');
   if (application.status !== 'Pending') throw new Error('Can only update documents for pending applications');
 
-  // Create a new Supabase client with the user's token
-  const userSupabase = createClient(
+  // Use service role for admin operations
+  const adminSupabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      global: {
-        headers: {
-          Authorization: `Bearer ${accessToken}`
-        }
-      }
-    }
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
   );
 
   const uploadDocument = async (file: Express.Multer.File, docType: string) => {
     const fileExt = file.originalname.split('.').pop();
-    const fileName = `${supabaseId}/${docType}.${fileExt}`;
+    const fileName = `${supabaseId}/${docType}-${Date.now()}.${fileExt}`;
 
-    const { error } = await userSupabase.storage
+    const { error } = await adminSupabase.storage
       .from('application-documents')
       .upload(fileName, file.buffer, {
         upsert: true,
@@ -546,11 +772,10 @@ export async function updateApplicationDocuments(
       });
 
     if (error) {
-      console.error(`Storage error for ${docType}:`, error);
       throw error;
     }
 
-    const { data: { publicUrl } } = userSupabase.storage
+    const { data: { publicUrl } } = adminSupabase.storage
       .from('application-documents')
       .getPublicUrl(fileName);
 
@@ -571,18 +796,18 @@ export async function updateApplicationDocuments(
     form410: form410File ? await uploadDocument(form410File, 'form-410') : existingDocs?.form410
   };
 
-  // Update application with new document URLs
+  // Update application with new document URLs and flags
   await prisma.application.update({
     where: { id: applicationId },
     data: {
-      documents: updatedDocs
+      documents: updatedDocs,
+      hasId: idFile ? true : application.hasId,
+      hasBankStatement: bankStatementFile ? true : application.hasBankStatement,
+      hasForm140: form410File ? true : application.hasForm140
     }
   });
 
-  return {
-    message: 'Documents updated successfully',
-    documents: updatedDocs
-  };
+  return { documents: updatedDocs };
 }
 
 export async function revokeApplication(supabaseId: string, applicationId: string) {
@@ -714,51 +939,67 @@ export async function getVerificationStatus(supabaseId: string) {
   const tenant = await findTenantBySupabaseId(supabaseId);
   if (!tenant) throw new Error('Tenant not found');
 
-  const result = await prisma.tenant.findUnique({
-    where: { supabaseId },
-    select: {
-      plaidVerified: true,
-      plaidVerifiedAt: true,
-      identityVerified: true,
-      identityVerifiedAt: true,
-      bankAccountVerified: true,
-      bankAccountVerifiedAt: true,
-      verifiedIncome: true,
-      incomeVerifiedAt: true,
-      verifiedFirstName: true,
-      verifiedLastName: true,
-      verifiedEmail: true,
-      verifiedPhone: true,
-      bankName: true,
-      bankAccountType: true,
-      bankAccountBalance: true,
-      bankAccountMask: true,
-    }
-  });
+  // Use raw query to get all verification fields including JSON
+  const result = await prisma.$queryRaw`
+    SELECT 
+      "plaidVerified",
+      "plaidVerifiedAt",
+      "identityVerified",
+      "identityVerifiedAt",
+      "bankAccountVerified",
+      "bankAccountVerifiedAt",
+      "verifiedIncome",
+      "incomeVerifiedAt",
+      "verifiedFirstName",
+      "verifiedLastName",
+      "verifiedEmail",
+      "verifiedPhone",
+      "bankAccounts",
+      "plaidItemId",
+      "plaidInstitutionId",
+      "plaidInstitutionName"
+    FROM "Tenant"
+    WHERE "supabaseId" = ${supabaseId}
+  ` as any;
 
-  if (!result) throw new Error('Failed to fetch verification status');
+  if (!result?.[0]) throw new Error('Failed to fetch verification status');
+
+  const data = result[0];
+  
+  // Get primary bank account from bankAccounts JSON array
+  const bankAccounts = (data.bankAccounts as any[] | null) || [];
+  const primaryAccount = bankAccounts.find(acc => acc.subtype === 'checking') || bankAccounts[0];
 
   return {
-    plaidVerified: Boolean(result.plaidVerified),
-    plaidVerifiedAt: result.plaidVerifiedAt,
-    identityVerified: Boolean(result.identityVerified),
-    identityVerifiedAt: result.identityVerifiedAt,
-    bankAccountVerified: Boolean(result.bankAccountVerified),
-    bankAccountVerifiedAt: result.bankAccountVerifiedAt,
-    verifiedIncome: result.verifiedIncome,
-    incomeVerifiedAt: result.incomeVerifiedAt,
+    plaidVerified: Boolean(data.plaidVerified),
+    plaidVerifiedAt: data.plaidVerifiedAt,
+    identityVerified: Boolean(data.identityVerified),
+    identityVerifiedAt: data.identityVerifiedAt,
+    bankAccountVerified: Boolean(data.bankAccountVerified),
+    bankAccountVerifiedAt: data.bankAccountVerifiedAt,
+    verifiedIncome: data.verifiedIncome,
+    incomeVerifiedAt: data.incomeVerifiedAt,
     identity: {
-      firstName: result.verifiedFirstName,
-      lastName: result.verifiedLastName,
-      email: result.verifiedEmail,
-      phone: result.verifiedPhone,
+      firstName: data.verifiedFirstName,
+      lastName: data.verifiedLastName,
+      email: data.verifiedEmail,
+      phone: data.verifiedPhone,
     },
-    bankAccount: {
-      bankName: result.bankName,
-      accountType: result.bankAccountType,
-      balance: result.bankAccountBalance,
-      accountMask: result.bankAccountMask,
-    }
+    bankAccount: primaryAccount ? {
+      bankName: primaryAccount.name,
+      accountType: primaryAccount.subtype,
+      balance: primaryAccount.balances?.current,
+      accountMask: primaryAccount.mask,
+      ownerName: primaryAccount.ownerName,
+      routingNumber: primaryAccount.routing_number,
+      accountNumberMask: primaryAccount.account_number_mask,
+    } : null,
+    plaidInfo: {
+      itemId: data.plaidItemId,
+      institutionId: data.plaidInstitutionId,
+      institutionName: data.plaidInstitutionName,
+    },
+    allBankAccounts: bankAccounts
   };
 }
 

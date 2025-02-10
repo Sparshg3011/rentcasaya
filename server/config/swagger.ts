@@ -16,6 +16,10 @@ const options: swaggerJsdoc.Options = {
         url: 'http://localhost:4000',
         description: 'Development server',
       },
+      {
+        url: 'https://rentcasaya-server.vercel.app',
+        description: 'Production server',
+      }
     ],
     components: {
       securitySchemes: {
@@ -30,7 +34,10 @@ const options: swaggerJsdoc.Options = {
       bearerAuth: [],
     }],
   },
-  apis: ['./routes/*.ts'], // Path to the API routes
+  apis: [
+    './routes/*.ts',     // Original route files
+    './docs/*.ts'        // New Swagger documentation files
+  ],
 };
 
 export const swaggerSpec = swaggerJsdoc(options); 

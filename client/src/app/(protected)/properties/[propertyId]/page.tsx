@@ -2,13 +2,18 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Pencil, Trash2, ArrowLeft, Check, X, MapPin, Heart, Share2 } from 'lucide-react';
+import { Pencil, Trash2, ArrowLeft, Check, X, MapPin, Heart, Share2, Copy, Link as LinkIcon } from 'lucide-react';
 import apiService from '@/lib/api';
 import type { PropertyResponse } from '@/lib/api';
 import Link from 'next/link';
 import useUserMode from '@/hooks/useUserMode';
 import PropertyApplicationModal from '@/components/PropertyApplicationModal';
 import useFavorites from '@/hooks/useFavorites';
+import { useLoadScript, Autocomplete } from '@react-google-maps/api';
+import ImageGallery from '@/components/ui/ImageGallery';
+import { getImageUrl } from '@/utils/image';
+import { useToast } from '@/components/ui/toast';
+import PlaidVerificationButton from '@/components/PlaidVerificationButton';
 
 interface Application {
   id: string;
@@ -16,7 +21,8 @@ interface Application {
   status: 'Pending' | 'Approved' | 'Rejected';
   createdAt: string;
   tenant: {
-    name: string;
+    firstName: string;
+    lastName: string;
     email: string;
   };
   hasId: boolean;
@@ -71,7 +77,7 @@ function ApplicationsList({ propertyId }: { propertyId: string }) {
         <div key={application.id} className="border rounded-lg p-4">
           <div className="flex justify-between items-start">
             <div>
-              <h3 className="font-semibold">{application.tenant.name}</h3>
+              <h3 className="font-semibold">{application.tenant.firstName} {application.tenant.lastName}</h3>
               <p className="text-sm text-gray-600">{application.tenant.email}</p>
               <p className="text-sm text-gray-600">
                 Applied on {new Date(application.createdAt).toLocaleDateString()}
@@ -128,6 +134,93 @@ function ApplicationsList({ propertyId }: { propertyId: string }) {
   );
 }
 
+// Add ShareModal component before the main PropertyDetailPage component
+interface ShareModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  propertyUrl: string;
+  propertyTitle: string;
+}
+
+function ShareModal({ isOpen, onClose, propertyUrl, propertyTitle }: ShareModalProps) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(propertyUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy:', err);
+    }
+  };
+
+  const handleShare = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: propertyTitle,
+          text: `Check out this property: ${propertyTitle}`,
+          url: propertyUrl
+        });
+      } catch (err) {
+        if ((err as Error).name !== 'AbortError') {
+          console.error('Error sharing:', err);
+        }
+      }
+    }
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-white rounded-lg p-6 max-w-sm w-full mx-4">
+        <h3 className="text-lg font-semibold mb-4">Share Property</h3>
+        
+        <div className="space-y-4">
+          {/* Native Share Button - Only show if Web Share API is supported */}
+          {typeof navigator !== 'undefined' && typeof navigator.share === 'function' && (
+            <button
+              onClick={handleShare}
+              className="w-full flex items-center justify-center gap-2 py-2 px-4 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            >
+              <Share2 className="w-5 h-5" />
+              Share
+            </button>
+          )}
+          
+          {/* Copy Link Button */}
+          <button
+            onClick={handleCopyLink}
+            className="w-full flex items-center justify-center gap-2 py-2 px-4 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+          >
+            {copied ? (
+              <>
+                <Check className="w-5 h-5 text-green-600" />
+                <span className="text-green-600">Copied!</span>
+              </>
+            ) : (
+              <>
+                <Copy className="w-5 h-5" />
+                Copy Link
+              </>
+            )}
+          </button>
+        </div>
+        
+        {/* Close Button */}
+        <button
+          onClick={onClose}
+          className="mt-4 w-full py-2 text-gray-600 hover:text-gray-800 transition-colors"
+        >
+          Close
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function PropertyDetailPage({ params }: { params: { propertyId: string } }) {
   const [property, setProperty] = useState<ExtendedPropertyResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -139,30 +232,45 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
   const router = useRouter();
   const { userMode, isLoading: isUserModeLoading } = useUserMode();
   const { addToFavorites, removeFromFavorites, isPropertyFavorited, loading: favoriteLoading } = useFavorites();
+  const [error, setError] = useState<string | null>(null);
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isVerificationModalOpen, setIsVerificationModalOpen] = useState(false);
+  const [isVerified, setIsVerified] = useState(false);
+  const { toast } = useToast();
 
   useEffect(() => {
     if (!isUserModeLoading) {
       fetchProperty();
       if (userMode === 'tenant') {
         checkApplication();
+        checkVerificationStatus();
       }
     }
   }, [params.propertyId, userMode, isUserModeLoading]);
 
   const fetchProperty = async () => {
     try {
-      let response;
-      if (userMode === 'landlord') {
-        response = await apiService.landlord.getProperty(params.propertyId);
-      } else {
-        response = await apiService.properties.getPublicProperty(params.propertyId);
-      }
+      const response = await apiService.properties.getPublicProperty(params.propertyId);
       
       if (response.data) {
-        setProperty(response.data as ExtendedPropertyResponse);
+        const propertyData = response.data;
+        
+        // Convert null values to undefined and ensure proper types
+        const formattedData = {
+          ...propertyData,
+          floorNumber: propertyData.floorNumber ? Number(propertyData.floorNumber) : undefined,
+          totalSquareFeet: propertyData.totalSquareFeet ? Number(propertyData.totalSquareFeet) : undefined,
+          parkingSpaces: propertyData.parkingSpaces ? Number(propertyData.parkingSpaces) : undefined,
+          hasBasement: Boolean(propertyData.hasBasement),
+          description: propertyData.description || '',
+          photos: propertyData.photos || [],
+        } as ExtendedPropertyResponse;
+        
+        setProperty(formattedData);
       }
     } catch (error) {
-      console.error('Error fetching property:', error);
+      setError('Failed to load property details');
     } finally {
       setLoading(false);
     }
@@ -178,6 +286,17 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
     }
   };
 
+  const checkVerificationStatus = async () => {
+    try {
+      const response = await apiService.tenants.getVerificationStatus();
+      console.log('Tenant verification status:', response.data); // Debug log
+      // A tenant is considered verified if they have both identity and bank account verified
+      setIsVerified(response.data.identityVerified && response.data.bankAccountVerified);
+    } catch (error) {
+      console.error('Error checking verification status:', error);
+    }
+  };
+
   const handleDelete = async () => {
     try {
       await apiService.landlord.deleteProperty(params.propertyId);
@@ -190,6 +309,29 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
   const handleApplicationSuccess = () => {
     setShowApplicationModal(false);
     checkApplication();
+  };
+
+  const handleApplyClick = async () => {
+    if (!isVerified) {
+      toast({
+        title: "Verification Required",
+        description: "Please verify your account with Plaid before applying.",
+        variant: "destructive"
+      });
+      setIsVerificationModalOpen(true);
+      return;
+    }
+
+    // If tenant is verified, show application modal directly
+    setIsModalOpen(true);
+  };
+
+  // Add this function before the return statement
+  const getPropertyUrl = () => {
+    if (typeof window !== 'undefined') {
+      return window.location.href;
+    }
+    return '';
   };
 
   if (loading || isUserModeLoading) {
@@ -252,7 +394,7 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
             <div className="flex flex-wrap items-center gap-4 text-gray-600 text-sm sm:text-base">
               <span>{property.bedrooms} Bedrooms</span>
               <span className="hidden sm:inline">•</span>
-              <span>{property.bathrooms} Bathrooms</span>
+              <span>{property.bathrooms?.toFixed(1) || 'Not specified'} Bathrooms</span>
             </div>
             <div className="flex items-center gap-2 text-gray-600 mt-2 sm:mt-0">
               <MapPin className="w-5 h-5" />
@@ -268,32 +410,26 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
 
       {/* Main Image */}
       <div className="max-w-4xl mx-auto px-6 mt-4">
-        <div className="relative w-full aspect-[16/9] rounded-t-3xl overflow-hidden">
-          {property.photos && property.photos[0] ? (
-            <img 
-              src={property.photos[0]} 
-              alt={property.address}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <div className="w-full h-full bg-gray-200 flex items-center justify-center">
-              <span className="text-gray-400">No image available</span>
-            </div>
-          )}
-        </div>
+        {property.photos && property.photos.length > 0 ? (
+          <ImageGallery images={property.photos} />
+        ) : (
+          <div className="w-full aspect-[16/9] rounded-t-3xl bg-gray-200 flex items-center justify-center">
+            <span className="text-gray-400">No images available</span>
+          </div>
+        )}
         
         {/* Action Buttons Bar */}
         <div className="grid grid-cols-4 divide-x divide-gray-200 border-x border-b border-gray-200 bg-white rounded-b-3xl">
-          {/* 3D Tour Button - Visible to all */}
-          <button 
-            onClick={() => {/* handle tour action */}}
-            className="flex flex-col items-center justify-center py-4 hover:bg-gray-50 transition-colors group"
+          {/* 3D Tour Button - Coming Soon */}
+          <div 
+            className="flex flex-col items-center justify-center py-4 cursor-not-allowed opacity-60"
+            title="Coming Soon!"
           >
             <svg 
               width="24" 
               height="24" 
               viewBox="0 0 24 24" 
-              className="stroke-blue-600 mb-2 group-hover:stroke-blue-700"
+              className="stroke-gray-500 mb-2"
               fill="none"
             >
               <path d="M2.23,5.4H5.16a2,2,0,0,1,2,2h0a2,2,0,0,1-1.95,2H3.21"/>
@@ -306,12 +442,13 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
               <path d="M14,19c4.89.06,8.8-1.93,8.8-3.84"/>
               <polyline points="7.6 16.52 10.11 19.02 7.6 21.53"/>
             </svg>
-            <span className="text-blue-600 font-medium group-hover:text-blue-700">3D Tour</span>
-          </button>
+            <span className="text-gray-500 font-medium">3D Tour</span>
+            <span className="text-xs text-gray-400 mt-1">Coming Soon!</span>
+          </div>
 
           {userMode === 'tenant' && (
             <button 
-              onClick={() => setShowApplicationModal(true)}
+              onClick={handleApplyClick}
               className="flex flex-col items-center justify-center py-4 hover:bg-gray-50 transition-colors group"
               disabled={hasApplied}
             >
@@ -379,7 +516,7 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
           {/* Share Button - Visible to all */}
           <button 
             className="flex flex-col items-center justify-center py-4 hover:bg-gray-50 transition-colors group"
-            onClick={() => {/* handle share action */}}
+            onClick={() => setShowShareModal(true)}
           >
             <Share2 className="w-6 h-6 mb-2 stroke-blue-600 group-hover:stroke-blue-700" />
             <span className="text-blue-600 font-medium group-hover:text-blue-700">Share</span>
@@ -423,44 +560,150 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
 
       {/* Property Details */}
       <div className="max-w-7xl mx-auto px-6 py-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-16">
-          {/* Details Table */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          {/* Main Details */}
           <div className="space-y-6">
             <h3 className="text-2xl font-semibold">Property Details</h3>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between py-4 border-b border-gray-200">
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200">
+              <div className="divide-y divide-gray-200">
+                <div className="flex items-center justify-between p-4">
                 <span className="text-gray-600">Price</span>
-                <span className="font-medium">${property.price}</span>
+                  <span className="font-medium">${property.price?.toLocaleString()}/month</span>
               </div>
-              <div className="flex items-center justify-between py-4 border-b border-gray-200">
+                <div className="flex items-center justify-between p-4">
+                  <span className="text-gray-600">Property Type</span>
+                  <span className="font-medium">{property.propertyType || 'Not specified'}</span>
+                </div>
+                <div className="flex items-center justify-between p-4">
+                  <span className="text-gray-600">Available From</span>
+                  <span className="font-medium">
+                    {property.availableDate ? new Date(property.availableDate.split('T')[0]).toLocaleDateString('en-US', {
+                      year: 'numeric',
+                      month: 'long',
+                      day: 'numeric'
+                    }) : 'Not specified'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between p-4">
+                  <span className="text-gray-600">Total Area</span>
+                  <span className="font-medium">{property.totalSquareFeet ? `${property.totalSquareFeet.toLocaleString()} sq ft` : 'Not specified'}</span>
+                </div>
+                <div className="flex items-center justify-between p-4">
                 <span className="text-gray-600">Bedrooms</span>
-                <span className="font-medium">{property.bedrooms}</span>
+                  <span className="font-medium">{property.bedrooms || 'Not specified'}</span>
               </div>
-              <div className="flex items-center justify-between py-4 border-b border-gray-200">
+                <div className="flex items-center justify-between p-4">
                 <span className="text-gray-600">Bathrooms</span>
-                <span className="font-medium">{property.bathrooms}</span>
+                  <span className="font-medium">{property.bathrooms?.toFixed(1) || 'Not specified'}</span>
+              </div>
+                {(property.propertyType === 'Apartment' || property.propertyType === 'Condo') && (
+                  <div className="flex items-center justify-between p-4">
+                    <span className="text-gray-600">Floor Number</span>
+                    <span className="font-medium">{property.floorNumber || 'Not specified'}</span>
+                  </div>
+                )}
               </div>
             </div>
           </div>
 
-          {/* Additional Photos */}
-          {property.photos && property.photos.length > 1 && (
+          {/* Features & Amenities */}
             <div className="space-y-6">
-              <h3 className="text-2xl font-semibold">More Photos</h3>
-              <div className="grid grid-cols-2 gap-4">
-                {property.photos.slice(1).map((photo, index) => (
-                  <div key={index} className="aspect-square rounded-lg overflow-hidden">
-                    <img 
-                      src={photo}
-                      alt={`${property.address} - ${index + 2}`}
-                      className="w-full h-full object-cover"
-                    />
+            <h3 className="text-2xl font-semibold">Features & Amenities</h3>
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+              <div className="grid grid-cols-2 gap-y-4">
+                <div className="flex items-center gap-2">
+                  <div className={`w-4 h-4 rounded-full ${property.hasParking ? 'bg-green-500' : 'bg-gray-300'}`} />
+                  <span className="text-gray-700">Parking {property.hasParking && property.parkingSpaces ? `(${property.parkingSpaces} spaces)` : ''}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className={`w-4 h-4 rounded-full ${property.hasMicrowave ? 'bg-green-500' : 'bg-gray-300'}`} />
+                  <span className="text-gray-700">Microwave</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className={`w-4 h-4 rounded-full ${property.hasRefrigerator ? 'bg-green-500' : 'bg-gray-300'}`} />
+                  <span className="text-gray-700">Refrigerator</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className={`w-4 h-4 rounded-full ${property.isPetFriendly ? 'bg-green-500' : 'bg-gray-300'}`} />
+                  <span className="text-gray-700">Pet Friendly</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className={`w-4 h-4 rounded-full ${property.heatingAndAC !== 'None' ? 'bg-green-500' : 'bg-gray-300'}`} />
+                  <span className="text-gray-700">Heating & AC: {property.heatingAndAC || 'None'}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className={`w-4 h-4 rounded-full ${property.laundryType !== 'None' ? 'bg-green-500' : 'bg-gray-300'}`} />
+                  <span className="text-gray-700">Laundry: {property.laundryType || 'None'}</span>
+                </div>
+                {property.propertyType === 'House' && (
+                  <div className="flex items-center gap-2">
+                    <div className={`w-4 h-4 rounded-full ${property.hasBasement ? 'bg-green-500' : 'bg-gray-300'}`} />
+                    <span className="text-gray-700">Basement</span>
                   </div>
-                ))}
+                )}
               </div>
             </div>
-          )}
+          </div>
+
+          {/* Location */}
+          <div className="space-y-6">
+            <h3 className="text-2xl font-semibold">Location</h3>
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200">
+              <div className="divide-y divide-gray-200">
+                <div className="flex items-center justify-between p-4">
+                  <span className="text-gray-600">Address</span>
+                  <span className="font-medium">{property.address || 'Not specified'}</span>
+                </div>
+                <div className="flex items-center justify-between p-4">
+                  <span className="text-gray-600">City</span>
+                  <span className="font-medium">{property.city || 'Not specified'}</span>
+                </div>
+                <div className="flex items-center justify-between p-4">
+                  <span className="text-gray-600">State/Province</span>
+                  <span className="font-medium">{property.state || 'Not specified'}</span>
+                </div>
+                <div className="flex items-center justify-between p-4">
+                  <span className="text-gray-600">Postal Code</span>
+                  <span className="font-medium">{property.postalCode || 'Not specified'}</span>
+                </div>
+                <div className="flex items-center justify-between p-4">
+                  <span className="text-gray-600">Country</span>
+                  <span className="font-medium">{property.country || 'Not specified'}</span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
+
+        {/* Photos Grid */}
+        {property.photos && property.photos.length > 1 && (
+          <div className="mt-8 space-y-6">
+            <h3 className="text-2xl font-semibold">Photos</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {property.photos.map((photo, index) => (
+                <div 
+                  key={index} 
+                  className="aspect-[4/3] rounded-lg overflow-hidden border border-gray-200 cursor-pointer"
+                  onClick={() => {
+                    const galleryElement = document.querySelector('[data-image-gallery]');
+                    if (galleryElement) {
+                      const openGalleryButton = galleryElement.querySelector(`[data-image-index="${index}"]`);
+                      if (openGalleryButton) {
+                        (openGalleryButton as HTMLElement).click();
+                      }
+                    }
+                  }}
+                >
+                  <img 
+                    src={getImageUrl(photo)}
+                    alt={`${property.address} - ${index + 1}`}
+                    className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Applications Section - Only show for landlords */}
@@ -498,14 +741,48 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
         />
       )}
 
-      {showApplicationModal && userMode === 'tenant' && (
-        <PropertyApplicationModal
-          isOpen={showApplicationModal}
-          onClose={() => setShowApplicationModal(false)}
-          propertyId={params.propertyId}
-          onSuccess={handleApplicationSuccess}
-        />
+      {/* Verification Modal */}
+      {isVerificationModalOpen && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl p-6 max-w-md w-full mx-4">
+            <h3 className="text-xl font-semibold mb-4">Verification Required</h3>
+            <p className="text-gray-600 mb-6">
+              To apply for properties, you need to verify your income and identity through Plaid.
+              This helps landlords make informed decisions and speeds up the application process.
+            </p>
+            <div className="space-y-4">
+              <PlaidVerificationButton onSuccess={() => {
+                setIsVerified(true);
+                setIsVerificationModalOpen(false);
+                // Show application modal immediately after verification
+                setIsModalOpen(true);
+              }} />
+              <button
+                onClick={() => setIsVerificationModalOpen(false)}
+                className="w-full py-2 text-gray-600 hover:text-gray-800"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
       )}
+
+      {/* Application Modal */}
+      <PropertyApplicationModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        propertyId={params.propertyId}
+        onSuccess={handleApplicationSuccess}
+      />
+
+      {/* Add ShareModal before the closing div */}
+      <ShareModal
+        isOpen={showShareModal}
+        onClose={() => setShowShareModal(false)}
+        propertyUrl={getPropertyUrl()}
+        propertyTitle={property?.address || 'Property Listing'}
+      />
     </div>
   );
 }
@@ -516,33 +793,119 @@ interface EditPropertyModalProps {
   onSave: (data: Partial<ExtendedPropertyResponse>) => void;
 }
 
+const PROPERTY_TYPES: string[] = ['House', 'Apartment', 'Condo', 'Villa'];
+const HEATING_AC_OPTIONS: string[] = ['Heating Only', 'AC Only', 'Both', 'None'];
+const LAUNDRY_OPTIONS: string[] = ['In-Unit', 'Shared', 'None'];
+
+const libraries: ("places")[] = ["places"];
+
 function EditPropertyModal({ property, onClose, onSave }: EditPropertyModalProps) {
   const [formData, setFormData] = useState({
     address: property.address,
+    city: property.city,
+    state: property.state,
+    postalCode: property.postalCode,
+    country: property.country,
     price: property.price,
+    propertyType: property.propertyType,
+    floorNumber: property.floorNumber ?? undefined,
+    availableDate: property.availableDate?.split('T')[0] || new Date().toISOString().split('T')[0],
+    totalSquareFeet: property.totalSquareFeet ?? undefined,
     bedrooms: property.bedrooms,
-    bathrooms: property.bathrooms || 1,
+    bathrooms: property.bathrooms,
+    hasParking: property.hasParking,
+    parkingSpaces: property.parkingSpaces ?? undefined,
+    heatingAndAC: property.heatingAndAC,
+    laundryType: property.laundryType,
+    hasMicrowave: property.hasMicrowave,
+    hasRefrigerator: property.hasRefrigerator,
+    isPetFriendly: property.isPetFriendly,
+    hasBasement: property.hasBasement,
     description: property.description || '',
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    onSave(formData);
-  };
+  const [autocomplete, setAutocomplete] = useState<google.maps.places.Autocomplete | null>(null);
+  const { isLoaded } = useLoadScript({
+    googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '',
+    libraries,
+  });
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    const { name, value, type } = e.target;
     setFormData(prev => ({
       ...prev,
-      [name]: name === 'price' || name === 'bedrooms' || name === 'bathrooms' 
-        ? Number(value) 
-        : value
+      [name]: type === 'checkbox' 
+        ? (e.target as HTMLInputElement).checked 
+        : type === 'number' 
+          ? value === '' ? undefined : Number(value)
+          : value
     }));
+  };
+
+  const handlePlaceSelect = () => {
+    if (autocomplete) {
+      const place = autocomplete.getPlace();
+      if (place.geometry?.location && place.address_components) {
+        // Extract address components
+        let streetNumber = '';
+        let route = '';
+        let city = '';
+        let state = '';
+        let postalCode = '';
+        let country = '';
+
+        place.address_components?.forEach((component: google.maps.GeocoderAddressComponent) => {
+          const types = component.types;
+          if (types.includes('street_number')) {
+            streetNumber = component.long_name;
+          } else if (types.includes('route')) {
+            route = component.long_name;
+          } else if (types.includes('locality')) {
+            city = component.long_name;
+          } else if (types.includes('administrative_area_level_1')) {
+            state = component.short_name;
+          } else if (types.includes('postal_code')) {
+            postalCode = component.long_name;
+          } else if (types.includes('country')) {
+            country = component.long_name;
+          }
+        });
+
+        setFormData(prev => ({
+          ...prev,
+          address: `${streetNumber} ${route}`.trim(),
+          city,
+          state,
+          postalCode,
+          country,
+        }));
+      }
+    }
+  };
+
+  const onLoad = (autocomplete: google.maps.places.Autocomplete) => {
+    setAutocomplete(autocomplete);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    // Add the time part to the date and ensure all number fields are properly typed
+    const updatedData = {
+      ...formData,
+      availableDate: formData.availableDate + 'T00:00:00.000Z',
+      price: Number(formData.price),
+      bedrooms: Number(formData.bedrooms),
+      bathrooms: Number(formData.bathrooms),
+      totalSquareFeet: formData.totalSquareFeet ? Number(formData.totalSquareFeet) : undefined,
+      floorNumber: formData.floorNumber ? Number(formData.floorNumber) : undefined,
+      parkingSpaces: formData.hasParking && formData.parkingSpaces ? Number(formData.parkingSpaces) : undefined
+    };
+    onSave(updatedData);
   };
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+      <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
         <div className="p-6">
           <div className="flex justify-between items-center mb-6">
             <h2 className="text-2xl font-semibold">Edit Property</h2>
@@ -551,32 +914,169 @@ function EditPropertyModal({ property, onClose, onSave }: EditPropertyModalProps
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div>
-              <label className="block text-sm font-medium text-gray-700">Address</label>
-              <input
-                type="text"
-                name="address"
-                value={formData.address}
-                onChange={handleChange}
-                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"
-                required
-              />
+          <form onSubmit={handleSubmit} className="space-y-8">
+            {/* Location Section */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-medium text-gray-900">Location</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700">Address</label>
+                  {isLoaded ? (
+                    <Autocomplete
+                      onLoad={onLoad}
+                      onPlaceChanged={handlePlaceSelect}
+                      restrictions={{ country: "ca" }}
+                    >
+                      <input
+                        type="text"
+                        defaultValue={formData.address}
+                        placeholder="Enter your address"
+                        className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"
+                        required
+                      />
+                    </Autocomplete>
+                  ) : (
+                    <input
+                      type="text"
+                      name="address"
+                      value={formData.address}
+                      onChange={handleChange}
+                      className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"
+                      placeholder="Loading Google Places..."
+                      required
+                    />
+                  )}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">City</label>
+                  <input
+                    type="text"
+                    name="city"
+                    value={formData.city}
+                    onChange={handleChange}
+                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">State/Province</label>
+                  <input
+                    type="text"
+                    name="state"
+                    value={formData.state}
+                    onChange={handleChange}
+                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Postal Code</label>
+                  <input
+                    type="text"
+                    name="postalCode"
+                    value={formData.postalCode}
+                    onChange={handleChange}
+                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Country</label>
+                  <input
+                    type="text"
+                    name="country"
+                    value={formData.country}
+                    onChange={handleChange}
+                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"
+                    required
+                  />
+                </div>
+              </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-4">
+            {/* Property Details Section */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-medium text-gray-900">Property Details</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700">Price</label>
-                <input
-                  type="number"
-                  name="price"
-                  value={formData.price}
-                  onChange={handleChange}
-                  min="0"
-                  className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"
-                  required
-                />
+                  <label className="block text-sm font-medium text-gray-700">Property Type</label>
+                  <select
+                    name="propertyType"
+                    value={formData.propertyType}
+                    onChange={handleChange}
+                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"
+                    required
+                  >
+                    {PROPERTY_TYPES.map((type: string) => (
+                      <option key={type} value={type}>{type}</option>
+                    ))}
+                  </select>
+                </div>
+                {(formData.propertyType === 'Apartment' || formData.propertyType === 'Condo') && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">Floor Number</label>
+                    <input
+                      type="number"
+                      name="floorNumber"
+                      value={formData.floorNumber || ''}
+                      onChange={handleChange}
+                      className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"
+                      required
+                    />
+                  </div>
+                )}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Available Date</label>
+                  <input
+                    type="date"
+                    name="availableDate"
+                    value={formData.availableDate}
+                    onChange={handleChange}
+                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Total Square Feet</label>
+                  <input
+                    type="number"
+                    name="totalSquareFeet"
+                    value={formData.totalSquareFeet || ''}
+                    onChange={handleChange}
+                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Price (per month)</label>
+                  <div className="relative rounded-md shadow-sm">
+                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                      <span className="text-gray-500 sm:text-sm">$</span>
+                    </div>
+                    <input
+                      type="number"
+                      name="price"
+                      min="400"
+                      value={formData.price || ''}
+                      onChange={handleChange}
+                      onBlur={(e) => {
+                        const value = Number(e.target.value);
+                        if (!value || value < 400) {
+                          setFormData(prev => ({ ...prev, price: 400 }));
+                        }
+                      }}
+                      className="pl-7 mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"
+                      placeholder="Enter price (min. $400)"
+                      required
+                    />
+                  </div>
+                </div>
               </div>
+            </div>
+
+            {/* Rooms & Features Section */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-medium text-gray-900">Rooms & Features</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700">Bedrooms</label>
                 <input
@@ -595,23 +1095,156 @@ function EditPropertyModal({ property, onClose, onSave }: EditPropertyModalProps
                   type="number"
                   name="bathrooms"
                   value={formData.bathrooms}
-                  onChange={handleChange}
+                  onChange={e => {
+                    const value = Number(e.target.value);
+                    // Only allow whole numbers or .5 increments
+                    if (value % 0.5 === 0) {
+                      handleChange({
+                        ...e,
+                        target: {
+                          ...e.target,
+                          value: value.toString(),
+                          type: 'number',
+                          name: 'bathrooms'
+                        }
+                      });
+                    }
+                  }}
                   min="0"
                   step="0.5"
                   className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"
                   required
                 />
               </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Heating & AC</label>
+                  <select
+                    name="heatingAndAC"
+                    value={formData.heatingAndAC}
+                    onChange={handleChange}
+                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"
+                    required
+                  >
+                    {HEATING_AC_OPTIONS.map((option: string) => (
+                      <option key={option} value={option}>{option}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Laundry</label>
+                  <select
+                    name="laundryType"
+                    value={formData.laundryType}
+                    onChange={handleChange}
+                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"
+                    required
+                  >
+                    {LAUNDRY_OPTIONS.map((option: string) => (
+                      <option key={option} value={option}>{option}</option>
+                    ))}
+                  </select>
+                </div>
             </div>
 
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                <div className="space-y-4">
+                  <div className="flex items-center">
+                    <input
+                      type="checkbox"
+                      id="hasParking"
+                      name="hasParking"
+                      checked={formData.hasParking}
+                      onChange={handleChange}
+                      className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                    />
+                    <label htmlFor="hasParking" className="ml-2 text-sm text-gray-700">
+                      Has Parking
+                    </label>
+                  </div>
+                  {formData.hasParking && (
             <div>
-              <label className="block text-sm font-medium text-gray-700">Description</label>
+                      <label className="block text-sm font-medium text-gray-700">Parking Spaces</label>
+                      <input
+                        type="number"
+                        name="parkingSpaces"
+                        value={formData.parkingSpaces || ''}
+                        onChange={handleChange}
+                        min="1"
+                        className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"
+                        required
+                      />
+                    </div>
+                  )}
+                  <div className="flex items-center">
+                    <input
+                      type="checkbox"
+                      id="hasMicrowave"
+                      name="hasMicrowave"
+                      checked={formData.hasMicrowave}
+                      onChange={handleChange}
+                      className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                    />
+                    <label htmlFor="hasMicrowave" className="ml-2 text-sm text-gray-700">
+                      Has Microwave
+                    </label>
+                  </div>
+                </div>
+                <div className="space-y-4">
+                  <div className="flex items-center">
+                    <input
+                      type="checkbox"
+                      id="hasRefrigerator"
+                      name="hasRefrigerator"
+                      checked={formData.hasRefrigerator}
+                      onChange={handleChange}
+                      className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                    />
+                    <label htmlFor="hasRefrigerator" className="ml-2 text-sm text-gray-700">
+                      Has Refrigerator
+                    </label>
+                  </div>
+                  <div className="flex items-center">
+                    <input
+                      type="checkbox"
+                      id="isPetFriendly"
+                      name="isPetFriendly"
+                      checked={formData.isPetFriendly}
+                      onChange={handleChange}
+                      className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                    />
+                    <label htmlFor="isPetFriendly" className="ml-2 text-sm text-gray-700">
+                      Pet Friendly
+                    </label>
+                  </div>
+                  {formData.propertyType === 'House' && (
+                    <div className="flex items-center">
+                      <input
+                        type="checkbox"
+                        id="hasBasement"
+                        name="hasBasement"
+                        checked={formData.hasBasement}
+                        onChange={handleChange}
+                        className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                      />
+                      <label htmlFor="hasBasement" className="ml-2 text-sm text-gray-700">
+                        Has Basement
+                      </label>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Description Section */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-medium text-gray-900">Description</h3>
               <textarea
                 name="description"
                 value={formData.description}
                 onChange={handleChange}
                 rows={4}
                 className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"
+                placeholder="Describe your property..."
               />
             </div>
 

@@ -66,7 +66,7 @@ export default function EditTenantProfileModal({ profile, onClose, onSave }: Edi
     e.preventDefault();
     
     // Convert empty strings to null and ensure proper types
-    const cleanedData: Partial<TenantProfile> = {
+    const cleanedData = {
       firstName: formData.firstName,
       lastName: formData.lastName,
       phone: formData.phone || null,
@@ -76,11 +76,9 @@ export default function EditTenantProfileModal({ profile, onClose, onSave }: Edi
       bio: formData.bio || null,
       currentAddress: formData.currentAddress || null,
       dateOfBirth: formData.dateOfBirth || null,
-      socialLinks: {
-        linkedin: formData.socialLinks.linkedin || null,
-        facebook: formData.socialLinks.facebook || null,
-        instagram: formData.socialLinks.instagram || null,
-      },
+      linkedinUrl: formData.socialLinks.linkedin || null,
+      facebookUrl: formData.socialLinks.facebook || null,
+      instagramUrl: formData.socialLinks.instagram || null,
     };
 
     onSave(cleanedData);

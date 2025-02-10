@@ -12,25 +12,109 @@ import {
 } from '../models/property.model';
 import { createClient } from '@supabase/supabase-js';
 import type { Multer } from 'multer';
-import type { AddPropertyPayload } from '../types/property.types';
+import type { 
+  PropertyCreateData, 
+  AddPropertyPayload,
+  UpdateLandlordProfilePayload,
+  LandlordBankInfoPayload,
+  LandlordAuthPayload
+} from '../types';
+import { validateEmail, validatePassword, validatePhone, validateUrl, sanitizeInput } from '../utils/security';
+import { sanitizeLandlordProfileData, sanitizeLandlordBankData } from '../utils/sanitization';
 
 // ---------- 1. AUTH ----------
 
-interface SignupPayload {
-  name: string;
-  email: string;
-  password: string;
-}
+export async function signupLandlord({ firstName, lastName, email, password, isOAuth }: LandlordAuthPayload, accessToken?: string) {
+  console.log('Starting landlord signup with data:', { 
+    firstName, 
+    lastName, 
+    email, 
+    hasPassword: !!password, 
+    isOAuth,
+    hasAccessToken: !!accessToken
+  });
+  
+  try {
+    // Validate input
+    validateEmail(email);
+    
+    const sanitizedFirstName = sanitizeInput(firstName);
+    const sanitizedLastName = sanitizeInput(lastName);
 
-export async function signupLandlord({ name, email, password }: SignupPayload) {
-  // 1. Supabase sign-up
-  const { data, error } = await supabase.auth.signUp({ email, password });
-  if (error) throw new Error(error.message);
-  if (!data.user) throw new Error('No user returned from Supabase');
+    let userData;
+    
+    try {
+      if (!isOAuth && password) {
+        console.log('Performing regular email/password signup');
+        const { data, error } = await supabase.auth.signUp({ 
+          email, 
+          password,
+          options: {
+            data: {
+              firstName: sanitizedFirstName,
+              lastName: sanitizedLastName
+            }
+          }
+        });
+        if (error) {
+          console.error('Supabase signUp error:', error);
+          throw error;
+        }
+        if (!data.user) {
+          console.error('No user returned from Supabase signUp');
+          throw new Error('No user returned from Supabase');
+        }
+        userData = data.user;
+      } else {
+        console.log('Performing OAuth signup, using provided access token');
+        if (!accessToken) {
+          console.error('No access token provided for OAuth signup');
+          throw new Error('Access token is required for OAuth signup');
+        }
 
-  // 2. Create Landlord in DB
-  const landlord = await createLandlord(data.user.id, name, email);
-  return landlord;
+        // Get user data using the provided access token
+        const { data: { user }, error: userError } = await supabase.auth.getUser(accessToken);
+        if (userError) {
+          console.error('Error getting user with token:', userError);
+          throw userError;
+        }
+        if (!user) {
+          console.error('No user found with provided token');
+          throw new Error('No authenticated user found');
+        }
+        userData = user;
+        console.log('Found OAuth user:', { 
+          id: user.id, 
+          email: user.email,
+          metadata: user.user_metadata 
+        });
+      }
+
+      try {
+        // Check if landlord already exists
+        const existingLandlord = await findLandlordBySupabaseId(userData.id);
+        if (existingLandlord) {
+          console.log('Landlord already exists:', existingLandlord);
+          return existingLandlord;
+        }
+
+        // Create new landlord
+        console.log('Creating new landlord record for user:', userData.id);
+        const landlord = await createLandlord(userData.id, sanitizedFirstName, sanitizedLastName, email, false);
+        console.log('Landlord created successfully:', landlord);
+        return landlord;
+      } catch (error: any) {
+        console.error('Error in landlord database operation:', error);
+        throw error;
+      }
+    } catch (error: any) {
+      console.error('Error in Supabase auth flow:', error);
+      throw error;
+    }
+  } catch (error: any) {
+    console.error('Error in signupLandlord:', error);
+    throw error;
+  }
 }
 
 interface LoginPayload {
@@ -39,9 +123,22 @@ interface LoginPayload {
 }
 
 export async function loginLandlord({ email, password }: LoginPayload) {
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) throw new Error(error.message);
+  // Validate input
+  validateEmail(email);
+
+  // Sign in with Supabase (let Supabase handle password verification)
+  const { data, error } = await supabase.auth.signInWithPassword({ 
+    email, 
+    password
+  });
+  if (error) throw new Error('Invalid credentials');
   if (!data.session?.access_token) throw new Error('No access token returned from Supabase');
+
+  // Verify user exists in landlord table
+  const landlord = await findLandlordBySupabaseId(data.user.id);
+  if (!landlord) {
+    throw new Error('Account not found. Please sign up as a landlord first.');
+  }
 
   return {
     token: data.session.access_token,
@@ -136,67 +233,66 @@ export async function getPropertyDetails(supabaseId: string, propertyId: string)
   return property;
 }
 
-interface UpdateLandlordProfilePayload {
-  firstName?: string;
-  lastName?: string;
-  phone?: string;
-  linkedinUrl?: string;
-  facebookUrl?: string;
-  instagramUrl?: string;
-  websiteUrl?: string;
-  companyName?: string;
-  businessAddress?: string;
-  taxId?: string;
-  bio?: string;
-  yearsOfExperience?: number;
-}
-
 export async function updateLandlordProfile(supabaseId: string, data: UpdateLandlordProfilePayload) {
   const landlord = await findLandlordBySupabaseId(supabaseId);
   if (!landlord) throw new Error('Landlord not found');
 
-  const updatedLandlord = await prisma.landlord.update({
-    where: { supabaseId },
-    data: {
-      ...data,
-      updatedAt: new Date(),
-    },
-  });
-
-  return {
-    message: 'Profile updated successfully',
-    profile: {
-      firstName: updatedLandlord.firstName,
-      lastName: updatedLandlord.lastName,
-      email: updatedLandlord.email,
-      phone: updatedLandlord.phone,
-      profileImage: updatedLandlord.profileImage,
-      socialLinks: {
-        linkedin: updatedLandlord.linkedinUrl,
-        facebook: updatedLandlord.facebookUrl,
-        instagram: updatedLandlord.instagramUrl,
-        website: updatedLandlord.websiteUrl,
-      },
-      businessInfo: {
-        companyName: updatedLandlord.companyName,
-        businessAddress: updatedLandlord.businessAddress,
-        taxId: updatedLandlord.taxId,
-      },
-      bio: updatedLandlord.bio,
-      yearsOfExperience: updatedLandlord.yearsOfExperience,
-    },
+  // Extract social links from the payload
+  const socialLinks = data.socialLinks || {};
+  // Prepare the update data
+  const updateData = {
+    ...(data.firstName && { firstName: data.firstName }),
+    ...(data.lastName && { lastName: data.lastName }),
+    ...(data.phone && { phone: data.phone }),
+    ...(data.companyName && { companyName: data.companyName }),
+    ...(data.businessAddress && { businessAddress: data.businessAddress }),
+    ...(data.bio && { bio: data.bio }),
+    ...(data.yearsOfExperience && { yearsOfExperience: data.yearsOfExperience }),
+    // Social links
+    ...(socialLinks.linkedin !== undefined && { linkedinUrl: socialLinks.linkedin }),
+    ...(socialLinks.facebook !== undefined && { facebookUrl: socialLinks.facebook }),
+    ...(socialLinks.instagram !== undefined && { instagramUrl: socialLinks.instagram }),
+    ...(socialLinks.website !== undefined && { websiteUrl: socialLinks.website }),
+    updatedAt: new Date()
   };
+
+
+  try {
+    // Update the landlord profile
+    const updatedLandlord = await prisma.landlord.update({
+      where: { supabaseId },
+      data: updateData
+    });
+
+    return {
+      message: 'Profile updated successfully',
+      profile: {
+        firstName: updatedLandlord.firstName,
+        lastName: updatedLandlord.lastName,
+        email: updatedLandlord.email,
+        phone: updatedLandlord.phone,
+        profileImage: updatedLandlord.profileImage,
+        socialLinks: {
+          linkedin: updatedLandlord.linkedinUrl,
+          facebook: updatedLandlord.facebookUrl,
+          instagram: updatedLandlord.instagramUrl,
+          website: updatedLandlord.websiteUrl,
+        },
+        businessInfo: {
+          companyName: updatedLandlord.companyName,
+          businessAddress: updatedLandlord.businessAddress,
+          taxId: updatedLandlord.taxId,
+        },
+        bio: updatedLandlord.bio,
+        yearsOfExperience: updatedLandlord.yearsOfExperience,
+      },
+    };
+  } catch (error) {
+    throw error;
+  }
 }
 
-export async function updateLandlordBankInfo(supabaseId: string, data: {
-  bankName?: string;
-  accountNumber?: string;
-  routingNumber?: string;
-  accountName?: string;
-  eTransferEmail?: string;
-  eTransferPhone?: string;
-  preferredPaymentMethod?: 'directDeposit' | 'eTransfer';
-}) {
+export async function updateLandlordBankInfo(supabaseId: string, data: LandlordBankInfoPayload) {
   const landlord = await findLandlordBySupabaseId(supabaseId);
   if (!landlord) throw new Error('Landlord not found');
 
@@ -209,70 +305,92 @@ export async function updateLandlordBankInfo(supabaseId: string, data: {
     if (!data.eTransferEmail && !data.eTransferPhone) {
       throw new Error('Either e-transfer email or phone is required');
     }
+    if (data.eTransferEmail) {
+      validateEmail(data.eTransferEmail);
+    }
+    if (data.eTransferPhone) {
+      validatePhone(data.eTransferPhone);
+    }
   }
 
-  const updateData = {
-    ...(data.bankName && { bankName: data.bankName }),
-    ...(data.accountNumber && { accountNumber: data.accountNumber }),
-    ...(data.routingNumber && { routingNumber: data.routingNumber }),
-    ...(data.accountName && { accountName: data.accountName }),
-    ...(data.eTransferEmail && { eTransferEmail: data.eTransferEmail }),
-    ...(data.eTransferPhone && { eTransferPhone: data.eTransferPhone }),
-    ...(data.preferredPaymentMethod && { preferredPaymentMethod: data.preferredPaymentMethod }),
-  };
+  // Sanitize input data using the centralized sanitization service
+  const sanitizedData = sanitizeLandlordBankData(data);
 
   return prisma.landlord.update({
     where: { supabaseId },
-    data: updateData
+    data: sanitizedData,
   });
 }
 
-export async function uploadLandlordProfileImage(supabaseId: string, file: Express.Multer.File, accessToken: string) {
-  const landlord = await findLandlordBySupabaseId(supabaseId);
-  if (!landlord) throw new Error('Landlord not found');
+const ALLOWED_FILE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'application/pdf'];
+const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB to match multer config
+const MAX_PHOTOS_PER_PROPERTY = 20;
 
-  // Create a new Supabase client with the user's token
-  const userSupabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      global: {
-        headers: {
-          Authorization: `Bearer ${accessToken}`
+function validateFile(file: Express.Multer.File) {
+  if (!ALLOWED_FILE_TYPES.includes(file.mimetype)) {
+    throw new Error('Invalid file type. Only JPEG, PNG, GIF and PDF files are allowed.');
+  }
+  if (file.size > MAX_FILE_SIZE) {
+    throw new Error('File too large. Maximum size is 50MB.');
+  }
+}
+
+export async function uploadLandlordProfileImage(
+  supabaseId: string,
+  file: Express.Multer.File
+): Promise<{ imageUrl: string }> {
+  try {
+    // Create Supabase client with service role key for server-side operations
+    const adminSupabase = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!,
+      {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+          detectSessionInUrl: false
         }
       }
+    );
+    
+    // Validate file type
+    if (!file.mimetype.startsWith('image/')) {
+      throw new Error('Only image files are allowed');
     }
-  );
 
-  // Create unique file path
-  const fileExt = file.originalname.split('.').pop();
-  const fileName = `${supabaseId}/profile.${fileExt}`;
+    // Create a unique file path
+    const fileExt = file.originalname.split('.').pop();
+    const fileName = `${supabaseId}-${Date.now()}.${fileExt}`;
+    const filePath = `${supabaseId}/${fileName}`;
 
-  // Upload to Supabase storage with auth context
-  const { data, error } = await userSupabase.storage
-    .from('profile-images')
-    .upload(fileName, file.buffer, {
-      upsert: true,
-      contentType: file.mimetype
+    // Upload to Supabase Storage using admin client
+    const { data, error } = await adminSupabase
+      .storage
+      .from('profile-images')
+      .upload(filePath, file.buffer, {
+        contentType: file.mimetype,
+        upsert: true
+      });
+
+    if (error) throw error;
+
+    // Get the public URL
+    const { data: { publicUrl } } = adminSupabase
+      .storage
+      .from('profile-images')
+      .getPublicUrl(filePath);
+
+    // Update the landlord's profile with the new image URL
+    await prisma.landlord.update({
+      where: { supabaseId },
+      data: { profileImage: publicUrl }
     });
 
-  if (error) {
-    console.error('Storage error:', error);
+    return { imageUrl: publicUrl };
+  } catch (error: any) {
+    console.error('Profile image upload error:', error);
     throw error;
   }
-
-  // Get public URL
-  const { data: { publicUrl } } = userSupabase.storage
-    .from('profile-images')
-    .getPublicUrl(fileName);
-
-  // Update landlord profile with new image URL
-  await prisma.landlord.update({
-    where: { supabaseId },
-    data: { profileImage: publicUrl }
-  });
-
-  return { publicUrl };
 }
 
 export async function deleteLandlordProfileImage(supabaseId: string) {
@@ -282,7 +400,10 @@ export async function deleteLandlordProfileImage(supabaseId: string) {
   // Update landlord profile to remove image URL
   await prisma.landlord.update({
     where: { supabaseId },
-    data: { profileImage: null }
+    data: { 
+      profileImage: null,
+      updatedAt: new Date()
+    }
   });
 
   return { message: 'Profile image removed successfully' };
@@ -373,82 +494,6 @@ export async function getLandlordProperty(supabaseId: string, propertyId: string
   };
 }
 
-interface AddTenantReviewPayload {
-  tenantId: string;
-  rating: number;
-  content: string;
-  isPublic: boolean;
-}
-
-export async function addTenantReview(supabaseId: string, data: AddTenantReviewPayload) {
-  const landlord = await findLandlordBySupabaseId(supabaseId);
-  if (!landlord) throw new Error('Landlord not found');
-
-  // Verify the tenant exists
-  const tenant = await prisma.tenant.findUnique({
-    where: { supabaseId: data.tenantId }
-  });
-
-  if (!tenant) throw new Error('Tenant not found');
-
-  // Check if landlord has already reviewed this tenant
-  const existingReview = await prisma.$queryRaw`
-    SELECT * FROM "TenantReview"
-    WHERE "tenantId" = ${data.tenantId}
-    AND "landlordId" = ${supabaseId}
-    LIMIT 1;
-  `;
-
-  if (Array.isArray(existingReview) && existingReview.length > 0) {
-    throw new Error('You have already reviewed this tenant');
-  }
-
-  // Validate rating
-  if (data.rating < 1 || data.rating > 5) {
-    throw new Error('Rating must be between 1 and 5');
-  }
-
-  // Create review
-  const review = await prisma.$executeRaw`
-    INSERT INTO "TenantReview" ("id", "tenantId", "landlordId", "rating", "content", "isPublic", "createdAt", "updatedAt")
-    VALUES (gen_random_uuid(), ${data.tenantId}, ${supabaseId}, ${data.rating}, ${data.content}, ${data.isPublic}, NOW(), NOW())
-    RETURNING *;
-  `;
-
-  return review;
-}
-
-export async function getTenantReviews(supabaseId: string, tenantId: string) {
-  const landlord = await findLandlordBySupabaseId(supabaseId);
-  if (!landlord) throw new Error('Landlord not found');
-
-  // Get reviews
-  const reviews = await prisma.$queryRaw`
-    SELECT r.*, l."firstName" as landlord_first_name, l."lastName" as landlord_last_name, l."profileImage" as landlord_profile_image
-    FROM "TenantReview" r
-    JOIN "Landlord" l ON r."landlordId" = l."supabaseId"
-    WHERE r."tenantId" = ${tenantId}
-    AND (r."isPublic" = true OR r."landlordId" = ${supabaseId})
-    ORDER BY r."createdAt" DESC;
-  `;
-
-  return Array.isArray(reviews) ? reviews.map((review: any) => ({
-    id: review.id,
-    tenantId: review.tenantId,
-    landlordId: review.landlordId,
-    rating: review.rating,
-    content: review.content,
-    isPublic: review.isPublic,
-    createdAt: review.createdAt,
-    updatedAt: review.updatedAt,
-    landlord: {
-      firstName: review.landlord_first_name,
-      lastName: review.landlord_last_name,
-      profileImage: review.landlord_profile_image
-    }
-  })) : [];
-}
-
 export async function getPropertyApplications(supabaseId: string, propertyId: string, status?: 'Pending' | 'Approved' | 'Rejected') {
   const landlord = await findLandlordBySupabaseId(supabaseId);
   if (!landlord) throw new Error('Landlord not found');
@@ -496,44 +541,72 @@ export async function updateApplicationStatus(
   applicationId: string,
   status: 'Approved' | 'Rejected'
 ) {
-  const landlord = await findLandlordBySupabaseId(supabaseId);
-  if (!landlord) throw new Error('Landlord not found');
+  console.log('Starting updateApplicationStatus service function...');
+  
+  return await prisma.$transaction(async (tx) => {
+    // Check if landlord exists
+    const landlord = await tx.landlord.findUnique({
+      where: { supabaseId }
+    });
+    if (!landlord) throw new Error('Landlord not found');
 
-  const property = await prisma.property.findFirst({
-    where: {
-      id: propertyId,
-      landlordId: supabaseId
-    }
-  });
+    // Check if property exists and belongs to landlord
+    const property = await tx.property.findFirst({
+      where: {
+        id: propertyId,
+        landlordId: supabaseId
+      }
+    });
+    if (!property) throw new Error('Property not found or does not belong to this landlord');
 
-  if (!property) throw new Error('Property not found');
-
-  const application = await prisma.application.findUnique({
-    where: { id: applicationId }
-  });
-
-  if (!application) throw new Error('Application not found');
-  if (application.propertyId !== propertyId) throw new Error('Application does not belong to this property');
-
-  const updatedApplication = await prisma.application.update({
-    where: { id: applicationId },
-    data: { status },
-    include: {
-      tenant: {
-        select: {
-          firstName: true,
-          lastName: true,
-          email: true,
-          phone: true
+    // Check if application exists and belongs to property
+    const application = await tx.application.findFirst({
+      where: {
+        id: applicationId,
+        propertyId
+      },
+      include: {
+        tenant: {
+          select: {
+            firstName: true,
+            lastName: true,
+            email: true,
+            phone: true
+          }
         }
       }
-    }
-  });
+    });
+    if (!application) throw new Error('Application not found or does not belong to this property');
 
-  return {
-    message: `Application ${status.toLowerCase()} successfully`,
-    application: updatedApplication
-  };
+    // Update application status
+    const updatedApplication = await tx.application.update({
+      where: { id: applicationId },
+      data: { status },
+      include: {
+        tenant: {
+          select: {
+            firstName: true,
+            lastName: true,
+            email: true,
+            phone: true
+          }
+        }
+      }
+    });
+
+    // If approved, update property lease status
+    if (status === 'Approved') {
+      await tx.property.update({
+        where: { id: propertyId },
+        data: { isLeased: true }
+      });
+    }
+
+    return {
+      message: `Application ${status.toLowerCase()} successfully`,
+      application: updatedApplication
+    };
+  });
 }
 
 export async function addApplicationNote(supabaseId: string, applicationId: string, data: { content: string }) {
@@ -586,124 +659,104 @@ export async function getApplicationNotes(supabaseId: string, applicationId: str
   return { notes };
 }
 
-export async function getApplicationDocuments(supabaseId: string, applicationId: string) {
-  const landlord = await findLandlordBySupabaseId(supabaseId);
-  if (!landlord) throw new Error('Landlord not found');
-
-  // Find the application and verify it belongs to one of the landlord's properties
-  const application = await prisma.application.findFirst({
-    where: {
-      id: applicationId,
-      property: {
-        landlordId: supabaseId
-      }
-    },
-    include: {
-      tenant: {
-        select: {
-          firstName: true,
-          lastName: true,
-          email: true
-        }
-      }
-    }
-  });
-
-  if (!application) {
-    throw new Error('Application not found or does not belong to your property');
-  }
-
-  const documents = application.documents as {
-    id: string;
-    bankStatement: string;
-    form410: string;
-  } | null;
-
-  if (!documents) {
-    throw new Error('No documents found for this application');
-  }
-
-  return {
-    applicationId: application.id,
-    tenant: application.tenant,
-    documents
-  };
-}
-
 export async function uploadPropertyPhotos(
   supabaseId: string,
   propertyId: string,
-  files: Express.Multer.File[],
-  accessToken: string
+  files: Express.Multer.File[]
 ) {
-  const landlord = await findLandlordBySupabaseId(supabaseId);
-  if (!landlord) throw new Error('Landlord not found');
+  try {
+    console.log('Starting upload process for landlord:', supabaseId);
+    console.log('Property ID:', propertyId);
+    console.log('Number of files:', files.length);
 
-  const property = await prisma.property.findFirst({
-    where: {
-      id: propertyId,
-      landlordId: supabaseId
+    const landlord = await findLandlordBySupabaseId(supabaseId);
+    if (!landlord) throw new Error('Landlord not found');
+    console.log('Landlord found:', landlord.supabaseId);
+
+    const property = await findPropertyByIdAndLandlord(propertyId, supabaseId);
+    if (!property) throw new Error('Property not found');
+    console.log('Property found:', property.id);
+
+    // Validate number of files
+    if (files.length > MAX_PHOTOS_PER_PROPERTY) {
+      throw new Error(`Maximum ${MAX_PHOTOS_PER_PROPERTY} photos allowed per property`);
     }
-  });
 
-  if (!property) throw new Error('Property not found or does not belong to this landlord');
+    // Validate all files first
+    files.forEach(validateFile);
+    console.log('Files validated successfully');
 
-  // Create a new Supabase client with the user's token
-  const userSupabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      global: {
-        headers: {
-          Authorization: `Bearer ${accessToken}`
+    // Create Supabase client with service role key for server-side operations
+    const adminSupabase = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!,
+      {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+          detectSessionInUrl: false
         }
       }
-    }
-  );
+    );
+    console.log('Supabase admin client created');
 
-  const uploadPhoto = async (file: Express.Multer.File, index: number) => {
-    const fileExt = file.originalname.split('.').pop();
-    const fileName = `${supabaseId}/${propertyId}-photo-${index}.${fileExt}`;
+    const uploadPhoto = async (file: Express.Multer.File, index: number) => {
+      try {
+        const fileExt = file.originalname.split('.').pop()?.toLowerCase();
+        const sanitizedFileName = `${supabaseId}/${propertyId}/photo-${Date.now()}-${index}.${fileExt}`;
+        console.log('Attempting to upload file:', sanitizedFileName);
 
-    const { error } = await userSupabase.storage
-      .from('property-photos')
-      .upload(fileName, file.buffer, {
-        upsert: true,
-        contentType: file.mimetype
-      });
+        const { data, error } = await adminSupabase.storage
+          .from('property-photos')
+          .upload(sanitizedFileName, file.buffer, {
+            upsert: true,
+            contentType: file.mimetype,
+            cacheControl: '3600'
+          });
 
-    if (error) {
-      console.error(`Storage error for photo ${index}:`, error);
-      throw error;
-    }
+        if (error) {
+          console.error('Supabase upload error:', error);
+          throw error;
+        }
+        console.log('File uploaded successfully:', sanitizedFileName);
 
-    const { data: { publicUrl } } = userSupabase.storage
-      .from('property-photos')
-      .getPublicUrl(fileName);
+        // Get the direct storage URL without using the render endpoint
+        const storageUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/property-photos/${sanitizedFileName}`;
+        return storageUrl;
+      } catch (error: any) {
+        console.error(`Error uploading photo ${index}:`, error);
+        throw new Error(`Failed to upload photo ${index + 1}: ${error.message || 'Unknown error'}`);
+      }
+    };
 
-    return publicUrl;
-  };
+    // Upload all photos in parallel
+    const photoUrls = await Promise.all(
+      files.map((file, index) => uploadPhoto(file, index))
+    );
 
-  // Upload all photos in parallel
-  const photoUrls = await Promise.all(
-    files.map((file, index) => uploadPhoto(file, index))
-  );
+    // Get existing photos
+    const existingPhotos = property.photos as string[] || [];
 
-  // Get existing photos if any
-  const existingPhotos = property.photos as string[] || [];
+    // Update property with new photo URLs
+    await prisma.property.update({
+      where: {
+        id: propertyId,
+        landlordId: supabaseId,
+      },
+      data: {
+        photos: [...existingPhotos, ...photoUrls],
+        updatedAt: new Date()
+      }
+    });
 
-  // Update property with new photo URLs
-  await prisma.property.update({
-    where: { id: propertyId },
-    data: {
-      photos: [...existingPhotos, ...photoUrls]
-    }
-  });
-
-  return {
-    message: 'Photos uploaded successfully',
-    photos: [...existingPhotos, ...photoUrls]
-  };
+    return {
+      message: 'Photos uploaded successfully',
+      photos: photoUrls
+    };
+  } catch (error: any) {
+    console.error('Property photos upload error:', error);
+    throw new Error(error.message || 'Failed to upload property photos');
+  }
 }
 
 export async function updatePropertyLeaseStatus(supabaseId: string, propertyId: string, isLeased: boolean): Promise<any> {

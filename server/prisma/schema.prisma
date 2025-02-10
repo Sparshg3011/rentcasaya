@@ -1,5 +1,3 @@
-// server/prisma/schema.prisma
-
 generator client {
   provider        = "prisma-client-js"
   previewFeatures = ["multiSchema"]
@@ -12,164 +10,147 @@ datasource db {
 }
 
 model Tenant {
-  supabaseId            String    @id
+  supabaseId            String           @id
   firstName             String
   lastName              String
-  email                 String    @unique
+  email                 String           @unique
   phone                 String?
-  verified              Boolean   @default(false)
+  verified              Boolean          @default(false)
   profileImage          String?
-  backgroundCheckStatus String    @default("Not Started")
-  isRenting            Boolean   @default(false)
-  
-  // Identity fields for credit check
-  ssn                  String?
-  dateOfBirth          String?
-  currentAddress       String?
-  creditScore          Int?
-  lastCreditCheck      DateTime?
-  
-  // Social links
+  backgroundCheckStatus String           @default("Not Started")
+  isRenting             Boolean          @default(false)
+  ssn                   String?
+  dateOfBirth           String?
+  currentAddress        String?
+  creditScore           Int?
+  lastCreditCheck       DateTime?
   linkedinUrl           String?
-  facebookUrl          String?
-  instagramUrl         String?
-  
-  // Payment info
-  creditCardLast4      String?
-  creditCardBrand      String?
-  creditCardExpiry     String?
-  
-  // Additional profile info
-  occupation           String?
-  income              Float?
-  preferredMoveInDate DateTime?
-  bio                 String?
-  
-  // Plaid Verification Fields
-  plaidAccessToken      String?   @db.Text
-  plaidVerified        Boolean   @default(false)
-  plaidVerifiedAt      DateTime?
-  
-  // Identity Verification
-  identityVerified     Boolean   @default(false)
-  identityVerifiedAt   DateTime?
-  verifiedFirstName    String?
-  verifiedLastName     String?
-  verifiedEmail        String?
-  verifiedPhone        String?
-  
-  // Bank Account Verification
-  bankAccountVerified  Boolean   @default(false)
+  facebookUrl           String?
+  instagramUrl          String?
+  creditCardLast4       String?
+  creditCardBrand       String?
+  creditCardExpiry      String?
+  occupation            String?
+  income                Float?
+  preferredMoveInDate   DateTime?
+  bio                   String?
+  plaidAccessToken      String?
+  plaidItemId           String?
+  plaidInstitutionId    String?
+  plaidInstitutionName  String?
+  plaidVerified         Boolean          @default(false)
+  plaidVerifiedAt       DateTime?
+  identityVerified      Boolean          @default(false)
+  identityVerifiedAt    DateTime?
+  verifiedFirstName     String?
+  verifiedLastName      String?
+  verifiedEmail         String?
+  verifiedPhone         String?
+  bankAccountVerified   Boolean          @default(false)
   bankAccountVerifiedAt DateTime?
-  bankName            String?
-  bankAccountType     String?
-  bankAccountBalance  Float?
-  bankAccountMask     String?
-  
-  // Income Verification
-  verifiedIncome      Float?
-  incomeVerifiedAt    DateTime?
-  
-  // Relations
-  applications        Application[]
-  favorites          Favorite[]
-  payments           PaymentHistory[]
-  reviews            TenantReview[]
-
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  bankAccounts          Json?
+  verifiedIncome        Float?
+  incomeVerifiedAt      DateTime?
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+  applications          Application[]
+  favorites             Favorite[]
+  payments              PaymentHistory[]
 
   @@schema("public")
 }
 
 model Landlord {
-  supabaseId        String    @id
-  firstName         String
-  lastName          String
-  email             String    @unique
-  phone             String?
-  verified          Boolean   @default(false)
-  profileImage      String?
-  
-  // Social links
-  linkedinUrl       String?
-  facebookUrl      String?
-  instagramUrl     String?
-  websiteUrl       String?
-  
-  // Business info
-  companyName      String?
-  businessAddress  String?
-  taxId           String?
-  
-  // Bank account info (for receiving payments)
-  bankName        String?
-  accountNumber   String?
-  routingNumber   String?
-  accountName     String?
-  eTransferEmail  String?
-  eTransferPhone  String?
-  preferredPaymentMethod String?  // 'directDeposit' or 'eTransfer'
-  
-  // Additional profile info
-  bio             String?
-  yearsOfExperience Int?
-  
-  // Relations
-  properties      Property[]
-  reviews         TenantReview[]
-  
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  supabaseId             String        @id
+  firstName              String
+  lastName               String
+  email                  String        @unique
+  phone                  String?
+  verified               Boolean       @default(false)
+  profileImage           String?
+  linkedinUrl            String?
+  facebookUrl            String?
+  instagramUrl           String?
+  websiteUrl             String?
+  companyName            String?
+  businessAddress        String?
+  taxId                  String?
+  bankName               String?
+  accountNumber          String?
+  routingNumber          String?
+  accountName            String?
+  eTransferEmail         String?
+  eTransferPhone         String?
+  preferredPaymentMethod String?
+  bio                    String?
+  yearsOfExperience      Int?
+  createdAt              DateTime      @default(now())
+  updatedAt              DateTime      @updatedAt
+  applications           Application[]
+  properties             Property[]
 
   @@schema("public")
 }
 
 model Property {
-  id          String         @id @default(uuid())
-  address     String
-  price       Float
-  description String?
-  photos      Json?
-  bedrooms    Int
-  bathrooms   Int?
-  lat         Float?
-  lng         Float?
-  landlordId  String?
-  isLeased    Boolean       @default(false)
-  
-  // Relations
-  landlord     Landlord?        @relation(fields: [landlordId], references: [supabaseId])
-  applications Application[]
-  favorites    Favorite[]
-  payments     PaymentHistory[]
-
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  id              String           @id @default(uuid())
+  address         String
+  city            String
+  state           String
+  postalCode      String
+  country         String
+  price           Float
+  description     String?
+  photos          Json?
+  lat             Float?
+  lng             Float?
+  propertyType    String
+  style           String
+  floorNumber     Int?
+  availableDate   DateTime
+  postedDate      DateTime         @default(now())
+  totalSquareFeet Float?
+  bedrooms        Int
+  bathrooms       Float
+  roomDetails     Json?
+  hasParking      Boolean          @default(false)
+  parkingSpaces   Int?
+  heatingAndAC    String
+  laundryType     String
+  hasMicrowave    Boolean          @default(false)
+  hasRefrigerator Boolean          @default(false)
+  isPetFriendly   Boolean          @default(false)
+  hasBasement     Boolean?
+  numApplicants   Int              @default(0)
+  isLeased        Boolean          @default(false)
+  landlordId      String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  applications    Application[]
+  favorites       Favorite[]
+  payments        PaymentHistory[]
+  landlord        Landlord?        @relation(fields: [landlordId], references: [supabaseId])
 
   @@schema("public")
 }
 
 model Application {
-  id         String    @id @default(uuid())
-  tenantId   String
-  propertyId String
-  status     String    @default("Pending")
-  documents  Json?     // Will store an object with document URLs and types
-  
-  // Document verification fields
-  hasId              Boolean   @default(false)
-  hasBankStatement   Boolean   @default(false)
-  hasForm140         Boolean   @default(false)
-  
-  // Relations
-  tenant     Tenant    @relation(fields: [tenantId], references: [supabaseId])
-  property   Property  @relation(fields: [propertyId], references: [id])
-  notes      ApplicationNote[]
+  id               String            @id @default(uuid())
+  tenantId         String
+  propertyId       String
+  status           String            @default("Pending")
+  documents        Json?
+  hasId            Boolean           @default(false)
+  hasBankStatement Boolean           @default(false)
+  hasForm140       Boolean           @default(false)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  landlordId       String
+  landlord         Landlord          @relation(fields: [landlordId], references: [supabaseId])
+  property         Property          @relation(fields: [propertyId], references: [id])
+  tenant           Tenant            @relation(fields: [tenantId], references: [supabaseId])
+  notes            ApplicationNote[]
 
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-  
   @@schema("public")
 }
 
@@ -177,31 +158,11 @@ model ApplicationNote {
   id            String      @id @default(uuid())
   applicationId String
   content       String
-  creatorType   String      // "Tenant" or "Landlord"
-  creatorId     String      // ID of the tenant or landlord who created the note
-  
-  // Relations
-  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
-
+  creatorType   String
+  creatorId     String
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
-
-  @@schema("public")
-}
-
-model TenantReview {
-  id          String    @id @default(uuid())
-  tenantId    String
-  landlordId  String
-  rating      Int       // 1-5 rating
-  content     String
-  
-  // Relations
-  tenant      Tenant    @relation(fields: [tenantId], references: [supabaseId], onDelete: Cascade)
-  landlord    Landlord  @relation(fields: [landlordId], references: [supabaseId], onDelete: Cascade)
-
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
 
   @@schema("public")
 }
@@ -210,30 +171,24 @@ model Favorite {
   id         String   @id @default(uuid())
   tenantId   String
   propertyId String
-
-  // Relations
-  tenant     Tenant   @relation(fields: [tenantId], references: [supabaseId])
-  property   Property @relation(fields: [propertyId], references: [id])
-
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
-  
+  property   Property @relation(fields: [propertyId], references: [id])
+  tenant     Tenant   @relation(fields: [tenantId], references: [supabaseId])
+
   @@schema("public")
 }
 
 model PaymentHistory {
-  id         String    @id @default(uuid())
+  id         String   @id @default(uuid())
   tenantId   String
   propertyId String
   amount     Float
-  date       DateTime  @default(now())
+  date       DateTime @default(now())
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  property   Property @relation(fields: [propertyId], references: [id])
+  tenant     Tenant   @relation(fields: [tenantId], references: [supabaseId])
 
-  // Relations
-  tenant     Tenant    @relation(fields: [tenantId], references: [supabaseId])
-  property   Property  @relation(fields: [propertyId], references: [id])
-
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
-  
   @@schema("public")
 }
