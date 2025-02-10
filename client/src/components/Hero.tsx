@@ -14,11 +14,22 @@ export default function Hero() {
             {/* Left side - Text content */}
             <div className="text-left space-y-8">
               {/* Top Badge - First horizontal line of F */}
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center px-4 py-2 bg-blue-50 text-blue-600 rounded-full text-sm font-medium border border-blue-100">
-                  <span className="mr-2">🏠</span>
-                  Smart Property Management
-                </span>
+              <div className="space-y-3">
+                {/* Built in Canada Badge - Mobile Only */}
+                <div className="md:hidden flex items-center gap-2">
+                  <span className="inline-flex items-center px-4 py-2 bg-red-50 text-red-600 rounded-full text-sm font-medium border border-red-100">
+                    <span className="mr-2">🍁</span>
+                    Built in Canada
+                  </span>
+                </div>
+
+                {/* Smart Property Management Badge */}
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center px-4 py-2 bg-blue-50 text-blue-600 rounded-full text-sm font-medium border border-blue-100">
+                    <span className="mr-2">🏠</span>
+                    Smart Property Management
+                  </span>
+                </div>
               </div>
               
               {/* Main Heading - Second horizontal line of F */}
@@ -29,7 +40,7 @@ export default function Hero() {
               </h1>
 
               {/* Description - Third horizontal line of F */}
-              <p className="text-gray-600 text-[22px] sm:text-xl leading-relaxed max-w-xl">
+              <p className="text-gray-600 text-[18px] sm:text-xl leading-relaxed max-w-xl">
                 Revolutionize your rental process—
                 <span className="text-blue-600 font-medium">list your property for free</span> and let our AI 
                 <span className="text-blue-600 font-medium"> automate tenant screening</span>, 
