@@ -15,6 +15,7 @@ import tenantApi, { TenantApplication } from '@/lib/tenantApi';
 import { getImageUrl } from '@/utils/image';
 import PropertyCard from '@/components/PropertyCard';
 import { Card } from '@/components/ui/card';
+import { trackDashboardAction, trackApplicationReview, trackError } from '@/lib/gtag';
 
 type ApplicationStatus = 'Pending' | 'PENDING' | 'Approved' | 'APPROVED' | 'Rejected' | 'REJECTED';
 
@@ -215,6 +216,13 @@ export default function DashboardPage() {
     }
   }, [userMode]);
 
+  useEffect(() => {
+    // Track dashboard view
+    if (userMode) {
+      trackDashboardAction('view', userMode);
+    }
+  }, [userMode]);
+
   const fetchLandlordData = async () => {
     try {
       setIsLoadingApplications(true);
@@ -359,18 +367,22 @@ export default function DashboardPage() {
   const handleAcceptTenant = async (applicationId: string, propertyId: string) => {
     try {
       await landlordApi.updateApplicationStatus(propertyId, applicationId, 'Approved');
+      trackApplicationReview(applicationId, 'Approved');
+      trackDashboardAction('accept_tenant', 'landlord');
       fetchLandlordData();
-    } catch (error) {
-      console.error('Error accepting tenant:', error);
+    } catch (error: any) {
+      trackError('application_review', error.message);
     }
   };
 
   const handleRejectTenant = async (applicationId: string, propertyId: string) => {
     try {
       await landlordApi.updateApplicationStatus(propertyId, applicationId, 'Rejected');
+      trackApplicationReview(applicationId, 'Rejected');
+      trackDashboardAction('reject_tenant', 'landlord');
       fetchLandlordData();
-    } catch (error) {
-      console.error('Error rejecting tenant:', error);
+    } catch (error: any) {
+      trackError('application_review', error.message);
     }
   };
 

@@ -7,6 +7,8 @@ import ClientLayout from '@/components/ClientLayout';
 import { Suspense } from 'react';
 import { RecoveryHandler } from '@/components/RecoveryHandler';
 import { Providers } from '@/components/Providers';
+import Script from 'next/script';
+import { GA_MEASUREMENT_ID } from '@/lib/gtag';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -31,6 +33,24 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
+      <head>
+        <Script
+          strategy="afterInteractive"
+          src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
+        />
+        <Script
+          id="google-analytics"
+          strategy="afterInteractive"
+          dangerouslySetInnerHTML={{
+            __html: `
+              window.dataLayer = window.dataLayer || [];
+              function gtag(){dataLayer.push(arguments);}
+              gtag('js', new Date());
+              gtag('config', '${GA_MEASUREMENT_ID}');
+            `,
+          }}
+        />
+      </head>
       <body className={inter.className}>
         <RecoveryHandler />
         <Suspense fallback={<div>Loading...</div>}>
