@@ -5,6 +5,7 @@ import { Mail, Lock, Loader, Home, User as UserIcon } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import apiService from '@/lib/api';
 import { supabase } from '@/lib/supabase';
+import { trackAuthentication, trackError } from '@/lib/gtag';
 
 interface AuthResponseData {
   token: string;
@@ -150,6 +151,9 @@ function LoginContent() {
 
           // If signup is successful (201 status)
           if (response.status === 201) {
+            // Track successful signup
+            trackAuthentication('signup', userType);
+            
             // Try to login automatically after successful signup
             try {
               const loginResponse = await (userType === 'tenant' 
@@ -157,21 +161,25 @@ function LoginContent() {
                 : apiService.auth.landlordLogin(email, password));
 
               if (loginResponse.data?.token) {
+                // Track successful login after signup
+                trackAuthentication('login', userType);
                 localStorage.setItem('token', loginResponse.data.token);
                 localStorage.setItem('userMode', userType);
                 router.push('/dashboard');
               } else {
                 setError('Account created successfully. Please log in.');
-                setIsSignUp(false); // Switch to login form
+                setIsSignUp(false);
               }
             } catch (loginError) {
+              trackError('auth_login', loginError.message);
               setError('Account created successfully. Please log in.');
-              setIsSignUp(false); // Switch to login form
+              setIsSignUp(false);
             }
           } else {
             setError('Signup failed. Please try again.');
           }
         } catch (error: any) {
+          trackError('auth_signup', error.message);
           console.error('Signup error:', error.response?.data);
           
           // Handle specific error cases
@@ -190,6 +198,8 @@ function LoginContent() {
             : apiService.auth.landlordLogin(email, password));
 
           if (response.data.token) {
+            // Track successful login
+            trackAuthentication('login', userType);
             localStorage.setItem('token', response.data.token);
             localStorage.setItem('userMode', userType);
             router.push('/dashboard');
@@ -197,12 +207,14 @@ function LoginContent() {
             setError('Invalid credentials');
           }
         } catch (error: any) {
+          trackError('auth_login', error.message);
           console.error('Login error details:', error.response?.data);
           localStorage.removeItem('token');
           setError(error.response?.data?.error || 'Invalid credentials');
         }
       }
     } catch (error: any) {
+      trackError('auth', error.message);
       console.error('Authentication error:', error);
       console.error('Error response:', error.response?.data);
       

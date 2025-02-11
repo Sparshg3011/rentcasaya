@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Upload, X } from 'lucide-react';
 import apiService from '@/lib/api';
+import { trackPropertyApplication, trackError } from '@/lib/gtag';
 
 interface ApplicationFormProps {
   propertyId: string;
@@ -56,9 +57,13 @@ export default function ApplicationForm({ propertyId, onSuccess, onClose }: Appl
       // Then submit the application with the document URLs
       await apiService.tenants.applyToProperty(propertyId, documents);
 
+      // Track successful application
+      trackPropertyApplication(propertyId);
+
       onSuccess?.();
       onClose?.();
-    } catch (err) {
+    } catch (err: any) {
+      trackError('property_application', err.message);
       setError(err instanceof Error ? err.message : 'Failed to submit application');
     } finally {
       setLoading(false);
