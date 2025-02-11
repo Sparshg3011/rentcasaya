@@ -116,11 +116,13 @@ export default function ProfilePage() {
     try {
       if (userMode === 'tenant') {
         await apiService.profiles.updateTenantProfile(formData);
-      } else {
+      } else if (userMode === 'landlord') {
         await apiService.profiles.updateLandlordProfile(formData);
       }
-      // Track successful profile update
-      trackProfileUpdate(userMode);
+      // Track successful profile update only if userMode is valid
+      if (userMode === 'tenant' || userMode === 'landlord') {
+        trackProfileUpdate(userMode);
+      }
     } catch (error: any) {
       // Track error
       trackError('profile_update', error.message);
@@ -738,11 +740,17 @@ export default function ProfilePage() {
                   onClose={() => setShowEditModal(false)}
                   onSave={async (data) => {
                     try {
-                      await handleProfileUpdate(new FormData(data));
+                      const formData = new FormData();
+                      Object.entries(data).forEach(([key, value]) => {
+                        if (value !== undefined && value !== null) {
+                          formData.append(key, value.toString());
+                        }
+                      });
+                      await handleProfileUpdate(formData);
                       await fetchProfile();
                       setShowEditModal(false);
                     } catch (error) {
-                      // Error handling without console.error
+                      console.error('Error updating profile:', error);
                     }
                   }}
                 />
@@ -752,11 +760,17 @@ export default function ProfilePage() {
                   onClose={() => setShowEditModal(false)}
                   onSave={async (data) => {
                     try {
-                      await handleProfileUpdate(new FormData(data));
+                      const formData = new FormData();
+                      Object.entries(data).forEach(([key, value]) => {
+                        if (value !== undefined && value !== null) {
+                          formData.append(key, value.toString());
+                        }
+                      });
+                      await handleProfileUpdate(formData);
                       await fetchProfile();
                       setShowEditModal(false);
                     } catch (error) {
-                      // Error handling without console.error
+                      console.error('Error updating profile:', error);
                     }
                   }}
                 />
