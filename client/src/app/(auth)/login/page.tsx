@@ -170,8 +170,8 @@ function LoginContent() {
                 setError('Account created successfully. Please log in.');
                 setIsSignUp(false);
               }
-            } catch (loginError) {
-              trackError('auth_login', loginError.message);
+            } catch (loginError: any) {
+              trackError('auth_login', loginError?.message || 'Unknown login error');
               setError('Account created successfully. Please log in.');
               setIsSignUp(false);
             }
