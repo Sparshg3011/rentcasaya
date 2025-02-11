@@ -3,6 +3,7 @@
 import React from 'react';
 import { X, Bell, CheckCircle, XCircle, FileText, User, Wallet } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { trackProfileView } from '@/lib/gtag';
 
 type TenantProfile = {
   id: string;
@@ -79,6 +80,11 @@ export default function TenantProfilePage({ params }: { params: { tenantId: stri
       lastCreditCheck: "Not provided"
     }
   });
+
+  React.useEffect(() => {
+    // Track tenant profile view
+    trackProfileView('tenant');
+  }, []);
 
   return (
     <div className="min-h-screen bg-gray-50 py-8">

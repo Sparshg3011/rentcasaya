@@ -7,6 +7,7 @@ import { useLoadScript, Autocomplete } from '@react-google-maps/api';
 import apiService from '@/lib/api';
 import type { PropertyData, PropertyResponse } from '@/lib/api';
 import { Info, X } from 'lucide-react';
+import { trackPropertyUpload, trackError } from '@/lib/gtag';
 
 const PROPERTY_TYPES = ['House', 'Apartment', 'Condo', 'Villa'];
 const HEATING_AC_OPTIONS = ['Heating Only', 'AC Only', 'Both', 'None'];
@@ -157,6 +158,9 @@ export default function AddPropertyPage() {
       const { data } = await apiService.landlord.addProperty(formData);
       const propertyId = data.id;
 
+      // Track successful property upload
+      trackPropertyUpload(propertyId);
+
       // Then, if there are photos, upload them
       if (photos.length > 0) {
         const formData = new FormData();
@@ -169,6 +173,7 @@ export default function AddPropertyPage() {
 
       router.push('/properties');
     } catch (err: any) {
+      trackError('property_upload', err.message);
       console.error('Error creating property:', err.response?.data || err);
       setError(err.response?.data?.error || err.message || 'Failed to create property');
     } finally {

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import apiService from '@/lib/api';
 import type { UserData } from '@/lib/api';
+import { trackAuthentication, trackError } from '@/lib/gtag';
 
 export default function AuthCallbackPage() {
   const router = useRouter();
@@ -51,6 +52,8 @@ export default function AuthCallbackPage() {
             } else {
               await apiService.auth.landlordSignup(signupData);
             }
+            // Track successful OAuth signup
+            trackAuthentication('signup', userType);
           } else {
             // For login, we'll try to login directly
             if (userType === 'tenant') {
@@ -58,6 +61,8 @@ export default function AuthCallbackPage() {
             } else {
               await apiService.auth.landlordLogin(user.email, '');
             }
+            // Track successful OAuth login
+            trackAuthentication('login', userType);
           }
 
           // Store the token and user type
@@ -86,6 +91,8 @@ export default function AuthCallbackPage() {
             } else {
               await apiService.auth.landlordSignup(signupData);
             }
+            // Track successful OAuth signup
+            trackAuthentication('signup', userType);
             
             localStorage.setItem('token', session.access_token);
             localStorage.setItem('userMode', userType);
@@ -95,6 +102,8 @@ export default function AuthCallbackPage() {
           } 
           // If user already exists during signup, just log them in
           else if (isSignUp && err.response?.status === 400 && err.response?.data?.error?.includes('already exists')) {
+            // Track successful OAuth login
+            trackAuthentication('login', userType);
             localStorage.setItem('token', session.access_token);
             localStorage.setItem('userMode', userType);
             localStorage.removeItem('pendingUserType');
@@ -105,6 +114,7 @@ export default function AuthCallbackPage() {
           }
         }
       } catch (err: any) {
+        trackError('auth_oauth', err.message);
         setError(err.response?.data?.error || err.message || 'Authentication failed');
         setTimeout(() => router.push('/login'), 3000);
       }

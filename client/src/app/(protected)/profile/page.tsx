@@ -11,6 +11,7 @@ import EditLandlordProfileModal from '@/components/EditLandlordProfileModal';
 import PlaidVerificationButton from '@/components/PlaidVerificationButton';
 import { Card } from '@/components/ui/card';
 import VerificationStatus from '@/components/VerificationStatus';
+import { trackProfileView, trackProfileUpdate, trackError } from '@/lib/gtag';
 
 interface InfoItemProps {
   label: string;
@@ -45,6 +46,8 @@ export default function ProfilePage() {
       if (userMode === 'tenant') {
         fetchVerificationStatus();
       }
+      // Track profile view
+      trackProfileView(userMode);
     }
   }, [userMode]);
 
@@ -106,6 +109,21 @@ export default function ProfilePage() {
       setError(err.response?.data?.error || 'Failed to upload image. Please try again.');
     } finally {
       setUploadingImage(false);
+    }
+  };
+
+  const handleProfileUpdate = async (formData: FormData) => {
+    try {
+      if (userMode === 'tenant') {
+        await apiService.profiles.updateTenantProfile(formData);
+      } else {
+        await apiService.profiles.updateLandlordProfile(formData);
+      }
+      // Track successful profile update
+      trackProfileUpdate(userMode);
+    } catch (error: any) {
+      // Track error
+      trackError('profile_update', error.message);
     }
   };
 
@@ -720,7 +738,7 @@ export default function ProfilePage() {
                   onClose={() => setShowEditModal(false)}
                   onSave={async (data) => {
                     try {
-                      await apiService.tenants.updateProfile(data);
+                      await handleProfileUpdate(new FormData(data));
                       await fetchProfile();
                       setShowEditModal(false);
                     } catch (error) {
@@ -734,7 +752,7 @@ export default function ProfilePage() {
                   onClose={() => setShowEditModal(false)}
                   onSave={async (data) => {
                     try {
-                      await apiService.profiles.updateLandlordProfile(data);
+                      await handleProfileUpdate(new FormData(data));
                       await fetchProfile();
                       setShowEditModal(false);
                     } catch (error) {
