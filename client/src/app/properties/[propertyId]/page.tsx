@@ -446,7 +446,7 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
             <span className="text-xs text-gray-400 mt-1">Coming Soon!</span>
           </div>
 
-          {userMode === 'tenant' && (
+          {(!userMode || userMode === 'tenant') && (
             <button 
               onClick={handleApplyClick}
               className="flex flex-col items-center justify-center py-4 hover:bg-gray-50 transition-colors group"
@@ -479,7 +479,7 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
             </button>
           )}
 
-          {userMode === 'tenant' && (
+          {(!userMode || userMode === 'tenant') && (
             <button 
               onClick={async () => {
                 const isFavorited = isPropertyFavorited(params.propertyId);

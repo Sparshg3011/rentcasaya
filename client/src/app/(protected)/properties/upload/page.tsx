@@ -6,7 +6,7 @@ import imageCompression from 'browser-image-compression';
 import { useLoadScript, Autocomplete } from '@react-google-maps/api';
 import apiService from '@/lib/api';
 import type { PropertyData, PropertyResponse } from '@/lib/api';
-import { Info } from 'lucide-react';
+import { Info, X } from 'lucide-react';
 
 const PROPERTY_TYPES = ['House', 'Apartment', 'Condo', 'Villa'];
 const HEATING_AC_OPTIONS = ['Heating Only', 'AC Only', 'Both', 'None'];
@@ -19,6 +19,7 @@ export default function AddPropertyPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [photos, setPhotos] = useState<File[]>([]);
+  const [photoDescriptions, setPhotoDescriptions] = useState<string[]>([]);
   const [autocomplete, setAutocomplete] = useState<google.maps.places.Autocomplete | null>(null);
   const { isLoaded, loadError } = useLoadScript({
     googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '',
@@ -88,6 +89,8 @@ export default function AddPropertyPage() {
           fileList.map(file => compressImage(file))
         );
         setPhotos(compressedFiles);
+        
+        setPhotoDescriptions(Array(fileList.length).fill('')); 
       } catch (err) {
         console.error('Error processing images:', err);
         setError('Error processing images. Please try again.');
@@ -174,7 +177,7 @@ export default function AddPropertyPage() {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="container mx-auto px-4 py-8 mt-16">
       <div className="max-w-4xl mx-auto">
         <div className="flex justify-between items-center mb-8">
           <h1 className="text-3xl font-bold text-gray-900">Add New Property</h1>
@@ -548,6 +551,71 @@ export default function AddPropertyPage() {
                 />
                 {error && <p className="text-red-500 text-sm">{error}</p>}
                 {loading && <p className="text-gray-500 text-sm">Processing images...</p>}
+              </div>
+            </div>
+          </section>
+
+          {/* Image Preview Section */}
+          <section className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+            <div className="px-6 py-4 bg-gray-50 border-b border-gray-200">
+              <h2 className="text-lg font-medium text-gray-900">Image Preview</h2>
+            </div>
+            <div className="p-6">
+              <div className="space-y-4">
+                {photos.map((photo, index) => (
+                  <div 
+                    key={index} 
+                    className="flex items-center space-x-4" 
+                    draggable 
+                    onDragStart={(e) => e.dataTransfer.setData("text/plain", index.toString())}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      const draggedIndex = Number(e.dataTransfer.getData("text/plain"));
+                      const newPhotos = [...photos];
+                      const newDescriptions = [...photoDescriptions];
+                      const [movedPhoto] = newPhotos.splice(draggedIndex, 1);
+                      const [movedDescription] = newDescriptions.splice(draggedIndex, 1);
+                      newPhotos.splice(index, 0, movedPhoto);
+                      newDescriptions.splice(index, 0, movedDescription);
+                      setPhotos(newPhotos);
+                      setPhotoDescriptions(newDescriptions);
+                    }}
+                  >
+                    <div className="relative group">
+                      <img 
+                        src={URL.createObjectURL(photo)} 
+                        alt={`Preview ${index + 1}`} 
+                        className="w-32 h-32 object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const newPhotos = photos.filter((_, i) => i !== index);
+                          const newDescriptions = photoDescriptions.filter((_, i) => i !== index);
+                          setPhotos(newPhotos);
+                          setPhotoDescriptions(newDescriptions);
+                          if (newPhotos.length <= 10) {
+                            setError(null);
+                          }
+                        }}
+                        className="absolute top-2 right-2 p-1 bg-black bg-opacity-50 rounded-full text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200 hover:bg-opacity-75"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      placeholder="Description"
+                      value={photoDescriptions[index]}
+                      onChange={e => {
+                        const newDescriptions = [...photoDescriptions];
+                        newDescriptions[index] = e.target.value;
+                        setPhotoDescriptions(newDescriptions);
+                      }}
+                      className="w-24 rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                    />
+                  </div>
+                ))}
               </div>
             </div>
           </section>
