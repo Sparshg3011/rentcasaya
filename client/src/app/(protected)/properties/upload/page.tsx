@@ -149,6 +149,19 @@ export default function AddPropertyPage() {
     setLoading(true);
     setError(null);
 
+    // Validate address fields
+    if (!formData.address?.trim()) {
+      setError('Street address is required');
+      setLoading(false);
+      return;
+    }
+
+    if (!formData.city?.trim() || !formData.state?.trim() || !formData.postalCode?.trim() || !formData.country?.trim()) {
+      setError('All address fields (street address, city, state/province, postal code, and country) are required');
+      setLoading(false);
+      return;
+    }
+
     try {
       // First, create the property
       const { data } = await apiService.landlord.addProperty(formData);
@@ -198,11 +211,14 @@ export default function AddPropertyPage() {
           <section className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
             <div className="px-6 py-4 bg-gray-50 border-b border-gray-200">
               <h2 className="text-lg font-medium text-gray-900">Location</h2>
+              <p className="text-sm text-gray-500 mt-1">All address fields are required</p>
             </div>
             <div className="p-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Address</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Street Address <span className="text-red-500">*</span>
+                  </label>
                   {isLoaded ? (
                     <Autocomplete
                       onLoad={onLoad}
@@ -211,6 +227,7 @@ export default function AddPropertyPage() {
                     >
                       <input
                         type="text"
+                        required
                         placeholder="Enter your address"
                         className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
                       />
@@ -218,6 +235,7 @@ export default function AddPropertyPage() {
                   ) : (
                     <input
                       type="text"
+                      required
                       value={formData.address}
                       onChange={e => setFormData(prev => ({ ...prev, address: e.target.value }))}
                       className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
@@ -226,7 +244,9 @@ export default function AddPropertyPage() {
                   )}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">City</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    City <span className="text-red-500">*</span>
+                  </label>
                   <input
                     type="text"
                     required
@@ -236,7 +256,9 @@ export default function AddPropertyPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">State/Province</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    State/Province <span className="text-red-500">*</span>
+                  </label>
                   <input
                     type="text"
                     required
@@ -246,7 +268,9 @@ export default function AddPropertyPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Postal Code</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Postal Code <span className="text-red-500">*</span>
+                  </label>
                   <input
                     type="text"
                     required
@@ -256,7 +280,9 @@ export default function AddPropertyPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Country</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Country <span className="text-red-500">*</span>
+                  </label>
                   <input
                     type="text"
                     required
