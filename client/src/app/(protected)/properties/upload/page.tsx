@@ -6,7 +6,7 @@ import imageCompression from 'browser-image-compression';
 import { useLoadScript, Autocomplete } from '@react-google-maps/api';
 import apiService from '@/lib/api';
 import type { PropertyData, PropertyResponse } from '@/lib/api';
-import { Info } from 'lucide-react';
+import { Info, Mail, Lock, Loader, Home, User as UserIcon, MapPin, Building, Calendar, DollarSign, Ruler, BedDouble, Bath, Thermometer, WashingMachine } from 'lucide-react';
 
 const PROPERTY_TYPES = ['House', 'Apartment', 'Condo', 'Villa'];
 const HEATING_AC_OPTIONS = ['Heating Only', 'AC Only', 'Both', 'None'];
@@ -219,77 +219,102 @@ export default function AddPropertyPage() {
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     Street Address <span className="text-red-500">*</span>
                   </label>
-                  {isLoaded ? (
-                    <Autocomplete
-                      onLoad={onLoad}
-                      onPlaceChanged={handlePlaceSelect}
-                      restrictions={{ country: "ca" }}
-                    >
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <MapPin className="h-5 w-5 text-gray-400" />
+                    </div>
+                    {isLoaded ? (
+                      <Autocomplete
+                        onLoad={onLoad}
+                        onPlaceChanged={handlePlaceSelect}
+                        restrictions={{ country: "ca" }}
+                      >
+                        <input
+                          type="text"
+                          required
+                          placeholder="Enter your address"
+                          className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+                        />
+                      </Autocomplete>
+                    ) : (
                       <input
                         type="text"
                         required
-                        placeholder="Enter your address"
-                        className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                        value={formData.address}
+                        onChange={e => setFormData(prev => ({ ...prev, address: e.target.value }))}
+                        className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+                        placeholder="Loading Google Places..."
                       />
-                    </Autocomplete>
-                  ) : (
-                    <input
-                      type="text"
-                      required
-                      value={formData.address}
-                      onChange={e => setFormData(prev => ({ ...prev, address: e.target.value }))}
-                      className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                      placeholder="Loading Google Places..."
-                    />
-                  )}
+                    )}
+                  </div>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     City <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.city}
-                    onChange={e => setFormData(prev => ({ ...prev, city: e.target.value }))}
-                    className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                  />
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <Building className="h-5 w-5 text-gray-400" />
+                    </div>
+                    <input
+                      type="text"
+                      required
+                      value={formData.city}
+                      onChange={e => setFormData(prev => ({ ...prev, city: e.target.value }))}
+                      className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+                    />
+                  </div>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     State/Province <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.state}
-                    onChange={e => setFormData(prev => ({ ...prev, state: e.target.value }))}
-                    className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                  />
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <MapPin className="h-5 w-5 text-gray-400" />
+                    </div>
+                    <input
+                      type="text"
+                      required
+                      value={formData.state}
+                      onChange={e => setFormData(prev => ({ ...prev, state: e.target.value }))}
+                      className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+                    />
+                  </div>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     Postal Code <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.postalCode}
-                    onChange={e => setFormData(prev => ({ ...prev, postalCode: e.target.value }))}
-                    className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                  />
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <MapPin className="h-5 w-5 text-gray-400" />
+                    </div>
+                    <input
+                      type="text"
+                      required
+                      value={formData.postalCode}
+                      onChange={e => setFormData(prev => ({ ...prev, postalCode: e.target.value }))}
+                      className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+                    />
+                  </div>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     Country <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.country}
-                    onChange={e => setFormData(prev => ({ ...prev, country: e.target.value }))}
-                    className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                  />
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <MapPin className="h-5 w-5 text-gray-400" />
+                    </div>
+                    <input
+                      type="text"
+                      required
+                      value={formData.country}
+                      onChange={e => setFormData(prev => ({ ...prev, country: e.target.value }))}
+                      className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+                    />
+                  </div>
                 </div>
               </div>
             </div>
@@ -304,56 +329,76 @@ export default function AddPropertyPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Property Type</label>
-                  <select
-                    required
-                    value={formData.propertyType}
-                    onChange={e => setFormData(prev => ({ ...prev, propertyType: e.target.value }))}
-                    className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                  >
-                    {PROPERTY_TYPES.map(type => (
-                      <option key={type} value={type}>{type}</option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <Home className="h-5 w-5 text-gray-400" />
+                    </div>
+                    <select
+                      required
+                      value={formData.propertyType}
+                      onChange={e => setFormData(prev => ({ ...prev, propertyType: e.target.value }))}
+                      className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+                    >
+                      {PROPERTY_TYPES.map(type => (
+                        <option key={type} value={type}>{type}</option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
                 {(formData.propertyType === 'Apartment' || formData.propertyType === 'Condo') && (
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Floor Number</label>
-                    <input
-                      type="number"
-                      required
-                      value={formData.floorNumber || ''}
-                      onChange={e => setFormData(prev => ({ ...prev, floorNumber: Number(e.target.value) }))}
-                      className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                    />
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <Building className="h-5 w-5 text-gray-400" />
+                      </div>
+                      <input
+                        type="number"
+                        required
+                        value={formData.floorNumber || ''}
+                        onChange={e => setFormData(prev => ({ ...prev, floorNumber: Number(e.target.value) }))}
+                        className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+                      />
+                    </div>
                   </div>
                 )}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Available Date</label>
-                  <input
-                    type="date"
-                    required
-                    value={formData.availableDate.split('T')[0]}
-                    onChange={e => setFormData(prev => ({ 
-                      ...prev, 
-                      availableDate: e.target.value + 'T00:00:00.000Z'
-                    }))}
-                    className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                  />
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <Calendar className="h-5 w-5 text-gray-400" />
+                    </div>
+                    <input
+                      type="date"
+                      required
+                      value={formData.availableDate.split('T')[0]}
+                      onChange={e => setFormData(prev => ({ 
+                        ...prev, 
+                        availableDate: e.target.value + 'T00:00:00.000Z'
+                      }))}
+                      className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+                    />
+                  </div>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Total Square Feet</label>
-                  <input
-                    type="number"
-                    value={formData.totalSquareFeet || ''}
-                    onChange={e => setFormData(prev => ({ ...prev, totalSquareFeet: Number(e.target.value) }))}
-                    className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                  />
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <Ruler className="h-5 w-5 text-gray-400" />
+                    </div>
+                    <input
+                      type="number"
+                      value={formData.totalSquareFeet || ''}
+                      onChange={e => setFormData(prev => ({ ...prev, totalSquareFeet: Number(e.target.value) }))}
+                      className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+                    />
+                  </div>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Monthly Price</label>
-                  <div className="relative rounded-md shadow-sm">
-                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                      <span className="text-gray-500 sm:text-sm">$</span>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <DollarSign className="h-5 w-5 text-gray-400" />
                     </div>
                     <input
                       type="number"
@@ -373,7 +418,7 @@ export default function AddPropertyPage() {
                           setFormData(prev => ({ ...prev, price: 400 }));
                         }
                       }}
-                      className="pl-7 w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                      className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
                       placeholder="Enter price (min. $400)"
                     />
                   </div>
@@ -386,65 +431,84 @@ export default function AddPropertyPage() {
           <section className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
             <div className="px-6 py-4 bg-gray-50 border-b border-gray-200">
               <h2 className="text-lg font-medium text-gray-900">Rooms & Features</h2>
-        </div>
+            </div>
             <div className="p-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
+                <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Bedrooms</label>
-            <input
-              type="number"
-              required
-              min="0"
-              value={formData.bedrooms}
-              onChange={e => setFormData(prev => ({ ...prev, bedrooms: Number(e.target.value) }))}
-                    className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-            />
-          </div>
-          <div>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <BedDouble className="h-5 w-5 text-gray-400" />
+                    </div>
+                    <input
+                      type="number"
+                      required
+                      min="0"
+                      value={formData.bedrooms}
+                      onChange={e => setFormData(prev => ({ ...prev, bedrooms: Number(e.target.value) }))}
+                      className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+                    />
+                  </div>
+                </div>
+                <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Bathrooms</label>
-                  <input
-                    type="number"
-                    required
-                    min="0"
-                    step="0.5"
-                    value={formData.bathrooms}
-                    onChange={e => {
-                      const value = Number(e.target.value);
-                      // Only allow whole numbers or .5 increments
-                      if (value % 0.5 === 0) {
-                        setFormData(prev => ({ ...prev, bathrooms: value }));
-                      }
-                    }}
-                    className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                  />
-          </div>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <Bath className="h-5 w-5 text-gray-400" />
+                    </div>
+                    <input
+                      type="number"
+                      required
+                      min="0"
+                      step="0.5"
+                      value={formData.bathrooms}
+                      onChange={e => {
+                        const value = Number(e.target.value);
+                        if (value % 0.5 === 0) {
+                          setFormData(prev => ({ ...prev, bathrooms: value }));
+                        }
+                      }}
+                      className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+                    />
+                  </div>
+                </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Heating & AC</label>
-                  <select
-                    required
-                    value={formData.heatingAndAC}
-                    onChange={e => setFormData(prev => ({ ...prev, heatingAndAC: e.target.value }))}
-                    className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                  >
-                    {HEATING_AC_OPTIONS.map(option => (
-                      <option key={option} value={option}>{option}</option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <Thermometer className="h-5 w-5 text-gray-400" />
+                    </div>
+                    <select
+                      required
+                      value={formData.heatingAndAC}
+                      onChange={e => setFormData(prev => ({ ...prev, heatingAndAC: e.target.value }))}
+                      className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+                    >
+                      {HEATING_AC_OPTIONS.map(option => (
+                        <option key={option} value={option}>{option}</option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Laundry</label>
-                  <select
-                    required
-                    value={formData.laundryType}
-                    onChange={e => setFormData(prev => ({ ...prev, laundryType: e.target.value }))}
-                    className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                  >
-                    {LAUNDRY_OPTIONS.map(option => (
-                      <option key={option} value={option}>{option}</option>
-                    ))}
-                  </select>
-          </div>
-        </div>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <WashingMachine className="h-5 w-5 text-gray-400" />
+                    </div>
+                    <select
+                      required
+                      value={formData.laundryType}
+                      onChange={e => setFormData(prev => ({ ...prev, laundryType: e.target.value }))}
+                      className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+                    >
+                      {LAUNDRY_OPTIONS.map(option => (
+                        <option key={option} value={option}>{option}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
 
               <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-4">
@@ -461,16 +525,21 @@ export default function AddPropertyPage() {
                     </label>
                   </div>
                   {formData.hasParking && (
-        <div>
+                    <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">Parking Spaces</label>
-                      <input
-                        type="number"
-                        required
-                        min="1"
-                        value={formData.parkingSpaces || ''}
-                        onChange={e => setFormData(prev => ({ ...prev, parkingSpaces: Number(e.target.value) }))}
-                        className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                      />
+                      <div className="relative">
+                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                          <MapPin className="h-5 w-5 text-gray-400" />
+                        </div>
+                        <input
+                          type="number"
+                          required
+                          min="1"
+                          value={formData.parkingSpaces || ''}
+                          onChange={e => setFormData(prev => ({ ...prev, parkingSpaces: Number(e.target.value) }))}
+                          className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+                        />
+                      </div>
                     </div>
                   )}
                   <div className="flex items-center">
@@ -580,15 +649,15 @@ export default function AddPropertyPage() {
 
           {/* Submit Button */}
           <div className="flex justify-end">
-          <button
-            type="submit"
-            disabled={loading}
+            <button
+              type="submit"
+              disabled={loading}
               className="px-6 py-2 text-sm font-medium text-white bg-blue-600 rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
-          >
-            {loading ? 'Creating...' : 'Create Property'}
-          </button>
-        </div>
-      </form>
+            >
+              {loading ? 'Creating...' : 'Create Property'}
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );
