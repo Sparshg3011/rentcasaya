@@ -13,7 +13,7 @@ interface AuthResponseData {
 function LoginContent() {
   const [isLoading, setIsLoading] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
-  const [userType, setUserType] = useState<'tenant' | 'landlord'>('tenant');
+  const [userType, setUserType] = useState<'tenant' | 'landlord' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [password, setPassword] = useState('');
   const [isForgotPassword, setIsForgotPassword] = useState(false);
@@ -74,8 +74,8 @@ function LoginContent() {
     setSuccessMessage(null);
     try {
       const email = formData.get('email') as string;
-      if (!email) {
-        setError('Please enter your email address');
+      if (!email || !userType) {
+        setError('Please enter your email address and select user type');
         return;
       }
 
@@ -91,6 +91,8 @@ function LoginContent() {
   };
 
   const handleGoogleSignIn = async () => {
+    if (!userType) return;
+    
     try {
       setIsGoogleLoading(true);
       // Store the selected user type and signup state before redirecting
@@ -118,6 +120,8 @@ function LoginContent() {
   };
 
   const handleAction = async (formData: FormData) => {
+    if (!userType) return;
+    
     setIsLoading(true);
     setError(null);
     try {
@@ -140,8 +144,8 @@ function LoginContent() {
           password,
           firstName,
           lastName,
-          userType: userType
-        };
+          userType
+        } as const; // Use const assertion to preserve literal type
 
         try {
           const response = userType === 'tenant' 
@@ -344,12 +348,14 @@ function LoginContent() {
         {/* Header */}
         <div className="text-center mb-8">
           <h2 className="text-3xl font-semibold">
-            {isSignUp ? 'Create an account' : 'Welcome back'}
+            {!userType ? 'Welcome to CasaYa' : isSignUp ? 'Create an account' : 'Welcome back'}
           </h2>
           <p className="mt-2 text-gray-600">
-            {isSignUp 
-              ? 'Sign up to start your journey with CasaYa'
-              : 'Please enter your details to login'
+            {!userType 
+              ? 'Please select your user type to continue'
+              : isSignUp 
+                ? 'Sign up to start your journey with CasaYa'
+                : 'Please enter your details to login'
             }
           </p>
         </div>
@@ -413,7 +419,7 @@ function LoginContent() {
           onClick={handleGoogleSignIn}
           disabled={isGoogleLoading || !userType}
           className={`w-full flex items-center justify-center gap-2 py-2.5 px-4 mb-4 rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed ${
-            isGoogleLoading ? 'cursor-wait' : ''
+            isGoogleLoading || !userType ? 'cursor-not-allowed opacity-50' : ''
           }`}
         >
           {isGoogleLoading ? (
@@ -453,6 +459,7 @@ function LoginContent() {
         {/* Form */}
         <form onSubmit={(e) => {
           e.preventDefault();
+          if (!userType) return;
           handleAction(new FormData(e.currentTarget));
         }} className="space-y-6">
           {/* Name Fields - Only show during signup */}
@@ -590,7 +597,7 @@ function LoginContent() {
 
           <button
             type="submit"
-            disabled={isLoading}
+            disabled={isLoading || !userType}
             className="w-full flex items-center justify-center px-4 py-2 border border-transparent rounded-lg shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isLoading ? (
@@ -602,7 +609,7 @@ function LoginContent() {
         </form>
 
         {/* Add Forgot Password link before the footer */}
-        {!isSignUp && (
+        {!isSignUp && userType && (
           <div className="text-center mt-4">
             <button
               type="button"
@@ -618,21 +625,23 @@ function LoginContent() {
         )}
 
         {/* Footer */}
-        <div className="text-center mt-6">
-          <button
-            type="button"
-            onClick={() => {
-              setIsSignUp(!isSignUp);
-              setError(null);
-            }}
-            className="text-blue-600 hover:text-blue-700 transition-colors"
-          >
-            {isSignUp 
-              ? 'Already have an account? Login'
-              : 'Don\'t have an account? Sign up'
-            }
-          </button>
-        </div>
+        {userType && (
+          <div className="text-center mt-6">
+            <button
+              type="button"
+              onClick={() => {
+                setIsSignUp(!isSignUp);
+                setError(null);
+              }}
+              className="text-blue-600 hover:text-blue-700 transition-colors"
+            >
+              {isSignUp 
+                ? 'Already have an account? Login'
+                : 'Don\'t have an account? Sign up'
+              }
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
