@@ -13,6 +13,7 @@ type PropertyCreateData = {
   propertyType: string;
   style: string;
   floorNumber?: number;
+  unitNumber?: string;
   availableDate: Date;
   totalSquareFeet?: number;
   bedrooms: number;
@@ -79,8 +80,13 @@ export async function createProperty(landlordId: string, data: PropertyCreateDat
   }
 
   // Validate floor number for apartments and condos
-  if (['Apartment', 'Condo'].includes(sanitizedData.propertyType) && sanitizedData.floorNumber === undefined) {
-    throw new Error('Floor number is required for apartments and condos');
+  if (['Apartment', 'Condo'].includes(sanitizedData.propertyType)) {
+    if (sanitizedData.floorNumber === undefined) {
+      throw new Error('Floor number is required for apartments and condos');
+    }
+    if (!sanitizedData.unitNumber) {
+      throw new Error('Unit number is required for apartments and condos');
+    }
   }
 
   return prisma.property.create({

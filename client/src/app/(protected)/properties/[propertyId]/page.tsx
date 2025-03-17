@@ -33,6 +33,7 @@ interface Application {
 // Extend PropertyResponse to include applications
 interface ExtendedPropertyResponse extends PropertyResponse {
   applications?: Application[];
+  unitNumber?: string;
 }
 
 function ApplicationsList({ propertyId }: { propertyId: string }) {
@@ -262,6 +263,7 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
           floorNumber: propertyData.floorNumber ? Number(propertyData.floorNumber) : undefined,
           totalSquareFeet: propertyData.totalSquareFeet ? Number(propertyData.totalSquareFeet) : undefined,
           parkingSpaces: propertyData.parkingSpaces ? Number(propertyData.parkingSpaces) : undefined,
+          unitNumber: propertyData.unitNumber || undefined,
           hasBasement: Boolean(propertyData.hasBasement),
           description: propertyData.description || '',
           photos: propertyData.photos || [],
@@ -602,6 +604,12 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
                     <span className="font-medium">{property.floorNumber || 'Not specified'}</span>
                   </div>
                 )}
+                {(property.propertyType === 'Apartment' || property.propertyType === 'Condo') && (
+                  <div className="flex items-center justify-between p-4">
+                    <span className="text-gray-600">Unit Number</span>
+                    <span className="font-medium">{property.unitNumber || 'Not specified'}</span>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -809,6 +817,7 @@ function EditPropertyModal({ property, onClose, onSave }: EditPropertyModalProps
     price: property.price,
     propertyType: property.propertyType,
     floorNumber: property.floorNumber ?? undefined,
+    unitNumber: property.unitNumber ?? undefined,
     availableDate: property.availableDate?.split('T')[0] || new Date().toISOString().split('T')[0],
     totalSquareFeet: property.totalSquareFeet ?? undefined,
     bedrooms: property.bedrooms,
@@ -1019,6 +1028,19 @@ function EditPropertyModal({ property, onClose, onSave }: EditPropertyModalProps
                       type="number"
                       name="floorNumber"
                       value={formData.floorNumber || ''}
+                      onChange={handleChange}
+                      className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"
+                      required
+                    />
+                  </div>
+                )}
+                {(formData.propertyType === 'Apartment' || formData.propertyType === 'Condo') && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">Unit Number</label>
+                    <input
+                      type="text"
+                      name="unitNumber"
+                      value={formData.unitNumber || ''}
                       onChange={handleChange}
                       className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"
                       required

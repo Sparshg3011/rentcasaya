@@ -160,19 +160,26 @@ router.get('/profile', authenticateToken, async (req, res) => {
   }
 });
 
-router.post('/property', authenticateToken, async (req, res) => {
+router.post('/properties', authenticateToken, async (req, res) => {
   try {
     const supabaseId = req.header('x-supabase-id');
     if (!supabaseId) throw new Error('Missing Supabase ID');
 
-    const propertyData = req.body;
+    const propertyData = {
+      // Set default values for boolean fields
+      hasParking: false,
+      hasMicrowave: false,
+      hasRefrigerator: false,
+      isPetFriendly: false,
+      // Spread the rest of the data
+      ...req.body
+    };
     
-    // Validate required fields
+    // Validate required fields (removing the boolean fields)
     const requiredFields = [
       'address', 'city', 'state', 'postalCode', 'country',
       'price', 'propertyType', 'style', 'availableDate',
-      'bedrooms', 'bathrooms', 'hasParking', 'heatingAndAC',
-      'laundryType', 'hasMicrowave', 'hasRefrigerator', 'isPetFriendly'
+      'bedrooms', 'bathrooms', 'heatingAndAC', 'laundryType'
     ];
 
     const missingFields = requiredFields.filter(field => !propertyData[field]);
@@ -181,10 +188,16 @@ router.post('/property', authenticateToken, async (req, res) => {
     }
 
     // Additional validation for specific property types
-    if (['Apartment', 'Condo'].includes(propertyData.propertyType) && !propertyData.floorNumber) {
-      throw new Error('Floor number is required for apartments and condos');
+    if (['Apartment', 'Condo'].includes(propertyData.propertyType)) {
+      if (!propertyData.floorNumber) {
+        throw new Error('Floor number is required for apartments and condos');
+      }
+      if (!propertyData.unitNumber?.trim()) {
+        throw new Error('Unit number is required for apartments and condos');
+      }
     }
 
+    // Only validate parking spaces if hasParking is true
     if (propertyData.hasParking && !propertyData.parkingSpaces) {
       throw new Error('Number of parking spaces is required when parking is available');
     }
@@ -254,7 +267,7 @@ router.get('/properties/:propertyId', authenticateToken, async (req, res) => {
 
     const { propertyId } = req.params;
     if (!propertyId) throw new Error('Missing property ID');
-
+    
     const property = await getLandlordProperty(supabaseId, propertyId);
     res.status(200).json(property);
   } catch (err: any) {
@@ -500,19 +513,6 @@ router.delete('/properties/:propertyId', authenticateToken, async (req, res) => 
 
     const result = await deleteProperty(supabaseId, propertyId);
     res.status(200).json(result);
-  } catch (err: any) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
-router.post('/properties', authenticateToken, async (req, res) => {
-  try {
-    const supabaseId = req.header('x-supabase-id');
-    if (!supabaseId) throw new Error('Missing Supabase ID');
-
-    const propertyData = req.body;
-    const result = await addProperty(supabaseId, propertyData);
-    res.status(201).json(result);
   } catch (err: any) {
     res.status(400).json({ error: err.message });
   }

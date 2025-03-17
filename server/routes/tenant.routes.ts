@@ -516,4 +516,26 @@ router.get('/:id', authenticateToken, async (req, res) => {
   }
 });
 
+router.get('/properties/:propertyId/public', async (req, res) => {
+  try {
+    const { propertyId } = req.params;
+    const property = await prisma.property.findUnique({
+      where: { id: propertyId },
+      include: {
+        applications: true
+      }
+    });
+
+    if (!property) {
+      return res.status(404).json({ error: 'Property not found' });
+    }
+
+    console.log('Public property response:', JSON.stringify(property, null, 2));
+    res.json(property);
+  } catch (error) {
+    console.error('Error fetching public property:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 export default router;

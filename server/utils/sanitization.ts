@@ -13,6 +13,7 @@ export function sanitizePropertyData(data: PropertyCreateData): PropertyCreateDa
     propertyType: sanitizeInput(data.propertyType),
     style: sanitizeInput(data.style),
     floorNumber: data.floorNumber ? validateNumber(data.floorNumber, 0) : undefined,
+    unitNumber: data.unitNumber ? sanitizeInput(data.unitNumber) : undefined,
     availableDate: new Date(data.availableDate),
     totalSquareFeet: data.totalSquareFeet ? validateNumber(data.totalSquareFeet, 0) : undefined,
     bedrooms: validateNumber(data.bedrooms, 0),

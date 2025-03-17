@@ -25,6 +25,7 @@ export interface PropertyData {
   propertyType: string;
   style: string;
   floorNumber?: number;
+  unitNumber?: string;
   availableDate: string;
   totalSquareFeet?: number;
   bedrooms: number;
@@ -59,6 +60,7 @@ export interface PropertyResponse {
   propertyType: string;
   style: string;
   floorNumber?: number;
+  unitNumber?: string;
   availableDate: string;
   postedDate: string;
   totalSquareFeet?: number;

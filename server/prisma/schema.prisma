@@ -107,6 +107,7 @@ model Property {
   propertyType    String
   style           String
   floorNumber     Int?
+  unitNumber      String?
   availableDate   DateTime
   postedDate      DateTime         @default(now())
   totalSquareFeet Float?

@@ -10,6 +10,7 @@ export type PropertyCreateData = {
   propertyType: string;
   style: string;
   floorNumber?: number;
+  unitNumber?: string;
   availableDate: Date;
   totalSquareFeet?: number;
   bedrooms: number;
@@ -39,6 +40,7 @@ export interface UpdatePropertyPayload {
   propertyType?: string;
   style?: string;
   floorNumber?: number;
+  unitNumber?: string;
   availableDate?: Date;
   totalSquareFeet?: number;
   bedrooms?: number;

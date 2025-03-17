@@ -34,6 +34,7 @@ export default function AddPropertyPage() {
     propertyType: 'House',
     style: 'Detached',
     floorNumber: undefined,
+    unitNumber: '',
     availableDate: new Date().toISOString().split('T')[0] + 'T00:00:00.000Z',
     totalSquareFeet: undefined,
     bedrooms: 1,
@@ -149,6 +150,11 @@ export default function AddPropertyPage() {
     setLoading(true);
     setError(null);
 
+    // Debug logging
+    console.log('Form submission - Property Type:', formData.propertyType);
+    console.log('Form submission - Unit Number:', formData.unitNumber);
+    console.log('Full form data:', formData);
+
     // Validate address fields
     if (!formData.address?.trim()) {
       setError('Street address is required');
@@ -162,8 +168,52 @@ export default function AddPropertyPage() {
       return;
     }
 
+    // Validate unit number for apartments and condos
+    if (['Apartment', 'Condo'].includes(formData.propertyType)) {
+      const unitNumber = formData.unitNumber?.trim();
+      console.log('Validating unit number:', unitNumber);
+      
+      if (!unitNumber) {
+        console.log('Unit number validation failed - empty or undefined');
+        setError('Unit number is required for apartments and condos');
+        setLoading(false);
+        return;
+      }
+
+      // Create a new object to ensure we're not mutating the original state
+      const updatedFormData = {
+        ...formData,
+        unitNumber: unitNumber
+      };
+      console.log('Updated form data:', updatedFormData);
+
+      try {
+        console.log('Sending request with data:', updatedFormData);
+        const { data } = await apiService.landlord.addProperty(updatedFormData);
+        const propertyId = data.id;
+
+        // Then, if there are photos, upload them
+        if (photos.length > 0) {
+          const formData = new FormData();
+          photos.forEach(photo => {
+            formData.append('photos', photo);
+          });
+          
+          await apiService.landlord.uploadPropertyPhotos(propertyId, formData);
+        }
+
+        router.push('/properties');
+      } catch (err: any) {
+        console.error('Error creating property:', err.response?.data || err);
+        setError(err.response?.data?.error || err.message || 'Failed to create property');
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
     try {
-      // First, create the property
+      // For non-apartment/condo properties
       const { data } = await apiService.landlord.addProperty(formData);
       const propertyId = data.id;
 
@@ -188,6 +238,17 @@ export default function AddPropertyPage() {
 
   return (
     <div className="container mx-auto px-4 py-8">
+      <style jsx global>{`
+        /* Remove spinners from number inputs */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+          -webkit-appearance: none;
+          margin: 0;
+        }
+        input[type=number] {
+          -moz-appearance: textfield;
+        }
+      `}</style>
       <div className="max-w-4xl mx-auto">
         <div className="flex justify-between items-center mb-8">
           <h1 className="text-3xl font-bold text-gray-900">Add New Property</h1>
@@ -336,7 +397,39 @@ export default function AddPropertyPage() {
                     <select
                       required
                       value={formData.propertyType}
-                      onChange={e => setFormData(prev => ({ ...prev, propertyType: e.target.value }))}
+                      onChange={e => {
+                        const newType = e.target.value;
+                        console.log('Property type changing to:', newType);
+                        setFormData(prev => {
+                          const newData = {
+                            ...prev,
+                            propertyType: newType,
+                          };
+                          
+                          if (['Apartment', 'Condo'].includes(newType)) {
+                            // Keep existing values if switching between Apartment and Condo
+                            if (['Apartment', 'Condo'].includes(prev.propertyType)) {
+                              console.log('Keeping existing unit number:', prev.unitNumber);
+                              return newData;
+                            }
+                            // Initialize values for new Apartment/Condo selection
+                            console.log('Initializing new unit number');
+                            return {
+                              ...newData,
+                              floorNumber: 0,
+                              unitNumber: '',
+                            };
+                          } else {
+                            // Reset values when switching to non-Apartment/Condo
+                            console.log('Resetting unit number');
+                            return {
+                              ...newData,
+                              floorNumber: undefined,
+                              unitNumber: '',
+                            };
+                          }
+                        });
+                      }}
                       className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
                     >
                       {PROPERTY_TYPES.map(type => (
@@ -346,21 +439,59 @@ export default function AddPropertyPage() {
                   </div>
                 </div>
                 {(formData.propertyType === 'Apartment' || formData.propertyType === 'Condo') && (
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Floor Number</label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <Building className="h-5 w-5 text-gray-400" />
+                  <>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Floor Number</label>
+                      <div className="relative">
+                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                          <Building className="h-5 w-5 text-gray-400" />
+                        </div>
+                        <input
+                          type="number"
+                          required
+                          min="0"
+                          value={formData.floorNumber || ''}
+                          onChange={e => {
+                            const value = Number(e.target.value);
+                            if (value >= 0) {
+                              setFormData(prev => ({ ...prev, floorNumber: value }));
+                            }
+                          }}
+                          className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+                        />
                       </div>
-                      <input
-                        type="number"
-                        required
-                        value={formData.floorNumber || ''}
-                        onChange={e => setFormData(prev => ({ ...prev, floorNumber: Number(e.target.value) }))}
-                        className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
-                      />
                     </div>
-                  </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Unit Number <span className="text-red-500">*</span>
+                      </label>
+                      <div className="relative">
+                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                          <Building className="h-5 w-5 text-gray-400" />
+                        </div>
+                        <input
+                          type="text"
+                          required
+                          value={formData.unitNumber}
+                          onChange={e => {
+                            const value = e.target.value;
+                            console.log('Unit number changed to:', value);
+                            setFormData(prev => ({ ...prev, unitNumber: value }));
+                          }}
+                          onBlur={e => {
+                            const value = e.target.value.trim();
+                            if (value === '') {
+                              setError('Unit number cannot be empty');
+                              return;
+                            }
+                            setFormData(prev => ({ ...prev, unitNumber: value }));
+                          }}
+                          className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+                          placeholder="Enter unit number"
+                        />
+                      </div>
+                    </div>
+                  </>
                 )}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Available Date</label>
@@ -388,8 +519,15 @@ export default function AddPropertyPage() {
                     </div>
                     <input
                       type="number"
+                      required
+                      min="0"
                       value={formData.totalSquareFeet || ''}
-                      onChange={e => setFormData(prev => ({ ...prev, totalSquareFeet: Number(e.target.value) }))}
+                      onChange={e => {
+                        const value = Number(e.target.value);
+                        if (value >= 0) {
+                          setFormData(prev => ({ ...prev, totalSquareFeet: value }));
+                        }
+                      }}
                       className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
                     />
                   </div>
@@ -445,7 +583,12 @@ export default function AddPropertyPage() {
                       required
                       min="0"
                       value={formData.bedrooms}
-                      onChange={e => setFormData(prev => ({ ...prev, bedrooms: Number(e.target.value) }))}
+                      onChange={e => {
+                        const value = Number(e.target.value);
+                        if (value >= 1) {
+                          setFormData(prev => ({ ...prev, bedrooms: value }));
+                        }
+                      }}
                       className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
                     />
                   </div>
@@ -459,12 +602,12 @@ export default function AddPropertyPage() {
                     <input
                       type="number"
                       required
-                      min="0"
+                      min="0.5"
                       step="0.5"
                       value={formData.bathrooms}
                       onChange={e => {
                         const value = Number(e.target.value);
-                        if (value % 0.5 === 0) {
+                        if (value >= 0.5 && value % 0.5 === 0) {
                           setFormData(prev => ({ ...prev, bathrooms: value }));
                         }
                       }}
@@ -536,7 +679,12 @@ export default function AddPropertyPage() {
                           required
                           min="1"
                           value={formData.parkingSpaces || ''}
-                          onChange={e => setFormData(prev => ({ ...prev, parkingSpaces: Number(e.target.value) }))}
+                          onChange={e => {
+                            const value = Number(e.target.value);
+                            if (value >= 1) {
+                              setFormData(prev => ({ ...prev, parkingSpaces: value }));
+                            }
+                          }}
                           className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent"
                         />
                       </div>
