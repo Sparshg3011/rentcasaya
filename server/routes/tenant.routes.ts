@@ -531,10 +531,10 @@ router.get('/properties/:propertyId/public', async (req, res) => {
     }
 
     console.log('Public property response:', JSON.stringify(property, null, 2));
-    res.json(property);
+    return res.json(property);
   } catch (error) {
     console.error('Error fetching public property:', error);
-    res.status(500).json({ error: 'Internal server error' });
+    return res.status(500).json({ error: 'Internal server error' });
   }
 });
 
