@@ -223,7 +223,7 @@ function LoginContent() {
 
   if (isForgotPassword) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-4 bg-gray-50">
+      <div className="flex items-center justify-center px-4 py-4">
         <div className="w-full max-w-[400px] bg-white p-8 rounded-3xl shadow-sm">
           {/* Header */}
           <div className="text-center mb-8">
@@ -343,7 +343,7 @@ function LoginContent() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 bg-gray-50">
+    <div className="flex items-center justify-center px-4 py-4">
       <div className="w-full max-w-[400px] bg-white p-8 rounded-3xl shadow-sm">
         {/* Header */}
         <div className="text-center mb-8">

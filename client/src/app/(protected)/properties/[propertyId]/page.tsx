@@ -356,10 +356,10 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header Section */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-4 sm:pt-8">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-4">
         <Link 
           href="/properties" 
-          className="inline-flex items-center text-blue-600 hover:text-blue-700 mb-6"
+          className="inline-flex items-center text-blue-600 hover:text-blue-700 mb-5"
         >
           <ArrowLeft className="w-4 h-4 mr-2" />
           Back to Properties
@@ -390,7 +390,7 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
             )}
           </div>
           
-          <h1 className="text-2xl sm:text-4xl font-semibold">{property.address}</h1>
+          <h1 className="text-2xl sm:text-4xl font-semibold mt-1">{property.address}</h1>
           
           <div className="flex flex-col sm:flex-row sm:justify-between">
             <div className="flex flex-wrap items-center gap-4 text-gray-600 text-sm sm:text-base">

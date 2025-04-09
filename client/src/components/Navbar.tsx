@@ -99,11 +99,11 @@ export default function Navbar() {
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-sm shadow-sm">
-      <div className="px-4 py-4 flex items-center max-w-7xl mx-auto relative">
+      <div className="px-4 py-3 flex items-center max-w-7xl mx-auto relative">
         {/* Logo */}
         <div className="w-[180px]">
           <Link href="/" className="flex items-center gap-2">
-            <img src="/logo-casaya.png" alt="CasaYa Logo" className="h-8 w-auto" />
+            <img src="/logo-casaya.png" alt="CasaYa Logo" className="h-7 w-auto" />
             <span className="text-2xl font-semibold">CasaYa</span>
           </Link>
         </div>

@@ -237,7 +237,7 @@ export default function AddPropertyPage() {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6">
       <style jsx global>{`
         /* Remove spinners from number inputs */
         input[type=number]::-webkit-inner-spin-button,
@@ -250,7 +250,7 @@ export default function AddPropertyPage() {
         }
       `}</style>
       <div className="max-w-4xl mx-auto">
-        <div className="flex justify-between items-center mb-8">
+        <div className="flex justify-between items-center mb-8 pt-2">
           <h1 className="text-3xl font-bold text-gray-900">Add New Property</h1>
           <button
             onClick={() => router.back()}

@@ -62,7 +62,7 @@ export default function FavoritesPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="flex items-center justify-center h-[calc(100vh-64px)]">
         <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
       </div>
     );
@@ -70,7 +70,7 @@ export default function FavoritesPage() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center">
+      <div className="flex flex-col items-center justify-center h-[calc(100vh-64px)]">
         <h1 className="text-2xl font-semibold text-gray-800 mb-4">Error Loading Favorites</h1>
         <p className="text-gray-600">{error}</p>
       </div>
@@ -78,18 +78,18 @@ export default function FavoritesPage() {
   }
 
   return (
-    <div className="container mx-auto py-8 px-4">
+    <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6">
       {/* Back Button */}
       <Link 
         href="/properties" 
-        className="inline-flex items-center text-blue-600 hover:text-blue-700 mb-6"
+        className="inline-flex items-center text-blue-600 hover:text-blue-700 mb-5"
       >
         <ArrowLeft className="w-4 h-4 mr-2" />
         Back to Properties
       </Link>
 
       {/* Header */}
-      <div className="mb-8">
+      <div className="mb-8 mt-1">
         <h1 className="text-3xl font-bold">My Favorite Properties</h1>
         <p className="text-gray-600 mt-2">
           {favorites.length} {favorites.length === 1 ? 'property' : 'properties'} saved
