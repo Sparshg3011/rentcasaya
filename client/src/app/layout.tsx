@@ -12,7 +12,7 @@ const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
   title: 'CasaYa',
-  description: 'Find your perfect home',
+  description: 'Automated, end‑to‑end rental platform in Ontario—verify tenants with credit, income & background checks, streamline lease signing & rent collection.',
   icons: {
     icon: [
       { url: '/logo-casaya.png', sizes: '16x16', type: 'image/png' },
