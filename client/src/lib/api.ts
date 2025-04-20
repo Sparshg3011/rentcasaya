@@ -418,16 +418,7 @@ const landlords = {
     api.get<LandlordProfile>('/api/landlord/profile'),
   updateProfile: (data: any) => 
     api.put('/api/landlord/profile', data),
-  updateBankInfo: (data: {
-    bankName?: string | null;
-    accountNumber?: string | null;
-    routingNumber?: string | null;
-    accountName?: string | null;
-    eTransferEmail?: string | null;
-    eTransferPhone?: string | null;
-    preferredPaymentMethod?: string | null;
-  }) => 
-    api.put('/api/landlord/bank-info', data),
+
   uploadProfileImage: (formData: FormData) => 
     api.post('/api/landlord/profile-image', formData, {
       headers: { 'Content-Type': 'multipart/form-data' }

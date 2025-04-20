@@ -246,6 +246,7 @@ export async function updateLandlordProfile(supabaseId: string, data: UpdateLand
     ...(data.phone && { phone: data.phone }),
     ...(data.companyName && { companyName: data.companyName }),
     ...(data.businessAddress && { businessAddress: data.businessAddress }),
+    ...(data.taxId && { taxId: data.taxId }),
     ...(data.bio && { bio: data.bio }),
     ...(data.yearsOfExperience && { yearsOfExperience: data.yearsOfExperience }),
     // Social links
@@ -253,6 +254,14 @@ export async function updateLandlordProfile(supabaseId: string, data: UpdateLand
     ...(socialLinks.facebook !== undefined && { facebookUrl: socialLinks.facebook }),
     ...(socialLinks.instagram !== undefined && { instagramUrl: socialLinks.instagram }),
     ...(socialLinks.website !== undefined && { websiteUrl: socialLinks.website }),
+    // Bank information
+    ...(data.bankName && { bankName: data.bankName }),
+    ...(data.accountNumber && { accountNumber: data.accountNumber }),
+    ...(data.routingNumber && { routingNumber: data.routingNumber }),
+    ...(data.accountName && { accountName: data.accountName }),
+    ...(data.eTransferEmail && { eTransferEmail: data.eTransferEmail }),
+    ...(data.eTransferPhone && { eTransferPhone: data.eTransferPhone }),
+    ...(data.preferredPaymentMethod && { preferredPaymentMethod: data.preferredPaymentMethod }),
     updatedAt: new Date()
   };
 
@@ -283,9 +292,20 @@ export async function updateLandlordProfile(supabaseId: string, data: UpdateLand
           businessAddress: updatedLandlord.businessAddress,
           taxId: updatedLandlord.taxId,
         },
-        bio: updatedLandlord.bio,
-        yearsOfExperience: updatedLandlord.yearsOfExperience,
-      },
+        bankInfo: {
+          bankName: updatedLandlord.bankName,
+          accountNumber: updatedLandlord.accountNumber,
+          routingNumber: updatedLandlord.routingNumber,
+          accountName: updatedLandlord.accountName,
+          eTransferEmail: updatedLandlord.eTransferEmail,
+          eTransferPhone: updatedLandlord.eTransferPhone,
+          preferredPaymentMethod: updatedLandlord.preferredPaymentMethod,
+        },
+        profile: {
+          bio: updatedLandlord.bio,
+          yearsOfExperience: updatedLandlord.yearsOfExperience,
+        }
+      }
     };
   } catch (error) {
     throw error;

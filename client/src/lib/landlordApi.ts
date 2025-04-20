@@ -162,7 +162,6 @@ const landlordApi = {
   // Profile
   getProfile: () => api.get('/api/landlord/profile'),
   updateProfile: (data: LandlordProfileData) => api.put('/api/landlord/profile', data),
-  updateBankInfo: (data: LandlordBankInfoData) => api.put('/api/landlord/bank-info', data),
   uploadProfileImage: (formData: FormData) => api.post('/api/landlord/profile-image', formData),
   deleteProfileImage: () => api.delete('/api/landlord/profile-image'),
   

@@ -109,7 +109,6 @@ The server will start on `http://localhost:4000` (or your specified PORT).
 - POST `/api/landlord/login` - Landlord login
 - GET `/api/landlord/profile` - Get landlord profile
 - PUT `/api/landlord/profile` - Update landlord profile
-- PUT `/api/landlord/bank-info` - Update bank information
 - POST `/api/landlord/profile-image` - Upload profile image
 - DELETE `/api/landlord/profile-image` - Delete profile image
 
@@ -118,7 +117,6 @@ The server will start on `http://localhost:4000` (or your specified PORT).
 - POST `/api/tenant/login` - Tenant login
 - GET `/api/tenant/profile` - Get tenant profile
 - PUT `/api/tenant/profile` - Update tenant profile
-- PUT `/api/tenant/bank-info` - Update bank information
 - POST `/api/tenant/profile-image` - Upload profile image
 - DELETE `/api/tenant/profile-image` - Delete profile image
 - GET `/api/tenant/properties` - Get available properties for rent

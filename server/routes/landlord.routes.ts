@@ -37,7 +37,6 @@ const profileImageUpload = multer({
     fileSize: 5 * 1024 * 1024 // 5MB limit for profile images
   }}).single('image');
 
-// Update the interfaces at the top of the file
 interface PropertyData {
   id: string;
   landlordId: string;
@@ -51,13 +50,9 @@ interface ApplicationWithProperty {
   Property: PropertyData;
 }
 
-interface ApplicationData {
-  id: string;
-  propertyId: string;
-  landlordId: string;
-  tenantId: string;
-  Property: PropertyData | null;
-}
+// -------------------------------------------------------------------------------------------------
+// Auth Routes
+// -------------------------------------------------------------------------------------------------
 
 router.post('/signup', async (req, res) => {
   try {
@@ -148,6 +143,10 @@ router.post('/auth/logout', authenticateToken, async (req, res) => {
   }
 });
 
+// -------------------------------------------------------------------------------------------------
+// Profile Routes
+// -------------------------------------------------------------------------------------------------
+
 router.get('/profile', authenticateToken, async (req, res) => {
   try {
     const supabaseId = req.header('x-supabase-id');
@@ -160,227 +159,13 @@ router.get('/profile', authenticateToken, async (req, res) => {
   }
 });
 
-router.post('/properties', authenticateToken, async (req, res) => {
-  try {
-    const supabaseId = req.header('x-supabase-id');
-    if (!supabaseId) throw new Error('Missing Supabase ID');
-
-    const propertyData = {
-      // Set default values for boolean fields
-      hasParking: false,
-      hasMicrowave: false,
-      hasRefrigerator: false,
-      isPetFriendly: false,
-      // Spread the rest of the data
-      ...req.body
-    };
-    
-    // Validate required fields (removing the boolean fields)
-    const requiredFields = [
-      'address', 'city', 'state', 'postalCode', 'country',
-      'price', 'propertyType', 'style', 'availableDate',
-      'bedrooms', 'bathrooms', 'heatingAndAC', 'laundryType'
-    ];
-
-    const missingFields = requiredFields.filter(field => !propertyData[field]);
-    if (missingFields.length > 0) {
-      throw new Error(`Missing required fields: ${missingFields.join(', ')}`);
-    }
-
-    // Additional validation for specific property types
-    if (['Apartment', 'Condo'].includes(propertyData.propertyType)) {
-      if (!propertyData.floorNumber) {
-        throw new Error('Floor number is required for apartments and condos');
-      }
-      if (!propertyData.unitNumber?.trim()) {
-        throw new Error('Unit number is required for apartments and condos');
-      }
-    }
-
-    // Only validate parking spaces if hasParking is true
-    if (propertyData.hasParking && !propertyData.parkingSpaces) {
-      throw new Error('Number of parking spaces is required when parking is available');
-    }
-
-    // Convert date string to Date object
-    propertyData.availableDate = new Date(propertyData.availableDate);
-
-    const result = await addProperty(supabaseId, propertyData);
-    res.status(201).json(result);
-  } catch (err: any) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
-router.put('/properties/:propertyId', authenticateToken, async (req, res) => {
-  try {
-    const supabaseId = req.header('x-supabase-id');
-    if (!supabaseId) throw new Error('Missing Supabase ID');
-
-    const { propertyId } = req.params;
-    if (!propertyId) throw new Error('Missing property ID');
-
-    const propertyData = req.body;
-    if (Object.keys(propertyData).length === 0) {
-      throw new Error('No update data provided');
-    }
-
-    // Convert date string to Date object if provided
-    if (propertyData.availableDate) {
-      propertyData.availableDate = new Date(propertyData.availableDate);
-    }
-
-    // Validate parking spaces if parking status is being updated
-    if (propertyData.hasParking !== undefined && propertyData.hasParking && !propertyData.parkingSpaces) {
-      throw new Error('Number of parking spaces is required when parking is available');
-    }
-
-    // Validate floor number for apartments and condos if property type is being updated
-    if (propertyData.propertyType && ['Apartment', 'Condo'].includes(propertyData.propertyType) && 
-        !propertyData.floorNumber) {
-      throw new Error('Floor number is required for apartments and condos');
-    }
-
-    const result = await updateProperty(supabaseId, propertyId, propertyData);
-    res.status(200).json(result);
-  } catch (err: any) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
-router.get('/properties', authenticateToken, async (req, res) => {
-  try {
-    const supabaseId = req.header('x-supabase-id');
-    if (!supabaseId) throw new Error('Missing Supabase ID');
-
-    const properties = await getLandlordProperties(supabaseId);
-    res.status(200).json(properties);
-  } catch (err: any) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
-router.get('/properties/:propertyId', authenticateToken, async (req, res) => {
-  try {
-    const supabaseId = req.header('x-supabase-id');
-    if (!supabaseId) throw new Error('Missing Supabase ID');
-
-    const { propertyId } = req.params;
-    if (!propertyId) throw new Error('Missing property ID');
-    
-    const property = await getLandlordProperty(supabaseId, propertyId);
-    res.status(200).json(property);
-  } catch (err: any) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
-router.get('/properties/:propertyId/applications', authenticateToken, async (req, res) => {
-  try {
-    const supabaseId = req.header('x-supabase-id');
-    if (!supabaseId) {
-      return res.status(400).json({ error: 'Missing Supabase ID' });
-    }
-
-    const { propertyId } = req.params;
-    if (!propertyId) {
-      return res.status(400).json({ error: 'Missing property ID' });
-    }
-
-    const result = await getPropertyApplications(supabaseId, propertyId);
-    return res.status(200).json(result);
-  } catch (err: any) {
-    return res.status(400).json({ error: err.message });
-  }
-});
-
-router.put('/properties/:propertyId/applications/:applicationId/status', authenticateToken, async (req, res) => {
-  try {
-    console.log('Starting application status update...');
-    console.log('Request params:', { propertyId: req.params.propertyId, applicationId: req.params.applicationId });
-    console.log('Request body:', req.body);
-    
-    const { propertyId, applicationId } = req.params;
-    const { status } = req.body;
-    const supabaseId = req.header('x-supabase-id');
-    
-    console.log('Extracted data:', { supabaseId, propertyId, applicationId, status });
-    
-    if (!supabaseId) {
-      console.log('Missing Supabase ID');
-      return res.status(400).json({ 
-        error: 'Missing Supabase ID',
-        details: 'The x-supabase-id header is required'
-      });
-    }
-
-    if (!status || !['Approved', 'Rejected', 'Pending'].includes(status)) {
-      console.log('Invalid status:', status);
-      return res.status(400).json({ 
-        error: 'Invalid status value',
-        validValues: ['Approved', 'Rejected', 'Pending']
-      });
-    }
-
-    const result = await updateApplicationStatus(supabaseId, propertyId, applicationId, status);
-    
-    console.log('Application status updated successfully:', result);
-    return res.status(200).json(result);
-
-  } catch (err: any) {
-    console.error('Unexpected error in application status update:', err);
-    return res.status(500).json({ 
-      error: 'Internal server error',
-      details: err.message,
-      stack: process.env.NODE_ENV === 'development' ? err.stack : undefined
-    });
-  }
-});
-
 router.put('/profile', authenticateToken, async (req, res) => {
   try {
     const supabaseId = req.header('x-supabase-id');
-    if (!supabaseId) {
-      throw new Error('Missing Supabase ID');
-    }
+    if (!supabaseId) { throw new Error('Missing Supabase ID');}
 
     const result = await updateLandlordProfile(supabaseId, req.body);
 
-    res.status(200).json(result);
-  } catch (err: any) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
-router.put('/bank-info', authenticateToken, async (req, res) => {
-  try {
-    const supabaseId = req.header('x-supabase-id');
-    if (!supabaseId) throw new Error('Missing Supabase ID');
-
-    const { 
-      bankName, 
-      accountNumber, 
-      routingNumber, 
-      accountName,
-      eTransferEmail,
-      eTransferPhone,
-      preferredPaymentMethod 
-    } = req.body;
-
-    // Validate based on preferred payment method
-    if (preferredPaymentMethod === 'directDeposit') {
-      if (!bankName || !accountNumber || !routingNumber || !accountName) {
-        throw new Error('All direct deposit fields are required');
-      }
-    } else if (preferredPaymentMethod === 'eTransfer') {
-      if (!eTransferEmail && !eTransferPhone) {
-        throw new Error('Either e-transfer email or phone is required');
-      }
-    } else {
-      throw new Error('Invalid payment method');
-    }
-
-    const result = await updateLandlordBankInfo(supabaseId, req.body);
     res.status(200).json(result);
   } catch (err: any) {
     res.status(400).json({ error: err.message });
@@ -445,6 +230,63 @@ router.delete('/profile-image',
     }
 });
 
+// -------------------------------------------------------------------------------------------------
+// Property Routes
+// -------------------------------------------------------------------------------------------------
+
+// Add Property and Property Photos
+router.post('/properties', authenticateToken, async (req, res) => {
+  try {
+    const supabaseId = req.header('x-supabase-id');
+    if (!supabaseId) throw new Error('Missing Supabase ID');
+
+    const propertyData = {
+      // Set default values for boolean fields
+      hasParking: false,
+      hasMicrowave: false,
+      hasRefrigerator: false,
+      isPetFriendly: false,
+      // Spread the rest of the data
+      ...req.body
+    };
+    
+    // Validate required fields (removing the boolean fields)
+    const requiredFields = [
+      'address', 'city', 'state', 'postalCode', 'country',
+      'price', 'propertyType', 'style', 'availableDate',
+      'bedrooms', 'bathrooms', 'heatingAndAC', 'laundryType'
+    ];
+
+    const missingFields = requiredFields.filter(field => !propertyData[field]);
+    if (missingFields.length > 0) {
+      throw new Error(`Missing required fields: ${missingFields.join(', ')}`);
+    }
+
+    // Additional validation for specific property types
+    if (['Apartment', 'Condo'].includes(propertyData.propertyType)) {
+      if (!propertyData.floorNumber) {
+        throw new Error('Floor number is required for apartments and condos');
+      }
+      if (!propertyData.unitNumber?.trim()) {
+        throw new Error('Unit number is required for apartments and condos');
+      }
+    }
+
+    // Only validate parking spaces if hasParking is true
+    if (propertyData.hasParking && !propertyData.parkingSpaces) {
+      throw new Error('Number of parking spaces is required when parking is available');
+    }
+
+    // Convert date string to Date object
+    propertyData.availableDate = new Date(propertyData.availableDate);
+
+    const result = await addProperty(supabaseId, propertyData);
+    res.status(201).json(result);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
 router.post('/properties/:propertyId/photos',
   authenticateToken,
   (req, res, next) => {
@@ -503,6 +345,7 @@ router.post('/properties/:propertyId/photos',
   }
 );
 
+// Delete Property
 router.delete('/properties/:propertyId', authenticateToken, async (req, res) => {
   try {
     const supabaseId = req.header('x-supabase-id');
@@ -518,6 +361,7 @@ router.delete('/properties/:propertyId', authenticateToken, async (req, res) => 
   }
 });
 
+// Update Property Lease Status
 router.put('/properties/:propertyId/lease', authenticateToken, async (req, res) => {
   try {
     const supabaseId = req.header('x-supabase-id');
@@ -536,6 +380,139 @@ router.put('/properties/:propertyId/lease', authenticateToken, async (req, res) 
     res.status(400).json({ error: err.message });
   }
 });
+
+// Update Property
+router.put('/properties/:propertyId', authenticateToken, async (req, res) => {
+  try {
+    const supabaseId = req.header('x-supabase-id');
+    if (!supabaseId) throw new Error('Missing Supabase ID');
+
+    const { propertyId } = req.params;
+    if (!propertyId) throw new Error('Missing property ID');
+
+    const propertyData = req.body;
+    if (Object.keys(propertyData).length === 0) {
+      throw new Error('No update data provided');
+    }
+
+    // Convert date string to Date object if provided
+    if (propertyData.availableDate) {
+      propertyData.availableDate = new Date(propertyData.availableDate);
+    }
+
+    // Validate parking spaces if parking status is being updated
+    if (propertyData.hasParking !== undefined && propertyData.hasParking && !propertyData.parkingSpaces) {
+      throw new Error('Number of parking spaces is required when parking is available');
+    }
+
+    // Validate floor number for apartments and condos if property type is being updated
+    if (propertyData.propertyType && ['Apartment', 'Condo'].includes(propertyData.propertyType) && 
+        !propertyData.floorNumber) {
+      throw new Error('Floor number is required for apartments and condos');
+    }
+
+    const result = await updateProperty(supabaseId, propertyId, propertyData);
+    res.status(200).json(result);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// Get All Properties
+router.get('/properties', authenticateToken, async (req, res) => {
+  try {
+    const supabaseId = req.header('x-supabase-id');
+    if (!supabaseId) throw new Error('Missing Supabase ID');
+
+    const properties = await getLandlordProperties(supabaseId);
+    res.status(200).json(properties);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// Get Property Details
+router.get('/properties/:propertyId', authenticateToken, async (req, res) => {
+  try {
+    const supabaseId = req.header('x-supabase-id');
+    if (!supabaseId) throw new Error('Missing Supabase ID');
+
+    const { propertyId } = req.params;
+    if (!propertyId) throw new Error('Missing property ID');
+    
+    const property = await getLandlordProperty(supabaseId, propertyId);
+    res.status(200).json(property);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// Get and Update Property Applications
+router.get('/properties/:propertyId/applications', authenticateToken, async (req, res) => {
+  try {
+    const supabaseId = req.header('x-supabase-id');
+    if (!supabaseId) {
+      return res.status(400).json({ error: 'Missing Supabase ID' });
+    }
+
+    const { propertyId } = req.params;
+    if (!propertyId) {
+      return res.status(400).json({ error: 'Missing property ID' });
+    }
+
+    const result = await getPropertyApplications(supabaseId, propertyId);
+    return res.status(200).json(result);
+  } catch (err: any) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
+router.put('/properties/:propertyId/applications/:applicationId/status', authenticateToken, async (req, res) => {
+  try {
+    console.log('Starting application status update...');
+    console.log('Request params:', { propertyId: req.params.propertyId, applicationId: req.params.applicationId });
+    console.log('Request body:', req.body);
+    
+    const { propertyId, applicationId } = req.params;
+    const { status } = req.body;
+    const supabaseId = req.header('x-supabase-id');
+    
+    console.log('Extracted data:', { supabaseId, propertyId, applicationId, status });
+    
+    if (!supabaseId) {
+      console.log('Missing Supabase ID');
+      return res.status(400).json({ 
+        error: 'Missing Supabase ID',
+        details: 'The x-supabase-id header is required'
+      });
+    }
+
+    if (!status || !['Approved', 'Rejected', 'Pending'].includes(status)) {
+      console.log('Invalid status:', status);
+      return res.status(400).json({ 
+        error: 'Invalid status value',
+        validValues: ['Approved', 'Rejected', 'Pending']
+      });
+    }
+
+    const result = await updateApplicationStatus(supabaseId, propertyId, applicationId, status);
+    
+    console.log('Application status updated successfully:', result);
+    return res.status(200).json(result);
+
+  } catch (err: any) {
+    console.error('Unexpected error in application status update:', err);
+    return res.status(500).json({ 
+      error: 'Internal server error',
+      details: err.message,
+      stack: process.env.NODE_ENV === 'development' ? err.stack : undefined
+    });
+  }
+});
+// -------------------------------------------------------------------------------------------------
+// Application Routes
+// -------------------------------------------------------------------------------------------------
+
 
 router.get('/applications/:applicationId/documents', authenticateToken, async (req, res) => {
   try {
