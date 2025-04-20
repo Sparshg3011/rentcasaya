@@ -7,7 +7,6 @@ import { swaggerSpec } from './config/swagger';
 import tenantRoutes from './routes/tenant.routes';
 import landlordRoutes from './routes/landlord.routes';
 import propertyRoutes from './routes/property.routes';
-import scoringRoutes from './routes/scoring.routes';
 import profileRoutes from './routes/profile.routes';
 
 dotenv.config();
@@ -55,7 +54,6 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.use('/api/tenant', tenantRoutes);
 app.use('/api/landlord', landlordRoutes);
 app.use('/api/properties', propertyRoutes);
-app.use('/api/scoring', scoringRoutes);
 app.use('/api/profile', profileRoutes);
 
 // Add this after your other middleware setup

@@ -436,7 +436,6 @@ export default function DashboardPage() {
 
   // Update the handleViewProfile function
   const handleViewProfile = (tenant: TenantProfile) => {
-    // Create a URL-friendly version of the tenant's name
     const tenantSlug = `${tenant.firstName}-${tenant.lastName}`.toLowerCase().replace(/\s+/g, '-');
     router.push(`/tenant/profile/${tenantSlug}`);
   };
