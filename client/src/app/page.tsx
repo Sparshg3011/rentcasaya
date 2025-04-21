@@ -7,7 +7,7 @@ import SupportedBy from '@/components/SupportedBy';
 
 export default function Home() {
   return (
-    <main className="pt-[72px]">
+    <main className="pt-[64px]">
       <Hero />
       {/* <SearchBar /> */}
       <SupportedBy />

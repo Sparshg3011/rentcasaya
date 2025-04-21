@@ -17,5 +17,5 @@ export default function ProtectedLayout({
     }
   }, [router]);
 
-  return <div className="min-h-screen bg-gray-50">{children}</div>;
+  return <div className="min-h-screen bg-gray-50 pt-16">{children}</div>;
 } 

@@ -75,7 +75,7 @@ export default function SearchBar() {
   );
 
   return (
-    <div className="max-w-6xl mx-auto px-6 -mt-8 relative z-10" ref={dropdownRef}>
+    <div className="max-w-6xl mx-auto px-6 mb-6 relative z-10" ref={dropdownRef}>
       <div className="bg-white rounded-[32px] shadow-lg p-6">
         <div className="grid grid-cols-1 md:grid-cols-[1fr_1fr_1fr_auto] gap-4 items-center">
           {/* Types Dropdown */}
