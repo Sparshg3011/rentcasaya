@@ -10,13 +10,6 @@ export function createSupabaseClient(useServiceRole: boolean = false) {
     ? process.env.SUPABASE_SERVICE_ROLE_KEY! 
     : process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
-  if (useServiceRole) {
-    console.log('Creating admin client with service role');
-    console.log('Using URL:', supabaseUrl);
-    // Log first and last few characters of the key for debugging
-    console.log('Key preview:', supabaseKey ? `${supabaseKey.substring(0, 4)}...${supabaseKey.substring(supabaseKey.length - 4)}` : 'missing');
-  }
-
   const client = createClient(
     supabaseUrl,
     supabaseKey,
@@ -44,14 +37,6 @@ export function createSupabaseClient(useServiceRole: boolean = false) {
       .then(({ error }) => {
         if (error) {
           console.error('Admin client test failed:', error);
-          console.error('Error details:', {
-            code: error.code,
-            message: error.message,
-            details: error.details,
-            hint: error.hint
-          });
-        } else {
-          console.log('Admin client test successful - database access confirmed');
         }
       });
   }

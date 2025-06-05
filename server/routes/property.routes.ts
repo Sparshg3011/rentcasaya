@@ -44,7 +44,9 @@ router.get('/:propertyId/public', async (req, res) => {
         country: true,
         price: true,
         propertyType: true,
+        style: true,
         floorNumber: true,
+        unitNumber: true,
         availableDate: true,
         totalSquareFeet: true,
         bedrooms: true,
@@ -60,6 +62,7 @@ router.get('/:propertyId/public', async (req, res) => {
         hasBasement: true,
         description: true,
         photos: true,
+        schedulingLink: true,
         landlord: {
           select: {
             firstName: true,

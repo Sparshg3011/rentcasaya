@@ -29,6 +29,7 @@ export function sanitizePropertyData(data: PropertyCreateData): PropertyCreateDa
     hasBasement: data.hasBasement ? Boolean(data.hasBasement) : undefined,
     description: data.description ? sanitizeInput(data.description) : undefined,
     photos: data.photos ? JSON.parse(JSON.stringify(data.photos)) : undefined,
+    schedulingLink: data.schedulingLink ? validateUrl(data.schedulingLink) : undefined,
   };
 }
 

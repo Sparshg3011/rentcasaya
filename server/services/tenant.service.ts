@@ -211,7 +211,7 @@ export async function getTenantProfile(supabaseId: string) {
     // Verification statuses and details
     verifications: {
       identity: tenant.identityVerified,
-      income: Boolean(tenant.verifiedIncome),
+      income: tenant.incomeVerified,
       bankAccount: tenant.bankAccountVerified,
       lastVerified: tenant.plaidVerifiedAt?.toISOString(),
     },
@@ -949,6 +949,7 @@ export async function getVerificationStatus(supabaseId: string) {
       "bankAccountVerified",
       "bankAccountVerifiedAt",
       "verifiedIncome",
+      "incomeVerified",
       "incomeVerifiedAt",
       "verifiedFirstName",
       "verifiedLastName",
@@ -977,6 +978,7 @@ export async function getVerificationStatus(supabaseId: string) {
     identityVerifiedAt: data.identityVerifiedAt,
     bankAccountVerified: Boolean(data.bankAccountVerified),
     bankAccountVerifiedAt: data.bankAccountVerifiedAt,
+    incomeVerified: Boolean(data.incomeVerified),
     verifiedIncome: data.verifiedIncome,
     incomeVerifiedAt: data.incomeVerifiedAt,
     identity: {

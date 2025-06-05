@@ -26,6 +26,7 @@ export type PropertyCreateData = {
   hasBasement?: boolean;
   description?: string;
   photos?: Prisma.InputJsonValue;
+  schedulingLink?: string;
 };
 
 export type AddPropertyPayload = PropertyCreateData;
@@ -58,4 +59,5 @@ export interface UpdatePropertyPayload {
   photos?: any;
   lat?: number;
   lng?: number;
+  schedulingLink?: string;
 } 

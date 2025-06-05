@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Bell, CheckCircle, XCircle, FileText, User, Wallet } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
@@ -46,10 +46,11 @@ type TenantProfile = {
   };
 };
 
-export default function TenantProfilePage({ params }: { params: { tenantId: string } }) {
+export default function TenantProfilePage({ params }: { params: Promise<{ tenantId: string }> }) {
   const router = useRouter();
+  const [tenantId, setTenantId] = useState<string>('');
   const [tenant, setTenant] = React.useState<TenantProfile>({
-    id: params.tenantId,
+    id: '',
     firstName: "Alberta",
     lastName: "Bobbeth Charleson",
     email: "accountholder0@example.com",
@@ -79,6 +80,15 @@ export default function TenantProfilePage({ params }: { params: { tenantId: stri
       lastCreditCheck: "Not provided"
     }
   });
+
+  useEffect(() => {
+    const loadParams = async () => {
+      const resolvedParams = await params;
+      setTenantId(resolvedParams.tenantId);
+      setTenant(prev => ({ ...prev, id: resolvedParams.tenantId }));
+    };
+    loadParams();
+  }, [params]);
 
   return (
     <div className="min-h-screen bg-gray-50 py-8">

@@ -31,8 +31,6 @@ export class EquifaxService {
       if (this.config.accessToken && this.config.tokenExpiresAt && this.config.tokenExpiresAt > new Date()) {
         return this.config.accessToken;
       }
-
-      console.log('Generating new Equifax access token...');
       
       // Get new token using client credentials flow
       const tokenResponse = await axios.post(
@@ -51,8 +49,6 @@ export class EquifaxService {
           }
         }
       );
-
-      console.log('Token response:', tokenResponse.data);
 
       if (!tokenResponse.data.access_token) {
         throw new Error('No access token received from Equifax');
@@ -91,14 +87,12 @@ export class EquifaxService {
   ): Promise<CreditScoreResponse> {
     // Use mock data if in development mode
     if (this.isDevelopment && process.env.USE_MOCK_CREDIT_SCORE === 'true') {
-      console.log('Using mock credit score data');
       return this.getMockCreditScore(ssn);
     }
 
     try {
       // Get fresh access token
       const accessToken = await this.getAccessToken();
-      console.log('Using access token:', accessToken.substring(0, 10) + '...');
 
       // Make API call
       const response = await axios.post(
@@ -123,8 +117,6 @@ export class EquifaxService {
         }
       );
 
-      console.log('Credit score response:', response.data);
-
       return {
         score: response.data.creditScore || response.data.score,
         status: response.data.status || 'Success',
@@ -132,7 +124,6 @@ export class EquifaxService {
       };
     } catch (error: any) {
       console.error('Error fetching credit score:', error);
-      console.error('Error response:', error.response?.data);
       throw new Error('Failed to fetch credit score');
     }
   }

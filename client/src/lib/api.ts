@@ -41,6 +41,7 @@ export interface PropertyData {
   hasBasement?: boolean;
   description?: string;
   photos?: string[] | null;
+  schedulingLink?: string;
   lat?: number;
   lng?: number;
 }
@@ -75,6 +76,7 @@ export interface PropertyResponse {
   hasRefrigerator: boolean;
   isPetFriendly: boolean;
   hasBasement?: boolean;
+  schedulingLink?: string;
   numApplicants: number;
   isLeased: boolean;
   landlordId?: string;
@@ -135,6 +137,7 @@ export interface VerificationStatusResponse {
   identityVerifiedAt: string | null;
   bankAccountVerified: boolean;
   bankAccountVerifiedAt: string | null;
+  incomeVerified: boolean;
   verifiedIncome: number | null;
   incomeVerifiedAt: string | null;
   identity: {
@@ -438,7 +441,7 @@ const landlords = {
   // Properties
   addProperty: (propertyData: PropertyData) => 
     api.post<PropertyResponse>('/api/landlord/properties', propertyData),
-  updateProperty: (propertyId: string, propertyData: Partial<PropertyData>) => 
+  updateProperty: (propertyId: string, propertyData: Partial<PropertyResponse>) => 
     api.put<PropertyResponse>(`/api/landlord/properties/${propertyId}`, propertyData),
   deleteProperty: (propertyId: string) => 
     api.delete(`/api/landlord/properties/${propertyId}`),

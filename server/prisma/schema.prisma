@@ -50,6 +50,7 @@ model Tenant {
   bankAccountVerifiedAt DateTime?
   bankAccounts          Json?
   verifiedIncome        Float?
+  incomeVerified        Boolean          @default(false)
   incomeVerifiedAt      DateTime?
   createdAt             DateTime         @default(now())
   updatedAt             DateTime         @updatedAt
@@ -124,6 +125,7 @@ model Property {
   hasBasement     Boolean?
   numApplicants   Int              @default(0)
   isLeased        Boolean          @default(false)
+  schedulingLink  String?
   landlordId      String?
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt

@@ -71,27 +71,6 @@ export async function countApplications(supabaseId: string, status: string) {
   });
 }
 
-export async function updatePropertyById(
-  propertyId: string,
-  landlordId: string,
-  data: UpdatePropertyPayload
-) {
-  // First verify the property belongs to this landlord
-  const property = await prisma.property.findFirst({
-    where: {
-      id: propertyId,
-      landlordId
-    }
-  });
-
-  if (!property) throw new Error('Property not found or not owned by this landlord');
-
-  return prisma.property.update({
-    where: { id: propertyId },
-    data
-  });
-}
-
 export async function deletePropertyById(propertyId: string, landlordId: string) {
   // First verify the property belongs to this landlord
   const property = await prisma.property.findFirst({

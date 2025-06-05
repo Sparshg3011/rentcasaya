@@ -2,34 +2,7 @@
 import { prisma } from './prisma';
 import { Prisma } from '@prisma/client';
 import { sanitizePropertyData } from '../utils/sanitization';
-
-type PropertyCreateData = {
-  address: string;
-  city: string;
-  state: string;
-  postalCode: string;
-  country: string;
-  price: number;
-  propertyType: string;
-  style: string;
-  floorNumber?: number;
-  unitNumber?: string;
-  availableDate: Date;
-  totalSquareFeet?: number;
-  bedrooms: number;
-  bathrooms: number;
-  roomDetails?: Prisma.InputJsonValue;
-  hasParking: boolean;
-  parkingSpaces?: number;
-  heatingAndAC: string;
-  laundryType: string;
-  hasMicrowave: boolean;
-  hasRefrigerator: boolean;
-  isPetFriendly: boolean;
-  hasBasement?: boolean;
-  description?: string;
-  photos?: Prisma.InputJsonValue;
-};
+import type { PropertyCreateData } from '../types/property.types';
 
 // Define what landlord data is safe to expose
 const safeLandlordSelect = {
@@ -151,9 +124,11 @@ export async function updatePropertyById(propertyId: string, landlordId: string,
   }
 
   // Validate floor number for apartments and condos
-  if (data.propertyType && ['Apartment', 'Condo'].includes(data.propertyType) && 
-      data.floorNumber === undefined) {
-    throw new Error('Floor number is required for apartments and condos');
+  if (data.propertyType && ['Apartment', 'Condo'].includes(data.propertyType)) {
+    // Only require floor number if the existing property doesn't have one AND it's not being provided in update
+    if (!property.floorNumber && data.floorNumber === undefined) {
+      throw new Error('Floor number is required for apartments and condos');
+    }
   }
 
   // Remove isLeased from regular updates to prevent accidental changes
@@ -172,13 +147,15 @@ export async function updatePropertyById(propertyId: string, landlordId: string,
   );
 
   // Then update it
-  return prisma.property.update({
+  const result = await prisma.property.update({
     where: {
       id: propertyId,
       landlordId,
     },
     data: updateData,
   });
+  
+  return result;
 }
 
 // Add a separate function for updating lease status

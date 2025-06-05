@@ -17,22 +17,6 @@ const configuration = new Configuration({
 
 const plaidClient = new PlaidApi(configuration);
 
-// Enhanced logging helper
-const logPlaidResponse = (functionName: string, response: any) => {
-  console.log(`\n=== Plaid API Response: ${functionName} ===`);
-  console.log(JSON.stringify(response, null, 2));
-  console.log('=====================================\n');
-};
-
-// Add debug logging helper
-const logDebug = (functionName: string, message: string, data?: any) => {
-  console.log(`\n[DEBUG] ${functionName}: ${message}`);
-  if (data) {
-    console.log(JSON.stringify(data, null, 2));
-  }
-  console.log('-----------------------------------');
-};
-
 const formatPhoneNumber = (phone: string) => {
   // Remove all non-numeric characters
   const cleaned = phone.replace(/\D/g, '');
@@ -67,7 +51,6 @@ export const initiatePlaidVerification = async (supabaseId: string) => {
     };
 
     const response = await plaidClient.linkTokenCreate(config);
-    logPlaidResponse('initiatePlaidVerification', response.data);
     return { linkToken: response.data.link_token };
   } catch (error) {
     console.error('Error creating Plaid link token:', error);
@@ -82,31 +65,19 @@ export interface PlaidVerificationResult {
 }
 
 export async function verifyTenantIdentity(tenantId: string, accessToken: string): Promise<PlaidVerificationResult> {
-  const fnName = 'verifyTenantIdentity';
   try {
-    logDebug(fnName, 'Starting identity verification for tenant:', { tenantId });
-
     const identity = await plaidClient.identityGet({
       access_token: accessToken,
     });
-    logPlaidResponse(fnName, identity.data);
 
     // Get the first owner's information
     const identityInfo = identity.data.accounts[0].owners[0];
     if (!identityInfo) {
-      logDebug(fnName, 'No identity information found');
       return {
         success: false,
         message: 'No identity information found',
       };
     }
-
-    logDebug(fnName, 'Found identity information:', {
-      names: identityInfo.names,
-      emails: identityInfo.emails,
-      phones: identityInfo.phone_numbers,
-      addresses: identityInfo.addresses
-    });
 
     // Split the full name into first and last name
     const fullName = identityInfo.names[0];
@@ -140,14 +111,10 @@ export async function verifyTenantIdentity(tenantId: string, accessToken: string
       updatedAt: new Date(),
     } as const;
 
-    logDebug(fnName, 'Updating tenant with verified identity:', updateData);
-
     await prisma.tenant.update({
       where: { supabaseId: tenantId },
       data: updateData as unknown as Prisma.TenantUpdateInput,
     });
-
-    logDebug(fnName, 'Successfully updated tenant identity verification');
 
     return {
       success: true,
@@ -163,7 +130,6 @@ export async function verifyTenantIdentity(tenantId: string, accessToken: string
       },
     };
   } catch (error) {
-    logDebug(fnName, 'Error during identity verification:', error);
     return {
       success: false,
       message: 'Failed to verify identity',
@@ -191,23 +157,13 @@ interface PlaidBankAccount {
 }
 
 export async function verifyTenantBankAccount(tenantId: string, accessToken: string): Promise<PlaidVerificationResult> {
-  const fnName = 'verifyTenantBankAccount';
   try {
-    logDebug(fnName, 'Starting bank account verification for tenant:', { tenantId });
-
     const auth = await plaidClient.authGet({
       access_token: accessToken,
     });
-    logPlaidResponse(fnName + ' - auth', auth.data);
 
     const balance = await plaidClient.accountsBalanceGet({
       access_token: accessToken,
-    });
-    logPlaidResponse(fnName + ' - balance', balance.data);
-
-    logDebug(fnName, 'Found bank accounts:', {
-      count: balance.data.accounts.length,
-      accountTypes: balance.data.accounts.map(a => a.type)
     });
 
     // Get identity information for owner's name
@@ -239,13 +195,6 @@ export async function verifyTenantBankAccount(tenantId: string, accessToken: str
         account_number_mask: authNumbers?.account?.slice(-4)
       };
 
-      logDebug(fnName, `Processing account: ${account.name}`, {
-        type: account.type,
-        subtype: account.subtype,
-        hasOwner: !!accountOwner,
-        hasAuthNumbers: !!authNumbers
-      });
-
       return accountInfo;
     });
 
@@ -262,18 +211,10 @@ export async function verifyTenantBankAccount(tenantId: string, accessToken: str
       updatedAt: new Date(),
     } as const;
 
-    logDebug(fnName, 'Updating tenant with verified bank accounts:', {
-      accountCount: bankAccounts.length,
-      verificationStatus: 'verified',
-      timestamp: updateData.bankAccountVerifiedAt
-    });
-
     await prisma.tenant.update({
       where: { supabaseId: tenantId },
       data: updateData as unknown as Prisma.TenantUpdateInput,
     });
-
-    logDebug(fnName, 'Successfully updated tenant bank account verification');
 
     return {
       success: true,
@@ -283,7 +224,6 @@ export async function verifyTenantBankAccount(tenantId: string, accessToken: str
       },
     };
   } catch (error) {
-    logDebug(fnName, 'Error during bank account verification:', error);
     return {
       success: false,
       message: 'Failed to verify bank account',
@@ -292,19 +232,11 @@ export async function verifyTenantBankAccount(tenantId: string, accessToken: str
 }
 
 export async function verifyTenantIncome(tenantId: string, accessToken: string): Promise<PlaidVerificationResult> {
-  const fnName = 'verifyTenantIncome';
   try {
-    logDebug(fnName, 'Starting income verification for tenant:', { tenantId });
-
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - 90);
     const endDate = new Date();
     
-    logDebug(fnName, 'Fetching transactions for date range:', {
-      startDate: startDate.toISOString(),
-      endDate: endDate.toISOString()
-    });
-
     const transactions = await plaidClient.transactionsGet({
       access_token: accessToken,
       start_date: startDate.toISOString().split('T')[0],
@@ -314,8 +246,6 @@ export async function verifyTenantIncome(tenantId: string, accessToken: string):
       }
     });
 
-    logPlaidResponse(fnName + ' - transactions', transactions.data);
-
     // Calculate monthly income from recurring deposits
     const deposits = transactions.data.transactions.filter(t => 
       t.amount < 0 && // Plaid uses negative for deposits
@@ -324,11 +254,6 @@ export async function verifyTenantIncome(tenantId: string, accessToken: string):
         t.category?.some(c => ['Payroll', 'Transfer', 'Deposit'].includes(c))
       )
     );
-
-    logDebug(fnName, 'Found potential income deposits:', {
-      totalDeposits: deposits.length,
-      depositAmounts: deposits.map(d => Math.abs(d.amount))
-    });
 
     let monthlyIncome = 0;
     if (deposits.length > 0) {
@@ -348,18 +273,11 @@ export async function verifyTenantIncome(tenantId: string, accessToken: string):
         return groups;
       }, {});
 
-      logDebug(fnName, 'Grouped recurring deposits:', recurringDeposits);
-
       // Find the most frequent recurring deposit amount
       let maxCount = 0;
       let likelyIncome = 0;
 
-      Object.entries(recurringDeposits).forEach(([amount, values]) => {
-        logDebug(fnName, `Analyzing deposit group: $${amount}`, {
-          frequency: values.length,
-          average: values.reduce((sum, v) => sum + v, 0) / values.length
-        });
-
+      Object.entries(recurringDeposits).forEach(([_, values]) => {
         if (values.length > maxCount) {
           maxCount = values.length;
           likelyIncome = values.reduce((sum, v) => sum + v, 0) / values.length;
@@ -369,27 +287,16 @@ export async function verifyTenantIncome(tenantId: string, accessToken: string):
       // Calculate monthly income based on frequency
       if (maxCount >= 6) {
         monthlyIncome = likelyIncome * 2.17;
-        logDebug(fnName, 'Detected bi-weekly payment pattern', {
-          baseAmount: likelyIncome,
-          monthlyEstimate: monthlyIncome
-        });
       } else if (maxCount >= 3) {
         monthlyIncome = likelyIncome;
-        logDebug(fnName, 'Detected monthly payment pattern', {
-          baseAmount: likelyIncome,
-          monthlyEstimate: monthlyIncome
-        });
       }
     }
 
     const annualIncome = monthlyIncome * 12;
-    logDebug(fnName, 'Calculated income:', {
-      monthly: monthlyIncome,
-      annual: annualIncome
-    });
 
     const updateData = {
       verifiedIncome: annualIncome,
+      incomeVerified: annualIncome > 0,
       incomeVerifiedAt: new Date(),
       income: annualIncome,
       plaidVerified: true,
@@ -401,14 +308,10 @@ export async function verifyTenantIncome(tenantId: string, accessToken: string):
       updatedAt: new Date(),
     } as const;
 
-    logDebug(fnName, 'Updating tenant with verified income:', updateData);
-
     await prisma.tenant.update({
       where: { supabaseId: tenantId },
       data: updateData as unknown as Prisma.TenantUpdateInput,
     });
-
-    logDebug(fnName, 'Successfully updated tenant income verification');
 
     return {
       success: true,
@@ -429,7 +332,6 @@ export async function verifyTenantIncome(tenantId: string, accessToken: string):
       },
     };
   } catch (error) {
-    logDebug(fnName, 'Error during income verification:', error);
     return {
       success: false,
       message: 'Failed to verify income',
@@ -447,7 +349,6 @@ export async function createPlaidLinkToken(tenantId: string): Promise<string> {
       language: 'en'
     });
 
-    logPlaidResponse('createPlaidLinkToken', response.data);
     return response.data.link_token;
   } catch (error) {
     console.error('Failed to create link token:', error);
@@ -461,7 +362,6 @@ export async function exchangePublicToken(publicToken: string): Promise<string> 
       public_token: publicToken,
     });
 
-    logPlaidResponse('exchangePublicToken', response.data);
     return response.data.access_token;
   } catch (error) {
     console.error('Failed to exchange public token:', error);
@@ -476,7 +376,6 @@ export async function createSandboxPublicToken(): Promise<string> {
       initial_products: [Products.Auth, Products.Identity, Products.Transactions]
     });
 
-    logPlaidResponse('createSandboxPublicToken', response.data);
     return response.data.public_token;
   } catch (error) {
     console.error('Failed to create sandbox public token:', error);

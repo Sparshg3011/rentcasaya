@@ -478,20 +478,7 @@ export async function getLandlordProperty(supabaseId: string, propertyId: string
 
   if (!property) throw new Error('Property not found');
 
-  return {
-    id: property.id,
-    address: property.address,
-    price: property.price,
-    photos: property.photos,
-    description: property.description,
-    bedrooms: property.bedrooms,
-    bathrooms: property.bathrooms,
-    applications: property.applications.map(a => ({
-      id: a.id,
-      status: a.status,
-      tenant: a.tenant,
-    })),
-  };
+  return property;
 }
 
 export async function getPropertyApplications(supabaseId: string, propertyId: string, status?: 'Pending' | 'Approved' | 'Rejected') {

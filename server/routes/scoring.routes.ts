@@ -16,12 +16,6 @@ interface AuthenticatedRequest extends Request {
 const router = Router();
 const equifaxService = new EquifaxService();
 
-// Debug middleware to log all requests
-router.use((req, _res, next) => {
-  console.log(`Scoring Route: ${req.method} ${req.path}`);
-  next();
-});
-
 // Middleware to verify token and get supabaseId
 const authMiddleware: RequestHandler = async (req, res, next) => {
   try {

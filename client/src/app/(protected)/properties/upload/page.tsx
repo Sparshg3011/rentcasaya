@@ -49,6 +49,7 @@ export default function AddPropertyPage() {
     isPetFriendly: false,
     hasBasement: false,
     description: '',
+    schedulingLink: '',
     lat: 0,
     lng: 0,
   });
@@ -150,11 +151,6 @@ export default function AddPropertyPage() {
     setLoading(true);
     setError(null);
 
-    // Debug logging
-    console.log('Form submission - Property Type:', formData.propertyType);
-    console.log('Form submission - Unit Number:', formData.unitNumber);
-    console.log('Full form data:', formData);
-
     // Validate address fields
     if (!formData.address?.trim()) {
       setError('Street address is required');
@@ -169,51 +165,13 @@ export default function AddPropertyPage() {
     }
 
     // Validate unit number for apartments and condos
-    if (['Apartment', 'Condo'].includes(formData.propertyType)) {
-      const unitNumber = formData.unitNumber?.trim();
-      console.log('Validating unit number:', unitNumber);
-      
-      if (!unitNumber) {
-        console.log('Unit number validation failed - empty or undefined');
-        setError('Unit number is required for apartments and condos');
-        setLoading(false);
-        return;
-      }
-
-      // Create a new object to ensure we're not mutating the original state
-      const updatedFormData = {
-        ...formData,
-        unitNumber: unitNumber
-      };
-      console.log('Updated form data:', updatedFormData);
-
-      try {
-        console.log('Sending request with data:', updatedFormData);
-        const { data } = await apiService.landlord.addProperty(updatedFormData);
-        const propertyId = data.id;
-
-        // Then, if there are photos, upload them
-        if (photos.length > 0) {
-          const formData = new FormData();
-          photos.forEach(photo => {
-            formData.append('photos', photo);
-          });
-          
-          await apiService.landlord.uploadPropertyPhotos(propertyId, formData);
-        }
-
-        router.push('/properties');
-      } catch (err: any) {
-        console.error('Error creating property:', err.response?.data || err);
-        setError(err.response?.data?.error || err.message || 'Failed to create property');
-      } finally {
-        setLoading(false);
-      }
+    if (['Apartment', 'Condo'].includes(formData.propertyType) && !formData.unitNumber?.trim()) {
+      setError('Unit number is required for apartments and condos');
+      setLoading(false);
       return;
     }
 
     try {
-      // For non-apartment/condo properties
       const { data } = await apiService.landlord.addProperty(formData);
       const propertyId = data.id;
 
@@ -229,7 +187,7 @@ export default function AddPropertyPage() {
 
       router.push('/properties');
     } catch (err: any) {
-      console.error('Error creating property:', err.response?.data || err);
+      console.error('Error creating property:', err);
       setError(err.response?.data?.error || err.message || 'Failed to create property');
     } finally {
       setLoading(false);
@@ -760,6 +718,30 @@ export default function AddPropertyPage() {
                 rows={4}
                 placeholder="Describe your property..."
               />
+            </div>
+          </section>
+
+          {/* Property Viewing Scheduling Section */}
+          <section className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+            <div className="px-6 py-4 bg-gray-50 border-b border-gray-200">
+              <h2 className="text-lg font-medium text-gray-900">Property Viewing Scheduling</h2>
+            </div>
+            <div className="p-6">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Calendly Scheduling Link (Optional)
+                </label>
+                <p className="text-sm text-gray-500 mb-2">
+                  Add your Calendly scheduling link to allow tenants to book property viewings directly
+                </p>
+                <input
+                  type="url"
+                  value={formData.schedulingLink}
+                  onChange={e => setFormData(prev => ({ ...prev, schedulingLink: e.target.value }))}
+                  className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                  placeholder="https://calendly.com/your-username/property-viewing"
+                />
+              </div>
             </div>
           </section>
 

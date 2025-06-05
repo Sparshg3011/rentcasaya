@@ -12,12 +12,6 @@ interface AuthenticatedRequest extends Request {
 
 const router = Router();
 
-// Debug middleware to log all requests
-router.use((req, _res, next) => {
-  console.log(`Profile Route: ${req.method} ${req.path}`);
-  next();
-});
-
 // Middleware to verify token and get supabaseId
 const authMiddleware: RequestHandler = async (req, res, next) => {
   console.log('Auth middleware called');

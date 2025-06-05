@@ -34,6 +34,7 @@ interface Application {
 interface ExtendedPropertyResponse extends PropertyResponse {
   applications?: Application[];
   unitNumber?: string;
+  schedulingLink?: string;
 }
 
 function ApplicationsList({ propertyId }: { propertyId: string }) {
@@ -222,37 +223,41 @@ function ShareModal({ isOpen, onClose, propertyUrl, propertyTitle }: ShareModalP
   );
 }
 
-export default function PropertyDetailPage({ params }: { params: { propertyId: string } }) {
+export default function PropertyDetailPage({ params }: { params: Promise<{ propertyId: string }> }) {
   const [property, setProperty] = useState<ExtendedPropertyResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const [showEditModal, setShowEditModal] = useState(false);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [showApplicationModal, setShowApplicationModal] = useState(false);
+  const [activeModal, setActiveModal] = useState<'edit' | 'delete' | 'apply' | 'share' | 'verify' | null>(null);
   const [hasApplied, setHasApplied] = useState(false);
   const [applicationStatus, setApplicationStatus] = useState<string | null>(null);
+  const [propertyId, setPropertyId] = useState<string>('');
   const router = useRouter();
   const { userMode, isLoading: isUserModeLoading } = useUserMode();
   const { addToFavorites, removeFromFavorites, isPropertyFavorited, loading: favoriteLoading } = useFavorites();
   const [error, setError] = useState<string | null>(null);
-  const [showShareModal, setShowShareModal] = useState(false);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isVerificationModalOpen, setIsVerificationModalOpen] = useState(false);
   const [isVerified, setIsVerified] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
-    if (!isUserModeLoading) {
+    const loadParams = async () => {
+      const resolvedParams = await params;
+      setPropertyId(resolvedParams.propertyId);
+    };
+    loadParams();
+  }, [params]);
+
+  useEffect(() => {
+    if (!isUserModeLoading && propertyId) {
       fetchProperty();
       if (userMode === 'tenant') {
         checkApplication();
         checkVerificationStatus();
       }
     }
-  }, [params.propertyId, userMode, isUserModeLoading]);
+  }, [propertyId, userMode, isUserModeLoading]);
 
   const fetchProperty = async () => {
     try {
-      const response = await apiService.properties.getPublicProperty(params.propertyId);
+      const response = await apiService.properties.getPublicProperty(propertyId);
       
       if (response.data) {
         const propertyData = response.data;
@@ -280,7 +285,7 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
 
   const checkApplication = async () => {
     try {
-      const response = await apiService.tenants.checkApplicationExists(params.propertyId);
+      const response = await apiService.tenants.checkApplicationExists(propertyId);
       setHasApplied(response.data.hasApplied);
       setApplicationStatus(response.data.application?.status || null);
     } catch (err) {
@@ -292,8 +297,12 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
     try {
       const response = await apiService.tenants.getVerificationStatus();
       console.log('Tenant verification status:', response.data); // Debug log
-      // A tenant is considered verified if they have both identity and bank account verified
-      setIsVerified(response.data.identityVerified && response.data.bankAccountVerified);
+      // A tenant is considered verified if they have identity, income, and bank account verified
+      setIsVerified(
+        response.data.identityVerified && 
+        response.data.incomeVerified && 
+        response.data.bankAccountVerified
+      );
     } catch (error) {
       console.error('Error checking verification status:', error);
     }
@@ -301,7 +310,7 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
 
   const handleDelete = async () => {
     try {
-      await apiService.landlord.deleteProperty(params.propertyId);
+      await apiService.landlord.deleteProperty(propertyId);
       router.push('/properties');
     } catch (error) {
       console.error('Error deleting property:', error);
@@ -309,7 +318,7 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
   };
 
   const handleApplicationSuccess = () => {
-    setShowApplicationModal(false);
+    setActiveModal(null);
     checkApplication();
   };
 
@@ -320,12 +329,12 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
         description: "Please verify your account with Plaid before applying.",
         variant: "destructive"
       });
-      setIsVerificationModalOpen(true);
+      setActiveModal('verify');
       return;
     }
 
     // If tenant is verified, show application modal directly
-    setIsModalOpen(true);
+    setActiveModal('apply');
   };
 
   // Add this function before the return statement
@@ -373,14 +382,14 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
             {userMode === 'landlord' && (
               <div className="flex gap-4">
                 <button
-                  onClick={() => setShowEditModal(true)}
+                  onClick={() => setActiveModal('edit')}
                   className="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
                 >
                   <Pencil className="w-4 h-4 mr-2" />
                   Edit
                 </button>
                 <button
-                  onClick={() => setShowDeleteConfirm(true)}
+                  onClick={() => setActiveModal('delete')}
                   className="inline-flex items-center px-4 py-2 border border-red-600 text-red-600 rounded-lg hover:bg-red-50 transition-colors"
                 >
                   <Trash2 className="w-4 h-4 mr-2" />
@@ -421,18 +430,19 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
         )}
         
         {/* Action Buttons Bar */}
-        <div className="grid grid-cols-4 divide-x divide-gray-200 border-x border-b border-gray-200 bg-white rounded-b-3xl">
+        <div className="grid grid-cols-5 divide-x divide-gray-200 border-x border-b border-gray-200 bg-white rounded-b-3xl">
           {/* 3D Tour Button - Coming Soon */}
           <div 
-            className="flex flex-col items-center justify-center py-4 cursor-not-allowed opacity-60"
+            className="flex flex-col items-center justify-center py-6 cursor-not-allowed opacity-50"
             title="Coming Soon!"
           >
             <svg 
-              width="24" 
-              height="24" 
+              width="20" 
+              height="20" 
               viewBox="0 0 24 24" 
-              className="stroke-gray-500 mb-2"
+              className="stroke-gray-400 mb-2"
               fill="none"
+              strokeWidth="2"
             >
               <path d="M2.23,5.4H5.16a2,2,0,0,1,2,2h0a2,2,0,0,1-1.95,2H3.21"/>
               <path d="M2.23,13.22H5.16a2,2,0,0,0,2-2h0a2,2,0,0,0-1.95-2H3.21"/>
@@ -444,19 +454,20 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
               <path d="M14,19c4.89.06,8.8-1.93,8.8-3.84"/>
               <polyline points="7.6 16.52 10.11 19.02 7.6 21.53"/>
             </svg>
-            <span className="text-gray-500 font-medium">3D Tour</span>
+            <span className="text-gray-400 font-medium text-xs text-center">3D Tour</span>
             <span className="text-xs text-gray-400 mt-1">Coming Soon!</span>
           </div>
 
-          {userMode === 'tenant' && (
+          {/* Apply Now Button - For Tenants */}
+          {userMode === 'tenant' ? (
             <button 
               onClick={handleApplyClick}
-              className="flex flex-col items-center justify-center py-4 hover:bg-gray-50 transition-colors group"
+              className="flex flex-col items-center justify-center py-6 hover:bg-gray-50 transition-colors group"
               disabled={hasApplied}
             >
               <svg 
-                width="24" 
-                height="24" 
+                width="20" 
+                height="20" 
                 viewBox="0 0 24 24" 
                 fill="none" 
                 stroke="url(#gradient)" 
@@ -475,80 +486,141 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
                 <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
                 <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
               </svg>
-              <span className={`text-transparent bg-clip-text bg-gradient-to-r from-purple-500 via-pink-500 to-red-500 font-medium ${hasApplied ? 'opacity-50' : ''}`}>
+              <span className={`text-transparent bg-clip-text bg-gradient-to-r from-purple-500 via-pink-500 to-red-500 font-medium text-xs text-center ${hasApplied ? 'opacity-50' : ''}`}>
                 {hasApplied ? (applicationStatus === 'Pending' ? 'Applied' : applicationStatus) : 'Apply Now'}
               </span>
             </button>
+          ) : (
+            /* Share Button - For Landlords in 2nd position */
+            <button 
+              className="flex flex-col items-center justify-center py-6 hover:bg-gray-50 transition-colors group"
+              onClick={() => setActiveModal('share')}
+            >
+              <Share2 className="w-5 h-5 mb-2 stroke-blue-600 group-hover:stroke-blue-700" />
+              <span className="text-blue-600 font-medium text-xs text-center group-hover:text-blue-700">Share</span>
+            </button>
           )}
 
-          {userMode === 'tenant' && (
+          {/* Schedule Viewing Button - For Tenants, or Status for Landlords */}
+          {userMode === 'tenant' ? (
+            <button 
+              onClick={() => {
+                // Check if property has a scheduling link
+                if (property.schedulingLink) {
+                  // Validate URL format
+                  try {
+                    const url = new URL(property.schedulingLink);
+                    // Open Calendly scheduling link in new tab
+                    window.open(property.schedulingLink, '_blank');
+                  } catch {
+                    toast({
+                      title: "Invalid Scheduling Link",
+                      description: "The landlord's scheduling link appears to be invalid. Please contact them directly.",
+                      variant: "destructive"
+                    });
+                  }
+                } else {
+                  toast({
+                    title: "Scheduling Not Available",
+                    description: "This landlord hasn't set up online scheduling yet. Try contacting them directly to arrange a viewing.",
+                    variant: "default"
+                  });
+                }
+              }}
+              className="flex flex-col items-center justify-center py-6 hover:bg-gray-50 transition-colors group"
+            >
+              <svg 
+                width="20" 
+                height="20" 
+                viewBox="0 0 24 24" 
+                fill="none" 
+                stroke="currentColor" 
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className={`mb-2 ${property.schedulingLink ? 'stroke-blue-600 group-hover:stroke-blue-700' : 'stroke-gray-400'}`}
+              >
+                <path d="M8 2v4" />
+                <path d="M16 2v4" />
+                <rect width="18" height="18" x="3" y="4" rx="2" />
+                <path d="M3 10h18" />
+                <path d="M8 14h.01" />
+                <path d="M12 14h.01" />
+                <path d="M16 14h.01" />
+                <path d="M8 18h.01" />
+                <path d="M12 18h.01" />
+              </svg>
+              <span className={`font-medium text-xs text-center ${property.schedulingLink ? 'text-blue-600 group-hover:text-blue-700' : 'text-gray-400'}`}>
+                Schedule Viewing
+              </span>
+            </button>
+          ) : (
+            /* Status Button - For Landlords */
+            <div className="flex flex-col items-center justify-center py-6">
+              <div className={`px-2 py-1 rounded-full text-xs font-medium mb-2 ${
+                property.applications?.some(app => app.status === 'Approved') 
+                  ? 'bg-green-100 text-green-800' 
+                  : 'bg-blue-100 text-blue-800'
+              }`}>
+                {property.applications?.some(app => app.status === 'Approved') ? 'Rented' : 'Available'}
+              </div>
+              <span className="text-gray-600 text-xs text-center">Status</span>
+            </div>
+          )}
+
+          {/* Save/Favorites Button - For Tenants, or Update for Landlords */}
+          {userMode === 'tenant' ? (
             <button 
               onClick={async () => {
-                const isFavorited = isPropertyFavorited(params.propertyId);
+                const isFavorited = isPropertyFavorited(propertyId);
                 try {
                   if (isFavorited) {
-                    await removeFromFavorites(params.propertyId);
+                    await removeFromFavorites(propertyId);
                   } else {
-                    await addToFavorites(params.propertyId);
+                    await addToFavorites(propertyId);
                   }
                 } catch (err) {
                   console.error('Error toggling favorite:', err);
                 }
               }}
               disabled={favoriteLoading}
-              className="flex flex-col items-center justify-center py-4 hover:bg-gray-50 transition-colors group"
+              className="flex flex-col items-center justify-center py-6 hover:bg-gray-50 transition-colors group"
             >
               <Heart
-                className={`w-6 h-6 mb-2 ${
-                  isPropertyFavorited(params.propertyId)
+                className={`w-5 h-5 mb-2 ${
+                  isPropertyFavorited(propertyId)
                     ? 'fill-red-500 stroke-red-500'
                     : 'stroke-blue-600 group-hover:stroke-blue-700'
                 }`}
               />
-              <span className={`font-medium ${
-                isPropertyFavorited(params.propertyId)
+              <span className={`font-medium text-xs text-center ${
+                isPropertyFavorited(propertyId)
                   ? 'text-red-500'
                   : 'text-blue-600 group-hover:text-blue-700'
               }`}>
-                {isPropertyFavorited(params.propertyId) ? 'Saved' : 'Save'}
+                {isPropertyFavorited(propertyId) ? 'Saved' : 'Save'}
               </span>
+            </button>
+          ) : (
+            /* Update Button - For Landlords */
+            <button 
+              onClick={() => setActiveModal('edit')}
+              className="flex flex-col items-center justify-center py-6 hover:bg-gray-50 transition-colors group"
+            >
+              <Pencil className="w-5 h-5 mb-2 stroke-blue-600 group-hover:stroke-blue-700" />
+              <span className="text-blue-600 font-medium text-xs text-center group-hover:text-blue-700">Update</span>
             </button>
           )}
 
-          {/* Share Button - Visible to all */}
-          <button 
-            className="flex flex-col items-center justify-center py-4 hover:bg-gray-50 transition-colors group"
-            onClick={() => setShowShareModal(true)}
-          >
-            <Share2 className="w-6 h-6 mb-2 stroke-blue-600 group-hover:stroke-blue-700" />
-            <span className="text-blue-600 font-medium group-hover:text-blue-700">Share</span>
-          </button>
-
-          {userMode === 'landlord' && (
-            <>
-              {/* Status Button - For Landlords */}
-              <button 
-                className="flex flex-col items-center justify-center py-4 hover:bg-gray-50 transition-colors group"
-              >
-                <div className={`px-3 py-1 rounded-full text-sm font-medium mb-2 ${
-                  property.applications?.some(app => app.status === 'Approved') 
-                    ? 'bg-green-100 text-green-800' 
-                    : 'bg-blue-100 text-blue-800'
-                }`}>
-                  {property.applications?.some(app => app.status === 'Approved') ? 'Rented' : 'Available'}
-                </div>
-                <span className="text-gray-600">Status</span>
-              </button>
-
-              {/* Update Details Button */}
-              <button 
-                onClick={() => setShowEditModal(true)}
-                className="flex flex-col items-center justify-center py-4 hover:bg-gray-50 transition-colors group"
-              >
-                <Pencil className="w-6 h-6 mb-2 stroke-blue-600 group-hover:stroke-blue-700" />
-                <span className="text-blue-600 font-medium group-hover:text-blue-700">Update</span>
-              </button>
-            </>
+          {/* Share Button - For Tenants (5th position) */}
+          {userMode === 'tenant' && (
+            <button 
+              className="flex flex-col items-center justify-center py-6 hover:bg-gray-50 transition-colors group"
+              onClick={() => setActiveModal('share')}
+            >
+              <Share2 className="w-5 h-5 mb-2 stroke-blue-600 group-hover:stroke-blue-700" />
+              <span className="text-blue-600 font-medium text-xs text-center group-hover:text-blue-700">Share</span>
+            </button>
           )}
         </div>
       </div>
@@ -719,54 +791,73 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
         <div className="max-w-4xl mx-auto px-6 mb-8">
           <div className="bg-white rounded-lg shadow-sm p-6">
             <h2 className="text-xl font-semibold mb-4">Applications</h2>
-            <ApplicationsList propertyId={params.propertyId} />
+            <ApplicationsList propertyId={propertyId} />
           </div>
         </div>
       )}
 
       {/* Modals */}
-      {showEditModal && userMode === 'landlord' && (
+      {activeModal === 'edit' && userMode === 'landlord' && (
         <EditPropertyModal
           property={property}
-          onClose={() => setShowEditModal(false)}
+          onClose={() => setActiveModal(null)}
           onSave={async (updatedData) => {
             try {
-              await apiService.landlord.updateProperty(params.propertyId, updatedData);
+              // Cast to the correct type for the API
+              const propertyUpdateData = updatedData as Partial<PropertyResponse>;
+              
+              const response = await apiService.landlord.updateProperty(propertyId, propertyUpdateData);
+              
               await fetchProperty();
-              setShowEditModal(false);
+              setActiveModal(null);
+              
+              // Show success message
+              toast({
+                title: "Property Updated",
+                description: "Your property has been updated successfully!",
+                variant: "default"
+              });
+              
             } catch (error) {
               console.error('Error updating property:', error);
+              
+              // Show error message
+              toast({
+                title: "Update Failed",
+                description: "Failed to update property. Please try again.",
+                variant: "destructive"
+              });
             }
           }}
         />
       )}
 
-      {showDeleteConfirm && userMode === 'landlord' && (
+      {activeModal === 'delete' && userMode === 'landlord' && (
         <DeleteConfirmModal
           onConfirm={handleDelete}
-          onCancel={() => setShowDeleteConfirm(false)}
+          onCancel={() => setActiveModal(null)}
           propertyAddress={property.address}
         />
       )}
 
       {/* Verification Modal */}
-      {isVerificationModalOpen && (
+      {activeModal === 'verify' && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-xl p-6 max-w-md w-full mx-4">
             <h3 className="text-xl font-semibold mb-4">Verification Required</h3>
             <p className="text-gray-600 mb-6">
-              To apply for properties, you need to verify your income and identity through Plaid.
-              This helps landlords make informed decisions and speeds up the application process.
+              To apply for properties and schedule viewings, you need to verify your identity, income, and bank account through Plaid.
+              This helps landlords make informed decisions and enables full access to all features.
             </p>
             <div className="space-y-4">
               <PlaidVerificationButton onSuccess={() => {
                 setIsVerified(true);
-                setIsVerificationModalOpen(false);
-                // Show application modal immediately after verification
-                setIsModalOpen(true);
+                setActiveModal(null);
+                // Show application modal immediately after verification if they were trying to apply
+                setActiveModal('apply');
               }} />
               <button
-                onClick={() => setIsVerificationModalOpen(false)}
+                onClick={() => setActiveModal(null)}
                 className="w-full py-2 text-gray-600 hover:text-gray-800"
               >
                 Cancel
@@ -778,16 +869,16 @@ export default function PropertyDetailPage({ params }: { params: { propertyId: s
 
       {/* Application Modal */}
       <PropertyApplicationModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        propertyId={params.propertyId}
+        isOpen={activeModal === 'apply'}
+        onClose={() => setActiveModal(null)}
+        propertyId={propertyId}
         onSuccess={handleApplicationSuccess}
       />
 
       {/* Add ShareModal before the closing div */}
       <ShareModal
-        isOpen={showShareModal}
-        onClose={() => setShowShareModal(false)}
+        isOpen={activeModal === 'share'}
+        onClose={() => setActiveModal(null)}
         propertyUrl={getPropertyUrl()}
         propertyTitle={property?.address || 'Property Listing'}
       />
@@ -802,6 +893,7 @@ interface EditPropertyModalProps {
 }
 
 const PROPERTY_TYPES: string[] = ['House', 'Apartment', 'Condo', 'Villa'];
+const PROPERTY_STYLES: string[] = ['Detached', 'Bungalow', '2 Storey', '3+ Storey'];
 const HEATING_AC_OPTIONS: string[] = ['Heating Only', 'AC Only', 'Both', 'None'];
 const LAUNDRY_OPTIONS: string[] = ['In-Unit', 'Shared', 'None'];
 
@@ -816,6 +908,7 @@ function EditPropertyModal({ property, onClose, onSave }: EditPropertyModalProps
     country: property.country,
     price: property.price,
     propertyType: property.propertyType,
+    style: property.style || 'Detached',
     floorNumber: property.floorNumber ?? undefined,
     unitNumber: property.unitNumber ?? undefined,
     availableDate: property.availableDate?.split('T')[0] || new Date().toISOString().split('T')[0],
@@ -831,9 +924,11 @@ function EditPropertyModal({ property, onClose, onSave }: EditPropertyModalProps
     isPetFriendly: property.isPetFriendly,
     hasBasement: property.hasBasement,
     description: property.description || '',
+    schedulingLink: property.schedulingLink || '',
   });
 
   const [autocomplete, setAutocomplete] = useState<google.maps.places.Autocomplete | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const { isLoaded } = useLoadScript({
     googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '',
     libraries,
@@ -896,20 +991,30 @@ function EditPropertyModal({ property, onClose, onSave }: EditPropertyModalProps
     setAutocomplete(autocomplete);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Add the time part to the date and ensure all number fields are properly typed
-    const updatedData = {
-      ...formData,
-      availableDate: formData.availableDate + 'T00:00:00.000Z',
-      price: Number(formData.price),
-      bedrooms: Number(formData.bedrooms),
-      bathrooms: Number(formData.bathrooms),
-      totalSquareFeet: formData.totalSquareFeet ? Number(formData.totalSquareFeet) : undefined,
-      floorNumber: formData.floorNumber ? Number(formData.floorNumber) : undefined,
-      parkingSpaces: formData.hasParking && formData.parkingSpaces ? Number(formData.parkingSpaces) : undefined
-    };
-    onSave(updatedData);
+    
+    setIsSubmitting(true);
+    
+    try {
+      // Add the time part to the date and ensure all number fields are properly typed
+      const updatedData = {
+        ...formData,
+        availableDate: formData.availableDate + 'T00:00:00.000Z',
+        price: Number(formData.price),
+        bedrooms: Number(formData.bedrooms),
+        bathrooms: Number(formData.bathrooms),
+        totalSquareFeet: formData.totalSquareFeet ? Number(formData.totalSquareFeet) : undefined,
+        floorNumber: formData.floorNumber ? Number(formData.floorNumber) : undefined,
+        parkingSpaces: formData.hasParking && formData.parkingSpaces ? Number(formData.parkingSpaces) : undefined
+      };
+      
+      await onSave(updatedData);
+    } catch (error) {
+      console.error('Error in handleSubmit:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -938,7 +1043,9 @@ function EditPropertyModal({ property, onClose, onSave }: EditPropertyModalProps
                     >
                       <input
                         type="text"
-                        defaultValue={formData.address}
+                        name="address"
+                        value={formData.address}
+                        onChange={handleChange}
                         placeholder="Enter your address"
                         className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"
                         required
@@ -1018,6 +1125,20 @@ function EditPropertyModal({ property, onClose, onSave }: EditPropertyModalProps
                   >
                     {PROPERTY_TYPES.map((type: string) => (
                       <option key={type} value={type}>{type}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Property Style</label>
+                  <select
+                    name="style"
+                    value={formData.style}
+                    onChange={handleChange}
+                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"
+                    required
+                  >
+                    {PROPERTY_STYLES.map((style: string) => (
+                      <option key={style} value={style}>{style}</option>
                     ))}
                   </select>
                 </div>
@@ -1270,19 +1391,42 @@ function EditPropertyModal({ property, onClose, onSave }: EditPropertyModalProps
               />
             </div>
 
+            {/* Scheduling Section */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-medium text-gray-900">Property Viewing Scheduling</h3>
+              <div>
+                <label className="block text-sm font-medium text-gray-700">
+                  Calendly Scheduling Link (Optional)
+                </label>
+                <p className="text-sm text-gray-500 mb-2">
+                  Add your Calendly scheduling link to allow tenants to book property viewings directly
+                </p>
+                <input
+                  type="url"
+                  name="schedulingLink"
+                  value={formData.schedulingLink || ''}
+                  onChange={handleChange}
+                  className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"
+                  placeholder="https://calendly.com/your-username/property-viewing"
+                />
+              </div>
+            </div>
+
             <div className="flex justify-end gap-4">
               <button
                 type="button"
                 onClick={onClose}
                 className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
+                disabled={isSubmitting}
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                disabled={isSubmitting}
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Save Changes
+                {isSubmitting ? 'Saving...' : 'Save Changes'}
               </button>
             </div>
           </form>

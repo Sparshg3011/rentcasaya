@@ -45,8 +45,8 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization', 'x-supabase-id']
 }));
 
-app.use(express.json({ limit: '100mb' }));
-app.use(express.urlencoded({ extended: true, limit: '100mb' }));
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 // Swagger Documentation
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
@@ -57,14 +57,6 @@ app.use('/api/landlord', landlordRoutes);
 app.use('/api/properties', propertyRoutes);
 app.use('/api/scoring', scoringRoutes);
 app.use('/api/profile', profileRoutes);
-
-// Add this after your other middleware setup
-app.use((req, _res, next) => {
-  console.log(`[${new Date().toISOString()}] ${req.method} ${req.path}`);
-  console.log('Query:', req.query);
-  console.log('Body:', req.body);
-  next();
-});
 
 // Only start the server if we're not in a serverless environment
 if (process.env.NODE_ENV !== 'production') {
