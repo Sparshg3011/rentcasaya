@@ -17,7 +17,10 @@ export async function getAllProperties() {
           supabaseId: true,
           email: true,
           verified: true,
-          profileImage: true
+          profileImage: true,
+          firstName: true,
+          lastName: true,
+          phone: true
         }
       }
     }

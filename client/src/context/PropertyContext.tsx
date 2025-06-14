@@ -31,6 +31,8 @@ interface ExtendedPropertyResponse {
   hasRefrigerator: boolean;
   isPetFriendly: boolean;
   hasBasement: boolean | null;
+  lat?: number | null;
+  lng?: number | null;
   landlord: {
     firstName: string;
     lastName: string;
@@ -114,6 +116,8 @@ export function PropertyProvider({ children }: { children: React.ReactNode }) {
           hasRefrigerator: p.hasRefrigerator,
           isPetFriendly: p.isPetFriendly,
           hasBasement: p.hasBasement,
+          lat: p.lat,
+          lng: p.lng,
           landlord: p.landlord
         }));
       } else if (response.data && typeof response.data === 'object' && 'properties' in response.data) {
@@ -143,6 +147,8 @@ export function PropertyProvider({ children }: { children: React.ReactNode }) {
           hasRefrigerator: p.hasRefrigerator,
           isPetFriendly: p.isPetFriendly,
           hasBasement: p.hasBasement,
+          lat: p.lat,
+          lng: p.lng,
           landlord: p.landlord
         }));
       }

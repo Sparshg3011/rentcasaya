@@ -406,6 +406,8 @@ export async function getAllProperties() {
     state: p.state,
     postalCode: p.postalCode,
     country: p.country,
+    lat: p.lat,
+    lng: p.lng,
     price: p.price,
     propertyType: p.propertyType,
     floorNumber: p.floorNumber,
