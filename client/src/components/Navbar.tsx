@@ -87,6 +87,7 @@ export default function Navbar() {
     if (pathname === '/') return 'Home';
     if (pathname === '/about') return 'About';
     if (pathname === '/process') return 'Process';
+    if (pathname === '/contact') return 'Contact';
     if (pathname === '/dashboard') return 'Dashboard';
     if (pathname === '/profile') return 'Profile';
     if (pathname === '/properties') return 'Properties';
@@ -115,6 +116,7 @@ export default function Navbar() {
             <Link href="/properties" className="hover:text-blue-600 transition-colors whitespace-nowrap">Properties</Link>
             <Link href="/process" className="hover:text-blue-600 transition-colors whitespace-nowrap">Process</Link>
             <Link href="/about" className="hover:text-blue-600 transition-colors whitespace-nowrap">About</Link>
+            <Link href="/contact" className="hover:text-blue-600 transition-colors whitespace-nowrap">Contact</Link>
             {isLoggedIn && (
               <Link href="/dashboard" className="hover:text-blue-600 transition-colors whitespace-nowrap">
                 Dashboard
@@ -176,6 +178,11 @@ export default function Navbar() {
                          hover:text-blue-600 flex items-center whitespace-nowrap"
                   onClick={() => setIsOpen(false)}>
                 About
+              </Link>
+              <Link href="/contact" className="px-4 py-2 hover:bg-blue-50 transition-colors text-gray-700
+                         hover:text-blue-600 flex items-center whitespace-nowrap"
+                  onClick={() => setIsOpen(false)}>
+                Contact
               </Link>
               {isLoggedIn && (
                 <>
