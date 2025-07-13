@@ -86,6 +86,7 @@ export default function Navbar() {
   const getCurrentPageName = () => {
     if (pathname === '/') return 'Home';
     if (pathname === '/about') return 'About';
+    if (pathname === '/pricing') return 'Pricing';
     if (pathname === '/process') return 'Process';
     if (pathname === '/contact') return 'Contact';
     if (pathname === '/dashboard') return 'Dashboard';
@@ -114,6 +115,7 @@ export default function Navbar() {
           <div className="flex items-center gap-8">
             <Link href="/" className="hover:text-blue-600 transition-colors whitespace-nowrap">Home</Link>
             <Link href="/properties" className="hover:text-blue-600 transition-colors whitespace-nowrap">Properties</Link>
+            <Link href="/pricing" className="hover:text-blue-600 transition-colors whitespace-nowrap">Pricing</Link>
             <Link href="/process" className="hover:text-blue-600 transition-colors whitespace-nowrap">Process</Link>
             <Link href="/about" className="hover:text-blue-600 transition-colors whitespace-nowrap">About</Link>
             <Link href="/contact" className="hover:text-blue-600 transition-colors whitespace-nowrap">Contact</Link>
@@ -168,6 +170,11 @@ export default function Navbar() {
                               hover:text-blue-600 flex items-center whitespace-nowrap"
                   onClick={() => setIsOpen(false)}>
                 Properties
+              </Link>
+              <Link href="/pricing" className="px-4 py-2 hover:bg-blue-50 transition-colors text-gray-700
+                         hover:text-blue-600 flex items-center whitespace-nowrap"
+                  onClick={() => setIsOpen(false)}>
+                Pricing
               </Link>
               <Link href="/process" className="px-4 py-2 hover:bg-blue-50 transition-colors text-gray-700
                          hover:text-blue-600 flex items-center whitespace-nowrap"
