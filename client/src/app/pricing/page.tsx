@@ -16,7 +16,7 @@ const PricingPage = () => {
         'Chat with your landlord and send maintenance requests in-app'
       ],
       buttonText: 'Create Tenant Account',
-      buttonLink: '/login',
+      buttonLink: 'https://calendar.google.com/calendar/u/0/appointments/schedules/AcZssZ29Z577M706_d338sPXIwBXa-zzKuyemmsDD1a3FlkoG-wfvA9s3a8iZDJXOebP74C_c5nZUnzR',
       buttonColor: 'bg-blue-500 hover:bg-blue-600',
       popular: false
     },
@@ -36,7 +36,7 @@ const PricingPage = () => {
         'Email & chat support (24-hour response)'
       ],
       buttonText: 'Subscribe Now',
-      buttonLink: '/login',
+      buttonLink: 'https://calendar.google.com/calendar/u/0/appointments/schedules/AcZssZ29Z577M706_d338sPXIwBXa-zzKuyemmsDD1a3FlkoG-wfvA9s3a8iZDJXOebP74C_c5nZUnzR',
       buttonColor: 'bg-blue-600 hover:bg-blue-700',
       popular: true
     },
@@ -55,7 +55,7 @@ const PricingPage = () => {
         'Data migration and white-glove onboarding'
       ],
       buttonText: 'Book a Call',
-      buttonLink: '/login',
+      buttonLink: 'https://calendar.google.com/calendar/u/0/appointments/schedules/AcZssZ29Z577M706_d338sPXIwBXa-zzKuyemmsDD1a3FlkoG-wfvA9s3a8iZDJXOebP74C_c5nZUnzR',
       buttonColor: 'bg-blue-700 hover:bg-blue-800',
       popular: false
     }
@@ -118,6 +118,8 @@ const PricingPage = () => {
               <div className="text-center mt-auto">
                 <a
                   href={plan.buttonLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className={`inline-flex items-center justify-center w-full px-6 py-3 border border-transparent text-base font-medium rounded-md text-white ${plan.buttonColor} transition-colors duration-200`}
                 >
                   {plan.buttonText}
