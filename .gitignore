@@ -2,3 +2,4 @@ env/.env.staging
 env/working/.env.dev
 env/working/.env.local
 env/working/.env.prod
+server/downloads/*.pdf
