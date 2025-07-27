@@ -87,7 +87,7 @@ export default function NewsletterPage() {
         responseType: 'blob'
       });
 
-      const blob = response.data;
+      const blob = response.data as Blob;
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
