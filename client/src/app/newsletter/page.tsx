@@ -4,6 +4,14 @@ import { useState } from 'react';
 import { Download, Mail, User, CheckCircle, AlertCircle, Sparkles } from 'lucide-react';
 import axios from 'axios';
 
+// Define types for the API response
+interface NewsletterResponse {
+  success: boolean;
+  message: string;
+  downloadUrl?: string;
+  error?: string;
+}
+
 const getApiUrl = () => {
   if (typeof window === 'undefined') return process.env.NEXT_PUBLIC_API_URL || '';
   
@@ -44,7 +52,7 @@ export default function NewsletterPage() {
         },
       });
 
-      const data = response.data;
+      const data = response.data as NewsletterResponse;
 
       if (data.success) {
         setStatus({
