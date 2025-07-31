@@ -20,11 +20,15 @@ export async function connectToMongoDB(): Promise<Db> {
     const uri = process.env.MONGODB_URI;
     
     if (!uri) {
+      console.error('❌ MONGODB_URI environment variable is not set');
       throw new Error('MONGODB_URI environment variable is not set');
     }
     
+    console.log('🔄 MongoDB URI found, length:', uri.length);
+    console.log('🔄 MongoDB URI starts with:', uri.substring(0, 20) + '...');
+    
     // Optimized settings for serverless environments
-    client = new MongoClient(uri, {
+    const mongoOptions = {
       // Connection pool settings for serverless
       maxPoolSize: 1, // Keep connection pool small for serverless
       minPoolSize: 0,
@@ -41,17 +45,33 @@ export async function connectToMongoDB(): Promise<Db> {
       
       // Compression for faster data transfer
       compressors: ['zstd', 'zlib'],
-    });
+    };
     
-    console.log('🔄 Connecting to MongoDB...');
+    console.log('🔄 Creating MongoDB client with options:', JSON.stringify(mongoOptions, null, 2));
+    client = new MongoClient(uri, mongoOptions);
+    
+    console.log('🔄 Attempting to connect to MongoDB...');
+    const startTime = Date.now();
     await client.connect();
+    const connectionTime = Date.now() - startTime;
+    
+    console.log(`✅ Connected to MongoDB in ${connectionTime}ms`);
     
     db = client.db('newsletter_db');
-    console.log('✅ Connected to MongoDB successfully');
+    console.log('✅ Database instance created successfully');
+    
+    // Test the connection with a simple operation
+    await db.admin().ping();
+    console.log('✅ MongoDB ping successful');
     
     return db;
   } catch (error) {
-    console.error('❌ MongoDB connection error:', error);
+    console.error('❌ MongoDB connection error details:');
+    console.error('Error name:', error.name);
+    console.error('Error message:', error.message);
+    console.error('Error code:', error.code);
+    console.error('Full error:', error);
+    
     client = null;
     db = null;
     throw error;
