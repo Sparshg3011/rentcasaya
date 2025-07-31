@@ -24,7 +24,7 @@
   "dependencies": {
     "@google/generative-ai": "^0.2.0",
     "@prisma/client": "^6.3.0",
-    "@supabase/supabase-js": "^2.47.10",
+    "@supabase/supabase-js": "^2.53.0",
     "@types/html-escaper": "^3.0.3",
     "@types/pdfkit": "^0.17.2",
     "@types/swagger-jsdoc": "^6.0.4",
@@ -39,7 +39,6 @@
     "html-escaper": "^3.0.3",
     "ioredis": "^5.4.2",
     "jsonwebtoken": "^9.0.2",
-    "mongodb": "^6.18.0",
     "multer": "^1.4.5-lts.1",
     "pdfkit": "^0.17.1",
     "plaid": "^30.0.0",

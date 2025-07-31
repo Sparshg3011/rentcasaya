@@ -106,7 +106,7 @@ router.get('/subscriber/:subscriberId', async (req: Request, res: Response) => {
       subscriber: {
         name: subscriber.name,
         email: subscriber.email,
-        subscribedAt: subscriber.subscribedAt
+        subscribedAt: subscriber.subscribed_at
       }
     });
   } catch (error: any) {
