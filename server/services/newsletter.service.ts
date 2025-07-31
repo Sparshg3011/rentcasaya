@@ -34,32 +34,48 @@ export async function subscribeToNewsletter(name: string, email: string): Promis
     };
 
     try {
-      const collection = await getNewsletterCollection();
+      console.log('🔄 Attempting to save to MongoDB...');
       
-      const existingSubscriber = await collection.findOne({ email: subscriberData.email });
-      if (existingSubscriber) {
-        return {
-          success: false,
-          message: 'This email is already subscribed to our newsletter'
-        };
-      }
+      // Add timeout to the entire MongoDB operation
+      const mongoOperation = async () => {
+        const collection = await getNewsletterCollection();
+        
+        const existingSubscriber = await collection.findOne({ email: subscriberData.email });
+        if (existingSubscriber) {
+          return {
+            success: false,
+            message: 'This email is already subscribed to our newsletter'
+          };
+        }
 
-      const result = await collection.insertOne(subscriberData);
-      const subscriberId = result.insertedId.toString();
-      
-      console.log('✅ Newsletter subscription saved to MongoDB:', subscriberData.email);
-      
-      return {
-        success: true,
-        message: 'Successfully subscribed to newsletter!',
-        downloadUrl: `/api/newsletter/download/${subscriberId}`
+        const result = await collection.insertOne(subscriberData);
+        const subscriberId = result.insertedId.toString();
+        
+        console.log('✅ Newsletter subscription saved to MongoDB:', subscriberData.email);
+        
+        return {
+          success: true,
+          message: 'Successfully subscribed to newsletter!',
+          downloadUrl: `/api/newsletter/download/${subscriberId}`
+        };
       };
+
+      // Race against timeout - give MongoDB 7 seconds max
+      const result = await Promise.race([
+        mongoOperation(),
+        new Promise<never>((_, reject) => 
+          setTimeout(() => reject(new Error('MongoDB operation timeout')), 7000)
+        )
+      ]);
+
+      return result;
       
     } catch (dbError) {
       console.error('❌ MongoDB save failed, using fallback:', dbError);
       const subscriberId = Date.now().toString();
       console.log('📝 Newsletter subscription (fallback):', subscriberData);
       
+      // Return success with fallback - user experience is not affected
       return {
         success: true,
         message: 'Successfully subscribed to newsletter!',
