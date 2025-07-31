@@ -24,8 +24,11 @@ export async function connectToMongoDB(): Promise<Db> {
       throw new Error('MONGODB_URI environment variable is not set');
     }
     
-    console.log('🔄 MongoDB URI found, length:', uri.length);
-    console.log('🔄 MongoDB URI starts with:', uri.substring(0, 20) + '...');
+    // Check if URI looks like MongoDB Atlas (common deployment issue)
+    if (uri.includes('mongodb.net') || uri.includes('mongodb+srv')) {
+      console.log('🔄 Detected MongoDB Atlas connection');
+      console.log('🔄 Ensure IP whitelist includes 0.0.0.0/0 for Vercel compatibility');
+    }
     
     // Optimized settings for serverless environments
     const mongoOptions = {
@@ -43,34 +46,43 @@ export async function connectToMongoDB(): Promise<Db> {
       retryWrites: true,
       retryReads: true,
       
-      // Compression for faster data transfer
-      compressors: ['zstd', 'zlib'],
+      // SSL/TLS settings for MongoDB Atlas and Vercel compatibility
+      tls: true,
+      tlsAllowInvalidCertificates: false,
+      tlsAllowInvalidHostnames: false,
+      
+      // Compression for faster data transfer (remove problematic compressors)
+      compressors: ['zlib'] as ('zlib' | 'none' | 'snappy' | 'zstd')[],
     };
     
-    console.log('🔄 Creating MongoDB client with options:', JSON.stringify(mongoOptions, null, 2));
     client = new MongoClient(uri, mongoOptions);
     
-    console.log('🔄 Attempting to connect to MongoDB...');
-    const startTime = Date.now();
+    console.log('🔄 Connecting to MongoDB...');
     await client.connect();
-    const connectionTime = Date.now() - startTime;
-    
-    console.log(`✅ Connected to MongoDB in ${connectionTime}ms`);
     
     db = client.db('newsletter_db');
-    console.log('✅ Database instance created successfully');
     
     // Test the connection with a simple operation
     await db.admin().ping();
-    console.log('✅ MongoDB ping successful');
+    console.log('✅ MongoDB connected and tested successfully');
     
     return db;
   } catch (error) {
-    console.error('❌ MongoDB connection error details:');
-    console.error('Error name:', error.name);
-    console.error('Error message:', error.message);
-    console.error('Error code:', error.code);
-    console.error('Full error:', error);
+    console.error('❌ MongoDB connection failed:', error.message);
+    
+    // Provide helpful error messages for common issues
+    if (error.message.includes('SSL') || error.message.includes('TLS')) {
+      console.error('💡 TLS/SSL error detected. Check MongoDB Atlas TLS version compatibility.');
+    }
+    if (error.message.includes('ENOTFOUND') || error.message.includes('getaddrinfo')) {
+      console.error('💡 DNS resolution failed. Check MongoDB connection string.');
+    }
+    if (error.message.includes('Authentication failed')) {
+      console.error('💡 Authentication failed. Check MongoDB username/password.');
+    }
+    if (error.message.includes('connect') && error.message.includes('timeout')) {
+      console.error('💡 Connection timeout. Check MongoDB Atlas IP whitelist (should include 0.0.0.0/0 for Vercel).');
+    }
     
     client = null;
     db = null;
