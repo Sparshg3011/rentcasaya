@@ -71,7 +71,11 @@ export async function subscribeToNewsletter(name: string, email: string): Promis
       return result;
       
     } catch (dbError) {
-      console.error('❌ MongoDB save failed:', dbError);
+      console.error('❌ MongoDB save failed with detailed error:');
+      console.error('Error name:', dbError.name);
+      console.error('Error message:', dbError.message);
+      console.error('Error code:', dbError.code);
+      console.error('Full error object:', dbError);
       
       // Don't mislead users - be honest about the failure
       if (dbError.message.includes('timeout')) {
@@ -79,7 +83,7 @@ export async function subscribeToNewsletter(name: string, email: string): Promis
       }
       
       // For other database errors, also fail honestly
-      throw new Error('Unable to process subscription at this time. Please try again later.');
+      throw new Error(`Database error: ${dbError.message}`);
     }
 
 
