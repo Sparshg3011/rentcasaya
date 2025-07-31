@@ -71,16 +71,15 @@ export async function subscribeToNewsletter(name: string, email: string): Promis
       return result;
       
     } catch (dbError) {
-      console.error('❌ MongoDB save failed, using fallback:', dbError);
-      const subscriberId = Date.now().toString();
-      console.log('📝 Newsletter subscription (fallback):', subscriberData);
+      console.error('❌ MongoDB save failed:', dbError);
       
-      // Return success with fallback - user experience is not affected
-      return {
-        success: true,
-        message: 'Successfully subscribed to newsletter!',
-        downloadUrl: `/api/newsletter/download/${subscriberId}`
-      };
+      // Don't mislead users - be honest about the failure
+      if (dbError.message.includes('timeout')) {
+        throw new Error('Our servers are experiencing high load. Please try again in a moment.');
+      }
+      
+      // For other database errors, also fail honestly
+      throw new Error('Unable to process subscription at this time. Please try again later.');
     }
 
 
