@@ -1,18 +1,31 @@
 import fs from 'fs';
 import path from 'path';
-import { getNewsletterCollection } from '../lib/mongodb';
+import { createClient } from '@supabase/supabase-js';
 
 export interface NewsletterSubscriber {
+  id?: string;
   name: string;
   email: string;
-  subscribedAt: Date;
-  id?: string;
+  subscribed_at: string;
+  created_at: string;
 }
 
 export interface NewsletterSubscriptionResult {
   success: boolean;
   message: string;
   downloadUrl?: string;
+}
+
+// Create Supabase client for newsletter (separate from main app)
+function createNewsletterSupabaseClient() {
+  const supabaseUrl = process.env.NEWSLETTER_SUPABASE_URL;
+  const supabaseKey = process.env.NEWSLETTER_SUPABASE_ANON_KEY;
+  
+  if (!supabaseUrl || !supabaseKey) {
+    throw new Error('Newsletter Supabase credentials not configured. Please set NEWSLETTER_SUPABASE_URL and NEWSLETTER_SUPABASE_ANON_KEY');
+  }
+  
+  return createClient(supabaseUrl, supabaseKey);
 }
 
 export async function subscribeToNewsletter(name: string, email: string): Promise<NewsletterSubscriptionResult> {
@@ -26,66 +39,57 @@ export async function subscribeToNewsletter(name: string, email: string): Promis
       throw new Error('Please provide a valid email address');
     }
 
+    console.log('🔄 Connecting to Newsletter Supabase...');
+    const supabase = createNewsletterSupabaseClient();
+
     const subscriberData = {
       name: name.trim(),
       email: email.toLowerCase().trim(),
-      subscribedAt: new Date(),
-      createdAt: new Date()
+      subscribed_at: new Date().toISOString(),
+      created_at: new Date().toISOString()
     };
 
-    try {
-      console.log('🔄 Attempting to save to MongoDB...');
-      
-      // Add timeout to the entire MongoDB operation
-      const mongoOperation = async () => {
-        const collection = await getNewsletterCollection();
-        
-        const existingSubscriber = await collection.findOne({ email: subscriberData.email });
-        if (existingSubscriber) {
-          return {
-            success: false,
-            message: 'This email is already subscribed to our newsletter'
-          };
-        }
+    // Check if email already exists
+    console.log('🔄 Checking for existing subscriber...');
+    const { data: existingSubscriber, error: checkError } = await supabase
+      .from('newsletter_subscribers')
+      .select('email')
+      .eq('email', subscriberData.email)
+      .single();
 
-        const result = await collection.insertOne(subscriberData);
-        const subscriberId = result.insertedId.toString();
-        
-        console.log('✅ Newsletter subscription saved to MongoDB:', subscriberData.email);
-        
-        return {
-          success: true,
-          message: 'Successfully subscribed to newsletter!',
-          downloadUrl: `/api/newsletter/download/${subscriberId}`
-        };
-      };
-
-      // Race against timeout - give MongoDB 7 seconds max
-      const result = await Promise.race([
-        mongoOperation(),
-        new Promise<never>((_, reject) => 
-          setTimeout(() => reject(new Error('MongoDB operation timeout')), 7000)
-        )
-      ]);
-
-      return result;
-      
-    } catch (dbError) {
-      console.error('❌ MongoDB save failed with detailed error:');
-      console.error('Error name:', dbError.name);
-      console.error('Error message:', dbError.message);
-      console.error('Error code:', dbError.code);
-      console.error('Full error object:', dbError);
-      
-      // Don't mislead users - be honest about the failure
-      if (dbError.message.includes('timeout')) {
-        throw new Error('Our servers are experiencing high load. Please try again in a moment.');
-      }
-      
-      // For other database errors, also fail honestly
-      throw new Error(`Database error: ${dbError.message}`);
+    if (checkError && checkError.code !== 'PGRST116') {
+      // PGRST116 means "not found", which is what we want
+      console.error('❌ Error checking for existing subscriber:', checkError);
+      throw new Error('Failed to check subscription status');
     }
 
+    if (existingSubscriber) {
+      return {
+        success: false,
+        message: 'This email is already subscribed to our newsletter'
+      };
+    }
+
+    // Insert new subscriber
+    console.log('🔄 Adding new subscriber...');
+    const { data: newSubscriber, error: insertError } = await supabase
+      .from('newsletter_subscribers')
+      .insert([subscriberData])
+      .select('id')
+      .single();
+
+    if (insertError) {
+      console.error('❌ Supabase insert error:', insertError);
+      throw new Error('Failed to save subscription');
+    }
+
+    console.log('✅ Newsletter subscription saved to Supabase:', subscriberData.email);
+    
+    return {
+      success: true,
+      message: 'Successfully subscribed to newsletter!',
+      downloadUrl: `/api/newsletter/download/${newSubscriber.id}`
+    };
 
   } catch (error: any) {
     console.error('Newsletter subscription error:', error);
@@ -95,52 +99,53 @@ export async function subscribeToNewsletter(name: string, email: string): Promis
 
 export async function getSubscriber(subscriberId: string): Promise<NewsletterSubscriber | null> {
   try {
-    const collection = await getNewsletterCollection();
-    const { ObjectId } = require('mongodb');
+    const supabase = createNewsletterSupabaseClient();
     
-    let subscriber;
+    const { data: subscriber, error } = await supabase
+      .from('newsletter_subscribers')
+      .select('*')
+      .eq('id', subscriberId)
+      .single();
     
-    if (ObjectId.isValid(subscriberId)) {
-      subscriber = await collection.findOne({ _id: new ObjectId(subscriberId) });
-    }
-    
-    if (!subscriber) {
+    if (error || !subscriber) {
+      // Return fallback data for download functionality
       return {
         id: subscriberId,
         name: 'Newsletter Subscriber',
         email: 'subscriber@example.com',
-        subscribedAt: new Date()
+        subscribed_at: new Date().toISOString(),
+        created_at: new Date().toISOString()
       };
     }
 
-    return {
-      id: subscriber._id.toString(),
-      name: subscriber.name,
-      email: subscriber.email,
-      subscribedAt: subscriber.subscribedAt
-    };
+    return subscriber;
   } catch (error: any) {
     console.error('Get subscriber error:', error);
     return {
       id: subscriberId,
       name: 'Newsletter Subscriber',
       email: 'subscriber@example.com',
-      subscribedAt: new Date()
+      subscribed_at: new Date().toISOString(),
+      created_at: new Date().toISOString()
     };
   }
 }
 
 export async function getAllSubscribers(): Promise<NewsletterSubscriber[]> {
   try {
-    const collection = await getNewsletterCollection();
-    const subscribers = await collection.find({}).toArray();
+    const supabase = createNewsletterSupabaseClient();
     
-    return subscribers.map(sub => ({
-      id: sub._id.toString(),
-      name: sub.name,
-      email: sub.email,
-      subscribedAt: sub.subscribedAt
-    }));
+    const { data: subscribers, error } = await supabase
+      .from('newsletter_subscribers')
+      .select('*')
+      .order('created_at', { ascending: false });
+    
+    if (error) {
+      console.error('Get all subscribers error:', error);
+      return [];
+    }
+    
+    return subscribers || [];
   } catch (error: any) {
     console.error('Get all subscribers error:', error);
     return [];
