@@ -64,8 +64,9 @@ export default function NewsletterPage() {
         
         // Automatically trigger download if downloadUrl is provided
         if (data.downloadUrl) {
+          const downloadUrl = data.downloadUrl;
           setTimeout(() => {
-            triggerAutoDownload(data.downloadUrl);
+            triggerAutoDownload(downloadUrl);
           }, 500); // Small delay to ensure status is updated
         }
       } else {
