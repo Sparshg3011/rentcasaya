@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { createClient } from '@supabase/supabase-js';
+import { createSupabaseClient } from '../lib/supabase';
 
 export interface NewsletterSubscriber {
   id?: string;
@@ -16,18 +16,6 @@ export interface NewsletterSubscriptionResult {
   downloadUrl?: string;
 }
 
-// Create Supabase client for newsletter (separate from main app)
-function createNewsletterSupabaseClient() {
-  const supabaseUrl = process.env.NEWSLETTER_SUPABASE_URL;
-  const supabaseKey = process.env.NEWSLETTER_SUPABASE_ANON_KEY;
-  
-  if (!supabaseUrl || !supabaseKey) {
-    throw new Error('Newsletter Supabase credentials not configured. Please set NEWSLETTER_SUPABASE_URL and NEWSLETTER_SUPABASE_ANON_KEY');
-  }
-  
-  return createClient(supabaseUrl, supabaseKey);
-}
-
 export async function subscribeToNewsletter(name: string, email: string): Promise<NewsletterSubscriptionResult> {
   try {
     if (!name?.trim() || !email?.trim()) {
@@ -39,31 +27,28 @@ export async function subscribeToNewsletter(name: string, email: string): Promis
       throw new Error('Please provide a valid email address');
     }
 
-    console.log('🔄 Connecting to Newsletter Supabase...');
-    const supabase = createNewsletterSupabaseClient();
+    console.log('🔄 Connecting to Supabase...');
+    const supabase = createSupabaseClient(true); // Use service role for admin operations
 
     const subscriberData = {
       name: name.trim(),
       email: email.toLowerCase().trim(),
       subscribed_at: new Date().toISOString(),
-      created_at: new Date().toISOString()
+      updated_at: new Date().toISOString()
     };
 
     // Check if email already exists
     console.log('🔄 Checking for existing subscriber...');
-    const { data: existingSubscriber, error: checkError } = await supabase
+    const { data: existingSubscribers, error: checkError } = await supabase
       .from('newsletter_subscribers')
       .select('email')
-      .eq('email', subscriberData.email)
-      .single();
+      .eq('email', subscriberData.email);
 
-    if (checkError && checkError.code !== 'PGRST116') {
-      // PGRST116 means "not found", which is what we want
+    if (checkError) {
       console.error('❌ Error checking for existing subscriber:', checkError);
-      throw new Error('Failed to check subscription status');
-    }
-
-    if (existingSubscriber) {
+      // Continue with subscription instead of failing - table might be empty
+      console.log('⚠️ Continuing with subscription despite check error...');
+    } else if (existingSubscribers && existingSubscribers.length > 0) {
       return {
         success: false,
         message: 'This email is already subscribed to our newsletter'
@@ -80,7 +65,9 @@ export async function subscribeToNewsletter(name: string, email: string): Promis
 
     if (insertError) {
       console.error('❌ Supabase insert error:', insertError);
-      throw new Error('Failed to save subscription');
+      console.error('❌ Insert error details:', JSON.stringify(insertError, null, 2));
+      console.error('❌ Data being inserted:', JSON.stringify(subscriberData, null, 2));
+      throw new Error(`Failed to save subscription: ${insertError.message}`);
     }
 
     console.log('✅ Newsletter subscription saved to Supabase:', subscriberData.email);
@@ -99,7 +86,7 @@ export async function subscribeToNewsletter(name: string, email: string): Promis
 
 export async function getSubscriber(subscriberId: string): Promise<NewsletterSubscriber | null> {
   try {
-    const supabase = createNewsletterSupabaseClient();
+    const supabase = createSupabaseClient(true); // Use service role
     
     const { data: subscriber, error } = await supabase
       .from('newsletter_subscribers')
@@ -133,7 +120,7 @@ export async function getSubscriber(subscriberId: string): Promise<NewsletterSub
 
 export async function getAllSubscribers(): Promise<NewsletterSubscriber[]> {
   try {
-    const supabase = createNewsletterSupabaseClient();
+    const supabase = createSupabaseClient(true); // Use service role
     
     const { data: subscribers, error } = await supabase
       .from('newsletter_subscribers')

@@ -59,7 +59,7 @@ router.get('/download/:subscriberId', async (req: Request, res: Response) => {
     const pdfBuffer = await generateNewsletterPDF();
 
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', 'attachment; filename="RentCasaYa-Market-Report-2024.pdf"');
+    res.setHeader('Content-Disposition', 'attachment; filename="RentCasaYa.pdf"');
     res.setHeader('Content-Length', pdfBuffer.length.toString());
 
     return res.send(pdfBuffer);

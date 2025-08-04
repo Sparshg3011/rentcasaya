@@ -193,3 +193,15 @@ model PaymentHistory {
 
   @@schema("public")
 }
+
+model NewsletterSubscriber {
+  id            String   @id @default(uuid())
+  name          String
+  email         String   @unique
+  subscribed_at DateTime
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  @@map("newsletter_subscribers")
+  @@schema("public")
+}

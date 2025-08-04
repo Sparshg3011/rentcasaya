@@ -61,6 +61,13 @@ export default function NewsletterPage() {
           downloadUrl: data.downloadUrl
         });
         setFormData({ name: '', email: '' });
+        
+        // Automatically trigger download if downloadUrl is provided
+        if (data.downloadUrl) {
+          setTimeout(() => {
+            triggerAutoDownload(data.downloadUrl);
+          }, 500); // Small delay to ensure status is updated
+        }
       } else {
         setStatus({
           type: 'error',
@@ -79,11 +86,14 @@ export default function NewsletterPage() {
     }
   };
 
-  const handleDownload = async () => {
-    if (!status.downloadUrl) return;
-
+  const triggerAutoDownload = async (downloadUrl: string) => {
     try {
-      const response = await axios.get(`${getApiUrl()}${status.downloadUrl}`, {
+      setStatus(prev => ({
+        ...prev,
+        message: prev.message + ' Downloading your report...'
+      }));
+
+      const response = await axios.get(`${getApiUrl()}${downloadUrl}`, {
         responseType: 'blob'
       });
 
@@ -91,16 +101,24 @@ export default function NewsletterPage() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'rencasaya.pdf';
+      a.download = 'RentCasaYa.pdf';
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
+
+      // Update status to show download completed
+      setTimeout(() => {
+        setStatus(prev => ({
+          ...prev,
+          message: 'Successfully subscribed! Your report has been downloaded.'
+        }));
+      }, 1000);
     } catch (error) {
-      console.error('Download error:', error);
+      console.error('Auto-download error:', error);
       setStatus({
         type: 'error',
-        message: 'Failed to download PDF. Please try again.'
+        message: 'Subscription successful, but download failed. Please contact support.'
       });
     }
   };
@@ -151,136 +169,200 @@ export default function NewsletterPage() {
       </div>
 
       <div className="flex items-center justify-center min-h-[calc(100vh-64px)] p-4 relative z-10">
-        <div className="w-full max-w-lg">
+        <div className="w-full max-w-7xl">
           
           {/* Main Card */}
-          <div className="bg-white/90 backdrop-blur-xl rounded-[2rem] shadow-2xl border border-white/30 p-10 sm:p-12 relative overflow-hidden">
+          <div className="bg-white/90 backdrop-blur-xl rounded-[2rem] shadow-2xl border border-white/30 relative overflow-hidden">
             
-            {/* Card background gradient */}
-            <div className="absolute inset-0 bg-gradient-to-br from-white/80 to-blue-50/80 rounded-[2rem]"></div>
-            
-            {/* Content */}
-            <div className="relative z-10">
+            {/* Two Column Layout */}
+            <div className="grid lg:grid-cols-2 gap-0">
               
-              {/* Header */}
-              <div className="text-center mb-10">
-                <div className="relative inline-block mb-8">
-                  <div className="w-20 h-20 bg-gradient-to-br from-blue-500 via-blue-600 to-indigo-700 rounded-3xl flex items-center justify-center mx-auto shadow-2xl shadow-blue-500/25">
-                    <Mail className="w-10 h-10 text-white" />
-                  </div>
-                  <div className="absolute -top-1 -right-1 w-6 h-6 bg-gradient-to-r from-purple-400 to-pink-400 rounded-full flex items-center justify-center">
-                    <Sparkles className="w-3 h-3 text-white" />
-                  </div>
-                </div>
+              {/* Left Column - Description */}
+              <div className="p-10 sm:p-12 lg:border-r border-gray-200/50">
                 
-                <h1 className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-gray-900 via-blue-900 to-indigo-900 bg-clip-text text-transparent mb-4">
-                  Subscribe to Newsletter
-                </h1>
-                
-                <p className="text-gray-600 text-lg leading-relaxed max-w-sm mx-auto">
-                  Subscribe to get exclusive insights and your free report
-                </p>
-              </div>
-
-              {/* Status Messages */}
-              {status.type && (
-                <div className={`mb-8 p-5 rounded-2xl flex items-center gap-4 ${
-                  status.type === 'success' 
-                    ? 'bg-emerald-50 text-emerald-800 border-2 border-emerald-200' 
-                    : 'bg-red-50 text-red-800 border-2 border-red-200'
-                }`}>
-                  {status.type === 'success' ? (
-                    <CheckCircle className="w-6 h-6 text-emerald-600 flex-shrink-0" />
-                  ) : (
-                    <AlertCircle className="w-6 h-6 text-red-600 flex-shrink-0" />
-                  )}
-                  <p className="font-medium">{status.message}</p>
-                </div>
-              )}
-
-              {/* Success State - Download Button */}
-              {status.type === 'success' && status.downloadUrl ? (
-                <button
-                  onClick={handleDownload}
-                  className="w-full bg-gradient-to-r from-emerald-500 via-green-500 to-emerald-600 hover:from-emerald-600 hover:via-green-600 hover:to-emerald-700 text-white font-bold py-5 px-8 rounded-2xl transition-all duration-300 flex items-center justify-center gap-3 shadow-2xl shadow-emerald-500/25 hover:shadow-emerald-500/40 transform hover:scale-[1.02] active:scale-[0.98]"
-                >
-                  <Download className="w-6 h-6" />
-                  Download PDF Report
-                </button>
-              ) : (
-                <form onSubmit={handleSubmit} className="space-y-8">
-                  
-                  {/* Name Input */}
-                  <div className="space-y-3">
-                    <label className="text-sm font-bold text-gray-700 block tracking-wide">
-                      FULL NAME
-                    </label>
-                    <div className="relative group">
-                      <User className="absolute left-5 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 group-focus-within:text-blue-500 transition-colors duration-200" />
-                      <input
-                        type="text"
-                        name="name"
-                        value={formData.name}
-                        onChange={handleInputChange}
-                        required
-                        className="w-full pl-14 pr-5 py-5 bg-gray-50/80 border-2 border-gray-200 rounded-2xl focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 transition-all duration-300 text-gray-900 placeholder-gray-500 text-lg font-medium hover:border-gray-300"
-                        placeholder="Enter your name"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Email Input */}
-                  <div className="space-y-3">
-                    <label className="text-sm font-bold text-gray-700 block tracking-wide">
-                      EMAIL ADDRESS
-                    </label>
-                    <div className="relative group">
-                      <Mail className="absolute left-5 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 group-focus-within:text-blue-500 transition-colors duration-200" />
-                      <input
-                        type="email"
-                        name="email"
-                        value={formData.email}
-                        onChange={handleInputChange}
-                        required
-                        className="w-full pl-14 pr-5 py-5 bg-gray-50/80 border-2 border-gray-200 rounded-2xl focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 transition-all duration-300 text-gray-900 placeholder-gray-500 text-lg font-medium hover:border-gray-300"
-                        placeholder="Enter your email"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Submit Button */}
-                  <button
-                    type="submit"
-                    disabled={isLoading}
-                    className="w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-700 hover:via-indigo-700 hover:to-purple-700 disabled:from-gray-400 disabled:to-gray-500 text-white font-bold py-5 px-8 rounded-2xl transition-all duration-300 flex items-center justify-center gap-3 shadow-2xl shadow-blue-500/25 hover:shadow-blue-500/40 transform hover:scale-[1.02] active:scale-[0.98] disabled:transform-none disabled:hover:shadow-2xl text-lg"
-                  >
-                    {isLoading ? (
-                      <>
-                        <div className="w-6 h-6 border-3 border-white/30 border-t-white rounded-full animate-spin"></div>
-                        Getting Report...
-                      </>
-                    ) : (
-                      <>
-                        <Download className="w-6 h-6" />
-                        Get Free Report
-                      </>
-                    )}
-                  </button>
-                </form>
-              )}
-
-              {/* Footer */}
-              <div className="mt-10 pt-8 border-t border-gray-200/50">
-                <div className="flex items-center justify-center gap-2 text-gray-500">
-                  <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                  <p className="text-sm font-medium">
-                    Secure & spam-free guaranteed
+                {/* Logo/Brand Section */}
+                <div className="mb-8">
+                  <h1 className="text-3xl sm:text-4xl font-bold bg-gradient-to-r from-gray-900 via-blue-900 to-indigo-900 bg-clip-text text-transparent mb-4">
+                    Rent in Peace
+                  </h1>
+                  <p className="text-xl text-gray-700 font-medium leading-relaxed">
+                    Get the practical know-how you need to protect your rentals without the information overload.
                   </p>
                 </div>
+
+                {/* What You'll Receive */}
+                <div className="mb-8">
+                  <h2 className="text-xl font-bold text-gray-900 mb-6">What you'll receive when you sign up:</h2>
+                  
+                  <div className="space-y-6">
+                    {/* Mini Report */}
+                    <div className="flex items-start gap-4">
+                      <div className="w-10 h-10 bg-gradient-to-br from-emerald-500 to-green-600 rounded-xl flex items-center justify-center flex-shrink-0 shadow-lg shadow-emerald-500/20">
+                        <Download className="w-5 h-5 text-white" />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-gray-900 mb-2">FREE "10 Tips to Avoid Banned Tenants" mini-report</h3>
+                        <p className="text-gray-600 leading-relaxed">
+                          A quick, no-fluff checklist that shows you exactly how to screen applicants, spot red flags early, and keep problem renters out of your properties.
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Newsletter */}
+                    <div className="flex items-start gap-4">
+                      <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center flex-shrink-0 shadow-lg shadow-blue-500/20">
+                        <Mail className="w-5 h-5 text-white" />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-gray-900 mb-2">Rent in Peace newsletter (weekly)</h3>
+                        <p className="text-gray-600 leading-relaxed">
+                          Bite-size updates on Ontario's rental market, policy changes, and landlord best practices, plus smart tech tips from CasaYa that save you time and maximise profit.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Why It Matters */}
+                <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-6 border border-blue-100">
+                  <h3 className="font-bold text-gray-900 mb-3 flex items-center gap-2">
+                    <Sparkles className="w-5 h-5 text-blue-600" />
+                    Why it matters:
+                  </h3>
+                  <p className="text-gray-700 leading-relaxed">
+                    Spend less time dealing with tenant headaches and more time growing a stress-free, cash-flowing portfolio. Enter your email, grab the report, and start renting in peace today.
+                  </p>
+                </div>
+
               </div>
 
-            </div>
+              {/* Right Column - Signup Form */}
+              <div className="p-10 sm:p-12 relative">
+                
+                {/* Header */}
+                <div className="text-center mb-10">
+                  <div className="relative inline-block mb-8">
+                    <div className="w-20 h-20 bg-gradient-to-br from-blue-500 via-blue-600 to-indigo-700 rounded-3xl flex items-center justify-center mx-auto shadow-2xl shadow-blue-500/25">
+                      <Mail className="w-10 h-10 text-white" />
+                    </div>
+                    <div className="absolute -top-1 -right-1 w-6 h-6 bg-gradient-to-r from-purple-400 to-pink-400 rounded-full flex items-center justify-center">
+                      <Sparkles className="w-3 h-3 text-white" />
+                    </div>
+                  </div>
+                  
+                  <h2 className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-gray-900 via-blue-900 to-indigo-900 bg-clip-text text-transparent mb-4">
+                    Get Started Today
+                  </h2>
+                  
+                  <p className="text-gray-600 text-lg leading-relaxed">
+                    Enter your details below to get instant access
+                  </p>
+                </div>
 
+                {/* Status Messages */}
+                {status.type && (
+                  <div className={`mb-8 p-5 rounded-2xl flex items-center gap-4 ${
+                    status.type === 'success' 
+                      ? 'bg-emerald-50 text-emerald-800 border-2 border-emerald-200' 
+                      : 'bg-red-50 text-red-800 border-2 border-red-200'
+                  }`}>
+                    {status.type === 'success' ? (
+                      <CheckCircle className="w-6 h-6 text-emerald-600 flex-shrink-0" />
+                    ) : (
+                      <AlertCircle className="w-6 h-6 text-red-600 flex-shrink-0" />
+                    )}
+                    <p className="font-medium">{status.message}</p>
+                  </div>
+                )}
+
+                {/* Subscription Form */}
+                {status.type !== 'success' && (
+                  <form onSubmit={handleSubmit} className="space-y-8">
+                    
+                    {/* Name Input */}
+                    <div className="space-y-3">
+                      <label className="text-sm font-bold text-gray-700 block tracking-wide">
+                        FULL NAME
+                      </label>
+                      <div className="relative group">
+                        <User className="absolute left-5 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 group-focus-within:text-blue-500 transition-colors duration-200" />
+                        <input
+                          type="text"
+                          name="name"
+                          value={formData.name}
+                          onChange={handleInputChange}
+                          required
+                          className="w-full pl-14 pr-5 py-5 bg-gray-50/80 border-2 border-gray-200 rounded-2xl focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 transition-all duration-300 text-gray-900 placeholder-gray-500 text-lg font-medium hover:border-gray-300"
+                          placeholder="Enter your name"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Email Input */}
+                    <div className="space-y-3">
+                      <label className="text-sm font-bold text-gray-700 block tracking-wide">
+                        EMAIL ADDRESS
+                      </label>
+                      <div className="relative group">
+                        <Mail className="absolute left-5 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 group-focus-within:text-blue-500 transition-colors duration-200" />
+                        <input
+                          type="email"
+                          name="email"
+                          value={formData.email}
+                          onChange={handleInputChange}
+                          required
+                          className="w-full pl-14 pr-5 py-5 bg-gray-50/80 border-2 border-gray-200 rounded-2xl focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 transition-all duration-300 text-gray-900 placeholder-gray-500 text-lg font-medium hover:border-gray-300"
+                          placeholder="Enter your email"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Submit Button */}
+                    <button
+                      type="submit"
+                      disabled={isLoading}
+                      className="w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-700 hover:via-indigo-700 hover:to-purple-700 disabled:from-gray-400 disabled:to-gray-500 text-white font-bold py-5 px-8 rounded-2xl transition-all duration-300 flex items-center justify-center gap-3 shadow-2xl shadow-blue-500/25 hover:shadow-blue-500/40 transform hover:scale-[1.02] active:scale-[0.98] disabled:transform-none disabled:hover:shadow-2xl text-lg"
+                    >
+                      {isLoading ? (
+                        <>
+                          <div className="w-6 h-6 border-3 border-white/30 border-t-white rounded-full animate-spin"></div>
+                          Getting Report...
+                        </>
+                      ) : (
+                        <>
+                          <Download className="w-6 h-6" />
+                          Get Free Report
+                        </>
+                      )}
+                    </button>
+                  </form>
+                )}
+
+                {/* Success State - Show completion message */}
+                {status.type === 'success' && (
+                  <div className="text-center py-8">
+                    <div className="w-20 h-20 bg-gradient-to-br from-emerald-500 via-green-500 to-emerald-600 rounded-full flex items-center justify-center mx-auto mb-6 shadow-2xl shadow-emerald-500/25">
+                      <CheckCircle className="w-10 h-10 text-white" />
+                    </div>
+                    <p className="text-gray-600 text-lg leading-relaxed">
+                      Thank you for subscribing! Your report download should start automatically.
+                    </p>
+                  </div>
+                )}
+
+                {/* Footer */}
+                <div className="mt-10 pt-8 border-t border-gray-200/50">
+                  <div className="flex items-center justify-center gap-2 text-gray-500">
+                    <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                    <p className="text-sm font-medium">
+                      Secure & spam-free guaranteed
+                    </p>
+                  </div>
+                </div>
+
+              </div>
+              
+            </div>
           </div>
           
         </div>
