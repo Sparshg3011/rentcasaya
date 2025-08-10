@@ -10,6 +10,7 @@ import propertyRoutes from './routes/property.routes';
 import scoringRoutes from './routes/scoring.routes';
 import profileRoutes from './routes/profile.routes';
 import newsletterRoutes from './routes/newsletter.routes';
+import testEmailRoutes from './routes/test-email.routes';
 
 dotenv.config();
 
@@ -59,6 +60,7 @@ app.use('/api/properties', propertyRoutes);
 app.use('/api/scoring', scoringRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/newsletter', newsletterRoutes);
+app.use('/api/test-email', testEmailRoutes);
 
 // Add this after your other middleware setup
 app.use((req, _res, next) => {

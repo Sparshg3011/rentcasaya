@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { createSupabaseClient } from '../lib/supabase';
+import { sendWelcomeEmail } from './email.service';
 
 export interface NewsletterSubscriber {
   id?: string;
@@ -27,8 +28,7 @@ export async function subscribeToNewsletter(name: string, email: string): Promis
       throw new Error('Please provide a valid email address');
     }
 
-    console.log('🔄 Connecting to Supabase...');
-    const supabase = createSupabaseClient(true); // Use service role for admin operations
+    const supabase = createSupabaseClient(true);
 
     const subscriberData = {
       name: name.trim(),
@@ -37,17 +37,13 @@ export async function subscribeToNewsletter(name: string, email: string): Promis
       updated_at: new Date().toISOString()
     };
 
-    // Check if email already exists
-    console.log('🔄 Checking for existing subscriber...');
     const { data: existingSubscribers, error: checkError } = await supabase
       .from('newsletter_subscribers')
       .select('email')
       .eq('email', subscriberData.email);
 
     if (checkError) {
-      console.error('❌ Error checking for existing subscriber:', checkError);
-      // Continue with subscription instead of failing - table might be empty
-      console.log('⚠️ Continuing with subscription despite check error...');
+      console.error('Error checking for existing subscriber:', checkError);
     } else if (existingSubscribers && existingSubscribers.length > 0) {
       return {
         success: false,
@@ -55,8 +51,6 @@ export async function subscribeToNewsletter(name: string, email: string): Promis
       };
     }
 
-    // Insert new subscriber
-    console.log('🔄 Adding new subscriber...');
     const { data: newSubscriber, error: insertError } = await supabase
       .from('newsletter_subscribers')
       .insert([subscriberData])
@@ -64,13 +58,14 @@ export async function subscribeToNewsletter(name: string, email: string): Promis
       .single();
 
     if (insertError) {
-      console.error('❌ Supabase insert error:', insertError);
-      console.error('❌ Insert error details:', JSON.stringify(insertError, null, 2));
-      console.error('❌ Data being inserted:', JSON.stringify(subscriberData, null, 2));
       throw new Error(`Failed to save subscription: ${insertError.message}`);
     }
-
-    console.log('✅ Newsletter subscription saved to Supabase:', subscriberData.email);
+    
+    try {
+      await sendWelcomeEmail(subscriberData.email, subscriberData.name);
+    } catch (emailError: any) {
+      console.error('Welcome email error (subscription still successful):', emailError.message);
+    }
     
     return {
       success: true,
@@ -86,7 +81,7 @@ export async function subscribeToNewsletter(name: string, email: string): Promis
 
 export async function getSubscriber(subscriberId: string): Promise<NewsletterSubscriber | null> {
   try {
-    const supabase = createSupabaseClient(true); // Use service role
+    const supabase = createSupabaseClient(true);
     
     const { data: subscriber, error } = await supabase
       .from('newsletter_subscribers')
@@ -95,7 +90,6 @@ export async function getSubscriber(subscriberId: string): Promise<NewsletterSub
       .single();
     
     if (error || !subscriber) {
-      // Return fallback data for download functionality
       return {
         id: subscriberId,
         name: 'Newsletter Subscriber',
@@ -120,7 +114,7 @@ export async function getSubscriber(subscriberId: string): Promise<NewsletterSub
 
 export async function getAllSubscribers(): Promise<NewsletterSubscriber[]> {
   try {
-    const supabase = createSupabaseClient(true); // Use service role
+    const supabase = createSupabaseClient(true);
     
     const { data: subscribers, error } = await supabase
       .from('newsletter_subscribers')
