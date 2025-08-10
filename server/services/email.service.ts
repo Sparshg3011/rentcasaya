@@ -25,8 +25,9 @@ export async function sendWelcomeEmail(
       };
     }
 
-    const fromEmail = process.env.BREVO_FROM_EMAIL || 'Yashank@rentcasaya.com';
-    const replyToEmail = process.env.BREVO_REPLY_TO_EMAIL || 'Yashank@rentcasaya.com';
+    // Temporarily use a verified email domain until rentcasaya.com is verified
+    const fromEmail = process.env.BREVO_FROM_EMAIL || 'sparshgupta643@gmail.com';
+    const replyToEmail = 'Yashank@rentcasaya.com';
     const downloadLink = googleDriveUrl || process.env.GOOGLE_DRIVE_DOWNLOAD_URL;
 
     const htmlContent = `
