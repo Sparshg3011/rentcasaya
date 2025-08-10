@@ -62,9 +62,15 @@ export async function subscribeToNewsletter(name: string, email: string): Promis
     }
     
     try {
-      await sendWelcomeEmail(subscriberData.email, subscriberData.name);
+      const emailResult = await sendWelcomeEmail(subscriberData.email, subscriberData.name);
+      console.log('Welcome email sent successfully:', emailResult);
     } catch (emailError: any) {
-      console.error('Welcome email error (subscription still successful):', emailError.message);
+      console.error('Welcome email error (subscription still successful):', {
+        error: emailError.message,
+        email: subscriberData.email,
+        hasBrevoKey: !!process.env.BREVO_API_KEY,
+        environment: process.env.NODE_ENV
+      });
     }
     
     return {
