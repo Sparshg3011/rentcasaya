@@ -26,7 +26,7 @@ export async function sendWelcomeEmail(
     }
 
     // Temporarily use a verified email domain until rentcasaya.com is verified
-    const fromEmail = process.env.BREVO_FROM_EMAIL || 'sparshgupta643@gmail.com';
+    const fromEmail = process.env.BREVO_FROM_EMAIL;
     const replyToEmail = 'Yashank@rentcasaya.com';
     const downloadLink = googleDriveUrl || process.env.GOOGLE_DRIVE_DOWNLOAD_URL;
 
@@ -172,7 +172,22 @@ export async function sendWelcomeEmail(
     sendSmtpEmail.textContent = textContent;
     sendSmtpEmail.tags = ['newsletter-welcome'];
 
+    console.log('Sending email to:', to);
+    console.log('From email:', fromEmail);
+    console.log('Email payload:', {
+      subject: sendSmtpEmail.subject,
+      to: sendSmtpEmail.to,
+      sender: sendSmtpEmail.sender,
+      replyTo: sendSmtpEmail.replyTo
+    });
+
     const response = await apiInstance.sendTransacEmail(sendSmtpEmail);
+    
+    console.log('Brevo response:', {
+      messageId: response.body?.messageId,
+      statusCode: response.response?.statusCode,
+      headers: response.response?.headers
+    });
     
     return {
       success: true,
@@ -182,6 +197,12 @@ export async function sendWelcomeEmail(
 
   } catch (error: any) {
     console.error('Failed to send welcome email:', error);
+    console.error('Error details:', {
+      message: error.message,
+      stack: error.stack,
+      response: error.response?.body,
+      status: error.response?.status
+    });
     return {
       success: false,
       message: `Failed to send email: ${error.message}`
