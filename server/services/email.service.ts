@@ -25,7 +25,8 @@ export async function sendWelcomeEmail(
       };
     }
 
-    const fromEmail = process.env.BREVO_FROM_EMAIL || 'newsletter@rentcasaya.com';
+    const fromEmail = process.env.BREVO_FROM_EMAIL || 'Yashank@rentcasaya.com';
+    const replyToEmail = process.env.BREVO_REPLY_TO_EMAIL || 'Yashank@rentcasaya.com';
     const downloadLink = googleDriveUrl || process.env.GOOGLE_DRIVE_DOWNLOAD_URL;
 
     const htmlContent = `
@@ -165,6 +166,7 @@ export async function sendWelcomeEmail(
     sendSmtpEmail.subject = 'Welcome to CasaYa – Here\'s Your Free Guide 🎉';
     sendSmtpEmail.to = [{ email: to, name: name }];
     sendSmtpEmail.sender = { name: 'CasaYa Newsletter', email: fromEmail };
+    sendSmtpEmail.replyTo = { name: 'CasaYa Newsletter', email: replyToEmail };
     sendSmtpEmail.htmlContent = htmlContent;
     sendSmtpEmail.textContent = textContent;
     sendSmtpEmail.tags = ['newsletter-welcome'];
